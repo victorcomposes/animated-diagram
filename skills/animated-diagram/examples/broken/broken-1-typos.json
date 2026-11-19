@@ -1,0 +1,15 @@
+{
+  "title": "Broken one",
+  "layout": "network",
+  "kinds": { "req": { "label": "Request", "color": "amber" } },
+  "nodes": [
+    { "id": "client", "label": "Client", "icon": "srv", "x": 0, "y": 0 },
+    { "id": "server", "label": "Server", "icon": "server", "x": 3, "y": 0 }
+  ],
+  "links": [ { "from": "client", "to": "server" } ],
+  "steps": [
+    { "title": "Send", "packets": [ { "from": "client", "to": "server", "kind": "req" } ] },
+    { "title": "Reply", "bodyy": "typo in a field name", "packets": [ { "from": "server", "to": "clent", "kind": "req" } ] },
+    { "title": "Three", "packets": [ { "from": "client", "to": "server", "kind": "reqq" }, { "from": "client", "to": "server", "kind": "req" } ] }
+  ]
+}

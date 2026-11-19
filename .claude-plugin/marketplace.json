@@ -1,0 +1,11 @@
+{
+  "name": "animated-diagram",
+  "owner": { "name": "victorcomposes" },
+  "plugins": [
+    {
+      "name": "animated-diagram",
+      "source": "./",
+      "description": "Animated step-through diagram pages from a small JSON file."
+    }
+  ]
+}
