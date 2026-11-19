@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en" data-style="{{STYLE}}" data-theme="{{THEME}}" data-layout="{{LAYOUT}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<script>(function(){try{var q=new URLSearchParams(location.search).get('theme');var t=q||'{{THEME}}';if(t==='auto'){t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.setAttribute('data-theme',t)}catch(e){}})()</script>
+<script>window.__adErrors=[];addEventListener('error',function(e){__adErrors.push(String(e.message||e.type)+(e.filename?' at '+e.filename.split('/').pop()+':'+e.lineno:''))});addEventListener('unhandledrejection',function(e){__adErrors.push('unhandled rejection: '+(e.reason&&e.reason.message||e.reason))});(function(){var ce=console.error;console.error=function(){try{__adErrors.push([].map.call(arguments,function(a){return a&&a.message?a.message:String(a)}).join(' '))}catch(x){}return ce.apply(console,arguments)}})();</script>
+<meta name="description" content="{{DESCRIPTION}}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,600&amp;family=JetBrains+Mono:wght@400;500;700&amp;family=Space+Grotesk:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body { background: {{BODYBG}}; }
+{{CSS}}
+html[data-style="blueprint"][data-theme="dark"] body { background: #070d22; }
+html[data-style="blueprint"][data-theme="light"] body { background: #e6edfb; }
+html[data-style="paper"][data-theme="light"] body { background: #f1e9db; }
+html[data-style="paper"][data-theme="dark"] body { background: #17140f; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>window.__AD_DATA__ = {{DATA}};</script>
+<script>
+{{ICONS}}
+</script>
+<script>
+{{CORE}}
+</script>
+<script>
+{{RUNTIME}}
+</script>
+</body>
+</html>

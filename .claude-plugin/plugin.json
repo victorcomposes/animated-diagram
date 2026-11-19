@@ -1,0 +1,8 @@
+{
+  "name": "animated-diagram",
+  "version": "1.0.0",
+  "description": "Turn a small JSON file into an animated, step-through isometric diagram page. The model writes only JSON. A fixed engine draws the icons, packets, camera and panels.",
+  "author": { "name": "victorcomposes" },
+  "repository": "https://github.com/victorcomposes/animated-diagram",
+  "keywords": ["diagram", "animation", "svg", "explainer", "skill"]
+}

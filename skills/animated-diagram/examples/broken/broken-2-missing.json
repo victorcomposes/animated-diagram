@@ -1,0 +1,12 @@
+{
+  "title": "Broken two",
+  "nodes": [
+    { "id": "a", "label": "A", "icon": "laptop", "x": 0, "y": 0 },
+    { "id": "b", "label": "B", "icon": "database" },
+    { "id": "c", "label": "C", "icon": "router", "x": 0, "y": 0 }
+  ],
+  "links": [ { "from": "a", "to": "b" } ],
+  "steps": [
+    { "packets": [ { "from": "a", "to": "c", "kind": "x" } ] }
+  ]
+}
