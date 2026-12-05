@@ -9,6 +9,8 @@
   var M = C.buildModel(DATA);
   var NS = 'http://www.w3.org/2000/svg';
   var Q = new URLSearchParams(location.search);
+  // ?embed=1: a host page frames this page. It owns the theme control and listens for step changes.
+  var EMBED = Q.get('embed') === '1' && window.parent !== window;
   var REDUCED = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || Q.get('reduce') === '1';
   var CANCEL = { cancel: true };
   var isNet = M.layout === 'network';
@@ -59,6 +61,25 @@
   root.setAttribute('data-style', M.style);
   root.setAttribute('data-layout', M.layout);
   if (mq && mq.addEventListener) mq.addEventListener('change', function () { if (themeMode === 'auto') applyTheme(); });
+
+  /* ---------- embed mode: the host sets the theme, the page reports each step ---------- */
+  if (EMBED) {
+    root.setAttribute('data-embed', '1');
+    window.addEventListener('message', function (e) {
+      var d = e.data;
+      if (e.source !== window.parent || !d || d.type !== 'ad:theme') return;
+      if (d.theme === 'light' || d.theme === 'dark' || d.theme === 'auto') { themeMode = d.theme; applyTheme(); }
+    });
+  }
+  var lastPosted = '';
+  // step counts from 1; 0 is the network overview. The message holds no secret, so any host origin may read it.
+  function postStep(step) {
+    if (!EMBED) return;
+    var key = step + '/' + M.steps.length;
+    if (key === lastPosted) return;
+    lastPosted = key;
+    window.parent.postMessage({ type: 'ad:step', step: step, total: M.steps.length }, '*');
+  }
 
   /* ---------- state ---------- */
   var S = { cursor: 0, active: -1, playing: false, paused: false, speed: 1, finished: false, view: 'net', token: 0 };
@@ -638,6 +659,7 @@
           h += '<div class="sr-only">' + esc(srSummary(si)) + '</div>';
         }
         panelEl.innerHTML = h; swapAnim(panelEl.querySelector('.info-body'));
+        postStep(Math.max(0, si + 1));
       } else {
         var s = si < 0 ? 0 : si, st2 = M.steps[s], next = M.steps[s + 1];
         ui.narrTop.textContent = 'Step ' + (s + 1) + ' of ' + M.steps.length;
@@ -652,6 +674,7 @@
         ui.srStep.textContent = 'Diagram: ' + nodesNow.join(', ') + '. ' + st2.packets.map(function (pk) { return M.nodeById[pk.from].label + ' sends ' + (pk.label || M.kinds[pk.kind].label) + ' to ' + M.nodeById[pk.to].label + (pk.drop ? ', and it is lost' : '') + '.'; }).join(' ') + ' ' + st2.labels.map(function (l) { return (M.nodeById[l.at] ? M.nodeById[l.at].label : l.at) + ': ' + l.text + '.'; }).join(' ');
         swapAnim(ui.narrBody);
         announce('Step ' + (s + 1) + ' of ' + M.steps.length + ': ' + st2.title);
+        postStep(s + 1);
         if (ui.mbar) {
           ui.mbar.querySelector('.mb-count').textContent = (s + 1) + ' of ' + M.steps.length;
           ui.mbar.querySelector('[data-m=prev]').disabled = s === 0;
@@ -1230,6 +1253,10 @@
   });
   document.addEventListener('keydown', function (e) {
     var tg = e.target, tag = tg && tg.tagName;
+    // in embed mode the host's search keys still work while focus is inside this page
+    if (EMBED && ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K') || e.key === '/' && !/INPUT|SELECT|TEXTAREA/.test(tag))) {
+      e.preventDefault(); window.parent.postMessage({ type: 'ad:key', key: e.key === '/' ? '/' : 'k' }, '*'); return;
+    }
     if (/INPUT|SELECT|TEXTAREA/.test(tag)) return;
     if (e.key === ' ' && (tag === 'BUTTON' || tag === 'A')) return;
     if (e.key === 'ArrowRight') { if (isNet) stepBeat(); else if (S.active < M.steps.length - 1) gotoStep(S.active + 1, false); e.preventDefault(); }

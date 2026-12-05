@@ -514,3 +514,6 @@ li:not(:last-child) > .st::after { content: ""; position: absolute; left: 19px; 
   .stage-hint { display: none !important; }
   .chips { top: 54px; }
 }
+
+/* embed mode: the host page owns the theme control */
+[data-embed] .hd-right .theme { display: none; }
