@@ -157,7 +157,7 @@ Colours: `blue`, `green`, `amber`, `rose`, `purple`, `teal`, `orange`, `gray`. D
 
 - `id`: letters, digits, `-` and `_`. It starts with a letter and is unique.
 - `label`: 24 characters or fewer. A long name wraps at a space on a phone.
-- `sub`: an optional second line of 26 characters or fewer. The packet table uses it.
+- `sub`: an optional second line of 26 characters or fewer. On a wide screen the packet table shows it under the node `label` in Source and Destination. On a phone the table shows the `label` only.
 - `icon`: one name from the icon list.
 - `tone` (paper style only): `blue`, `green`, `amber`, `rose`, `purple`, `teal`, `orange`, `gray`, `cream`. Each icon has a default.
 
@@ -272,7 +272,7 @@ Run `node $SK/build.mjs --icon-sheet icons.html` to see every icon in all four s
 - Show a lost server with `status` `down`. Add a label that says why.
 - Use real values in `info`, `size` and `time`. Do not invent protocol details you cannot defend.
 - In `lesson`, give every step a `tag` and a `metrics` change so the chips fill.
-- In `network`, give nodes a `sub` such as an address. The packet table uses it.
+- In `network`, give nodes a `sub` such as an address. The packet table shows it under the node name.
 - Keep labels short. Labels of 20 characters or fewer fit best.
 
 ## Build messages

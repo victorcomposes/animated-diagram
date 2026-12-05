@@ -96,9 +96,9 @@
     if (moreBtn.parentNode !== panelEl) panelEl.appendChild(moreBtn);
     body.onscroll = updateMore;
     var more = body.scrollHeight - body.clientHeight - body.scrollTop > 4;
-    body.classList.toggle('has-more', more);
+    body.classList.toggle('has-more', more); // .has-more reserves a strip under the text, so the button never sits on a line
     moreBtn.hidden = !more;
-    if (more) moreBtn.style.bottom = Math.round(panelEl.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom + 10) + 'px';
+    if (more) moreBtn.style.bottom = Math.round(panelEl.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom - moreBtn.offsetHeight - 8) + 'px';
   }
 
   /* ---------- state ---------- */
@@ -572,7 +572,7 @@
       var tr = H('tr', 'row k-' + M.kinds[pk.kind].color, tblBody);
       var A = M.nodeById[pk.from], B = M.nodeById[pk.to];
       tr.innerHTML = '<td class="c-no"><span class="no">' + pk.no + '</span></td>' + (M.hasTime ? '<td class="c-time">' + esc(pk.time) + '</td>' : '') +
-        '<td class="c-src">' + brk(A.sub || A.label) + '</td><td class="c-dst">' + brk(B.sub || B.label) + '</td><td class="c-kind">' + esc(M.kinds[pk.kind].label) + '</td><td class="c-info">' + brk(pk.info) + '</td>' + (M.hasSize ? '<td class="c-size">' + esc(pk.size) + '</td>' : '');
+        '<td class="c-src">' + nodeCell(A) + '</td><td class="c-dst">' + nodeCell(B) + '</td><td class="c-kind">' + esc(M.kinds[pk.kind].label) + '</td><td class="c-info">' + brk(pk.info) + '</td>' + (M.hasSize ? '<td class="c-size">' + esc(pk.size) + '</td>' : '');
       rowEls[pk.no] = tr;
     });
     ctrl.play = flow.querySelector('[data-a=play]'); ctrl.step = flow.querySelector('[data-a=step]'); ctrl.back = flow.querySelector('[data-a=back]'); ctrl.reset = flow.querySelector('[data-a=reset]');
@@ -590,6 +590,8 @@
     mb.querySelector('[data-m=step]').addEventListener('click', stepBeat);
     mb.querySelector('[data-m=reset]').addEventListener('click', resetAll);
   }
+  // packet table: the node name, with its sub as a quiet second line where the table has room (CSS hides it on a phone)
+  function nodeCell(n) { return esc(n.label) + (n.sub ? '<small class="c-sub">' + brk(n.sub) + '</small>' : ''); }
   function playSVG() { return '<svg viewBox="0 0 24 24" class="gl" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg>'; }
   function pauseSVG() { return '<svg viewBox="0 0 24 24" class="gl" fill="currentColor"><path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z"/></svg>'; }
 
@@ -756,12 +758,13 @@
     }
   }
   // Scroll a list so that row k is fully visible and the top edge falls on a row boundary. No row is ever cut in half.
-  function alignRows(box, rows, k, headH) {
+  // slack: how far row k may run past the bottom edge with its text still whole, such as a cell's bottom padding
+  function alignRows(box, rows, k, headH, slack) {
     headH = headH || 0;
     var br = box.getBoundingClientRect(), st = box.scrollTop;
     function top(i) { return rows[i].getBoundingClientRect().top - br.top - box.clientTop + st; }
     function bot(i) { return rows[i].getBoundingClientRect().bottom - br.top - box.clientTop + st; }
-    var avail = box.clientHeight - headH, first = k;
+    var avail = box.clientHeight - headH + (slack || 0), first = k;
     while (first > 0 && bot(k) - top(first - 1) <= avail) first--;
     return Math.max(0, top(first) - headH);
   }
@@ -801,7 +804,8 @@
     pad.style.height = flowBody.clientHeight + 'px'; // room to scroll a whole row to the top
     var k = shown.indexOf(rowEls[lastNo]); if (k < 0) k = shown.length - 1;
     var head = flowBody.querySelector('thead th'), hh = head && head.getBoundingClientRect().height || 0;
-    flowBody.scrollTop = alignRows(flowBody, shown, k, hh);
+    var cell = shown[k].cells[0], slack = cell ? parseFloat(getComputedStyle(cell).paddingBottom) || 0 : 0;
+    flowBody.scrollTop = alignRows(flowBody, shown, k, hh, slack);
   }
 
   function applyState(c, st, panelStep, hold) { // hold: show the end of the last step without the wrap-up
