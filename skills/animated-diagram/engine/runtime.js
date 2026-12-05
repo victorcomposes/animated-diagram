@@ -102,7 +102,7 @@
   }
 
   /* ---------- state ---------- */
-  var S = { cursor: 0, active: -1, playing: false, paused: false, speed: 1, finished: false, view: 'net', token: 0 };
+  var S = { cursor: 0, active: -1, playing: false, paused: false, speed: 1, finished: false, view: 'net', token: 0, fly: -1 }; // fly: the token of the run that has a beat in flight, else -1
   var nodeEls = {}, linkEls = {}, nameEls = {}, badgeEls = {}, seqEls = {}, rowEls = {}, downSet = {};
   var routes = C.routeAll(M);
   var cam = { x: 0, y: 0, w: 1000, h: 600 };
@@ -804,8 +804,8 @@
     flowBody.scrollTop = alignRows(flowBody, shown, k, hh);
   }
 
-  function applyState(c, st, panelStep) {
-    S.cursor = c; S.active = st; S.finished = isNet && c >= M.beats.length && st === M.steps.length - 1;
+  function applyState(c, st, panelStep, hold) { // hold: show the end of the last step without the wrap-up
+    S.cursor = c; S.active = st; S.finished = isNet && !hold && c >= M.beats.length && st === M.steps.length - 1;
     var vst = isNet ? Math.max(st, 0) : st;
     downSet = {};
     M.nodes.forEach(function (n) { setNodePop(n.id, n.appear <= vst ? 1 : 0); setBadge(n.id, null); nodeEls[n.id].plate.classList.remove('hot'); });
@@ -1063,13 +1063,14 @@
     stopAmbient();
     var b = M.beats[k];
     if (REDUCED) { applyState(k + 1, b.step); return; }
+    S.fly = S.token;
     if (b.first) await enterStep(b.step, b.packets.length ? k : null);
     else {
       var V = viewFor(b.step, k);
       if (V !== curV) await tweenTo(V, 650, false).done;
     }
     if (b.packets.length) await Promise.all(b.packets.map(runPacket));
-    S.cursor = k + 1;
+    S.cursor = k + 1; S.fly = -1;
     if (k + 1 >= M.steps[b.step].beatEnd) startAmbient(b.step);
     if (S.cursor >= M.beats.length && isNet) { S.finished = true; renderPanel(S.active, true); renderSideState(S.active, true); await tweenTo(endView(), 1100, false).done; }
     updateButtons();
@@ -1105,8 +1106,10 @@
   }
   function togglePause() { if (!S.playing) return; S.paused = !S.paused; updateButtons(); }
   function stepBeat() {
-    if (S.cursor >= M.beats.length) return;
+    if (S.cursor >= M.beats.length) { if (!S.finished) applyState(S.cursor, S.active); return; } // end of the last step after Back: on to the wrap-up
+    var live = S.fly === S.token; // a beat is in flight: snap it to its end, then play the next one
     S.token++; clearPacketEls();
+    if (live) { S.playing = false; S.paused = false; applyState(S.cursor + 1, M.beats[S.cursor].step); if (S.finished) return; }
     if (S.cursor === 0 && S.active < 0) applyState(0, -1);
     var b = M.beats[S.cursor];
     if (b.first) applyState(S.cursor, b.step - 1);
@@ -1114,10 +1117,9 @@
   }
   function backStep() {
     S.token++; clearPacketEls(); S.playing = false; S.paused = false;
-    var a = Math.max(0, S.active), target = S.active - (S.finished ? 0 : 1);
-    if (S.cursor > M.steps[a].beatStart && S.cursor < M.steps[a].beatEnd && !S.finished) target = S.active;
+    var target = S.active - (S.finished ? 0 : 1);
     if (target < 0) { resetAll(); return; }
-    applyState(M.steps[target].beatEnd, target);
+    applyState(M.steps[target].beatEnd, target, null, true);
   }
   function resetAll() {
     S.token++; clearPacketEls(); S.playing = false; S.paused = false; S.finished = false;
@@ -1129,10 +1131,10 @@
       var txt, svgh;
       if (S.playing && !S.paused) { txt = 'Pause'; svgh = pauseSVG(); }
       else if (S.playing && S.paused) { txt = 'Resume'; svgh = playSVG(); }
-      else if (S.finished) { txt = 'Replay'; svgh = glyph('retry'); }
+      else if (S.finished || S.cursor >= M.beats.length) { txt = 'Replay'; svgh = glyph('retry'); }
       else { txt = S.cursor > 0 ? 'Resume' : 'Play'; svgh = playSVG(); }
       [ctrl.play, ui.mbar.querySelector('[data-m=play]')].forEach(function (b) { b.querySelector('.pl').textContent = txt; b.querySelector('.pi').innerHTML = svgh; });
-      var stepDis = S.finished || S.cursor >= M.beats.length, backDis = S.cursor === 0 && S.active < 0;
+      var stepDis = S.finished, backDis = S.cursor === 0 && S.active < 0;
       keepFocus(function () {
         ctrl.step.disabled = stepDis; ctrl.back.disabled = backDis;
         ui.mbar.querySelector('[data-m=step]').disabled = stepDis; ui.mbar.querySelector('[data-m=back]').disabled = backDis;
@@ -1276,6 +1278,8 @@
     var b = e.target.closest ? e.target.closest('.theme button') : null;
     if (b) { themeMode = b.getAttribute('data-th'); applyTheme(); }
   });
+  var kbFocus = false; // read at focus time: a key press itself makes :focus-visible match, so it cannot tell a mouse click from a Tab
+  document.addEventListener('focusin', function (e) { kbFocus = e.target.matches(':focus-visible'); });
   document.addEventListener('keydown', function (e) {
     var tg = e.target, tag = tg && tg.tagName;
     // in embed mode the host's search keys still work while focus is inside this page
@@ -1283,7 +1287,7 @@
       e.preventDefault(); window.parent.postMessage({ type: 'ad:key', key: e.key === '/' ? '/' : 'k' }, '*'); return;
     }
     if (/INPUT|SELECT|TEXTAREA/.test(tag)) return;
-    if (e.key === ' ' && (tag === 'BUTTON' || tag === 'A')) return;
+    if (e.key === ' ' && (tag === 'BUTTON' || tag === 'A') && kbFocus) return; // keyboard focus: Space presses the button
     if (e.key === 'ArrowRight') { if (isNet) stepBeat(); else if (S.active < M.steps.length - 1) gotoStep(S.active + 1, false); e.preventDefault(); }
     else if (e.key === 'ArrowLeft') { if (isNet) backStep(); else gotoStep(Math.max(0, S.active - 1), false); e.preventDefault(); }
     else if (e.key === 'r' || e.key === 'R') { gotoStep(Math.max(0, S.active), false); }
@@ -1305,7 +1309,7 @@
     sizeStage(); readGeom();
     var c = S.cursor, st = S.active;
     S.token++; clearPacketEls(); S.playing = false; S.paused = false;
-    if (st >= 0 || c > 0 || isNet) applyState(c, st); else applyState(M.steps[0].beatEnd, 0);
+    if (st >= 0 || c > 0 || isNet) applyState(c, st, null, !S.finished); else applyState(M.steps[0].beatEnd, 0);
     if (S.view === 'seq') buildSequence();
   }
   var rt = null, ignoreRO = 0, lastSize = '';
