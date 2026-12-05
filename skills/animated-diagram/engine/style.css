@@ -517,3 +517,9 @@ li:not(:last-child) > .st::after { content: ""; position: absolute; left: 19px; 
 
 /* embed mode: the host page owns the theme control */
 [data-embed] .hd-right .theme { display: none; }
+[data-embed] .narr, [data-embed] .info { position: relative; }
+[data-embed] .has-more { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 56px), transparent); }
+.more-below { display: none; }
+[data-embed] .more-below { display: inline-flex; position: absolute; left: 50%; transform: translateX(-50%); z-index: 3; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 99px; border: 1.5px solid var(--edge); background: var(--panel); color: var(--head); font: inherit; font-size: 11px; font-weight: 700; box-shadow: var(--shadow); cursor: pointer; white-space: nowrap; }
+[data-embed] .more-below .down { transform: rotate(90deg); width: 13px; height: 13px; }
+[data-style="paper"][data-embed] .more-below { border: 2px solid var(--ink); border-radius: 11px; box-shadow: 0 3px 0 var(--ink); }

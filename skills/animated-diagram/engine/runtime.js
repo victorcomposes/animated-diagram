@@ -80,6 +80,26 @@
     lastPosted = key;
     window.parent.postMessage({ type: 'ad:step', step: step, total: M.steps.length }, '*');
   }
+  // embed mode: a step panel that scrolls fades at the bottom and shows a "More below" button, so no text hides unseen
+  var moreBtn = null;
+  function panelBody() { return isNet ? panelEl && panelEl.querySelector('.info-body') : ui.narrBody; }
+  function updateMore() {
+    if (!EMBED || !panelEl) return;
+    var body = panelBody();
+    if (!body) return;
+    if (!moreBtn) {
+      moreBtn = document.createElement('button');
+      moreBtn.type = 'button'; moreBtn.className = 'more-below';
+      moreBtn.innerHTML = '<span>More below</span>' + glyph('arrow', 'down');
+      moreBtn.addEventListener('click', function () { var b = panelBody(); if (b) b.scrollBy({ top: Math.round(b.clientHeight * 0.8), behavior: REDUCED ? 'auto' : 'smooth' }); });
+    }
+    if (moreBtn.parentNode !== panelEl) panelEl.appendChild(moreBtn);
+    body.onscroll = updateMore;
+    var more = body.scrollHeight - body.clientHeight - body.scrollTop > 4;
+    body.classList.toggle('has-more', more);
+    moreBtn.hidden = !more;
+    if (more) moreBtn.style.bottom = Math.round(panelEl.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom + 10) + 'px';
+  }
 
   /* ---------- state ---------- */
   var S = { cursor: 0, active: -1, playing: false, paused: false, speed: 1, finished: false, view: 'net', token: 0 };
@@ -367,7 +387,10 @@
   // On narrow screens the stage is as tall as the tallest step needs, so it is never mostly empty.
   function sizeStage() {
     NARROW = stageEl.clientWidth < 600;
-    if (!NARROW) { if (stageEl.style.height) { ignoreRO = Date.now() + 300; stageEl.style.height = ''; } return; }
+    // At 1100 px and wider the page grid sets the stage height. A narrow stage inside that grid keeps the
+    // phone framing but must not get a fixed height, or it overruns the panel below it.
+    var gridSized = window.matchMedia && window.matchMedia('(min-width: 1100px)').matches;
+    if (!NARROW || gridSized) { if (stageEl.style.height) { ignoreRO = Date.now() + 300; stageEl.style.height = ''; } return; }
     var maxH = Math.round(clamp(window.innerHeight * 0.7, 380, 640));
     ignoreRO = Date.now() + 300; stageEl.style.height = maxH + 'px';
     readGeom();
@@ -538,7 +561,7 @@
     var info = H('aside', 'info panel', app); panelEl = info;
     var flow = H('section', 'flow panel', app);
     flow.innerHTML = '<div class="flow-head"><h2>Packets</h2><div class="legend">' + legendHTML() + '</div><div class="ctrls">' +
-      '<label class="speed"><select aria-label="Speed"><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="2">2x</option></select></label>' +
+      '<label class="speed"><select name="speed" aria-label="Speed"><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="2">2x</option></select></label>' +
       '<button type="button" class="btn icon" data-a="back" title="Previous step" aria-label="Previous step">' + glyph('arrow', 'flip') + '</button>' +
       '<button type="button" class="btn primary" data-a="play"><span class="pi">' + playSVG() + '</span><span class="pl">Play</span></button>' +
       '<button type="button" class="btn" data-a="step">Step</button>' +
@@ -683,6 +706,7 @@
         }
       }
     });
+    updateMore();
   }
   // Callouts that found no room on the diagram are listed in the step panel, so nothing the JSON says is lost.
   function panelCallouts(si) {
@@ -702,6 +726,7 @@
     el.hidden = false;
     el.innerHTML = '<div class="pc-h"><span class="no">' + pk.no + '</span><b>' + esc(k.label) + '</b><small>' + esc([pk.time, pk.size].filter(Boolean).join(' / ')) + '</small></div><div class="pc-r"><span>' + esc(A.label) + '</span>' + glyph('arrow') + '<span>' + esc(B.label) + '</span></div><div class="pc-i">' + brk(pk.info) + '</div>';
     el.classList.remove('swap'); if (!REDUCED) { void el.offsetWidth; el.classList.add('swap'); }
+    updateMore();
   }
   function renderSideState(st, finished) {
     var i;
