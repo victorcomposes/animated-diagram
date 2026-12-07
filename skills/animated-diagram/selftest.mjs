@@ -357,7 +357,8 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
     ['guess type', { series: [Object.assign({}, G, { guess: 'yes' }), R] }, /"guess" must be true or false, got the string "yes". Remove the quotes: "guess": true/], ['guess number', { series: [Object.assign({}, G, { guess: 1 }), R] }, /"guess" must be true or false, got number/],
     ['guess alias', { series: [{ id: 'g', label: 'g', points: [[0, 0], [4, 100]], estimate: true }, R] }, /Rename it to "guess"/], ['gap type', { gap: 5 }, /"gap" must be the text on the gap, for example "\+5 weeks", got number/],
     ['gap blank', { gap: '  ' }, /"gap" is blank/], ['gap long', { gap: 'x '.repeat(13) }, /"gap" is 26 characters, the limit is 24/], ['gap word', { gap: 'x'.repeat(17) }, /the word "x{17}" \(17 characters\).*limit is 16 per word/],
-    ['gap without a guess', { series: [Object.assign({}, G, { guess: undefined }), R] }, /no series has "guess": true/], ['gap without a real line', { series: [G, Object.assign({}, R, { guess: true })] }, /every series has "guess": true/], ['gap alias', { gap: undefined, delay: '+5 weeks' }, /Rename it to "gap"/]
+    ['gap without a guess', { series: [Object.assign({}, G, { guess: undefined }), R] }, /no series has "guess": true/], ['gap without a real line', { series: [G, Object.assign({}, R, { guess: true })] }, /every series has "guess": true/], ['gap alias', { gap: undefined, delay: '+5 weeks' }, /Rename it to "gap"/],
+    ['ticks type', { ticks: 'x' }, /"ticks" must be an array/], ['ticks 9', { ticks: [0, 1, 2, 3, 4, 5, 6, 7, 8] }, /"ticks" has 9 values. The limit is 8/], ['tick text', { ticks: [0, 'a'] }, /tick 2 must be a number/], ['ticks order', { ticks: [4, 2] }, /tick 2 \(2\) must be greater than the tick before it \(4\)/], ['ticks alias', { ticks: undefined, xticks: [0, 2] }, /Rename it to "ticks"/]
   ];
   for (const [name, st, re] of msgs) { const e = brk(L(st)); expect('line message: ' + name, re.test(e), e.slice(0, 240)); }
   expect('line guess valid', brk(L()) === '' && brk(L({ gap: undefined })) === '', brk(L()));
@@ -385,6 +386,11 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
               if (dist([gp.x0, gp.y0], ea) > 12 || dist([gp.x1, gp.y1], eb) > 12) fails.push('the gap does not join the two end points');
               const tx = fr.texts.find((t) => t.key === 'gap'); if (!tx) fails.push('the gap has no text'); else if (tx.box.x0 < Ls.area.x0 - 0.5 || tx.box.x1 > Ls.area.x1 + 0.5) fails.push('the gap text leaves the stage');
             }
+            // the numbers under the axis: one text per tick, the ends of the guess and of the real line bold when a gap is drawn
+            (sn.ticks.length && sn.gap && gs && rs ? sn.ticks.concat([gs.points[gs.points.length - 1][0], rs.points[rs.points.length - 1][0]]) : sn.ticks).forEach((v) => { const t = Ls.all.find((q) => q.key === 'tk:' + v); if (!t) fails.push('the tick ' + v + ' has no number'); else if (sn.gap && gs && rs && (gs.points[gs.points.length - 1][0] === v || rs.points[rs.points.length - 1][0] === v) && t.cls !== 'g') fails.push('the tick ' + v + ' is not bold at an end'); });
+            // a guessed line's label stands beside its own end point (a few px away), not in the column at the front
+            if (Ls.mode === 'column' && gs) { const e = Ls.endPts.find((q) => q.id === gs.id), lab = Ls.all.find((q) => q.key === 'e:' + gs.id);
+              if (!e || !lab) fails.push('the guessed line has no label beside its end point'); else { const b = lab.box, d = Math.hypot(Math.max(b.x0 - e.x, 0, e.x - b.x1), Math.max(b.y0 - e.y, 0, e.y - b.y1)); if (d > 24) fails.push('the label of the guess is ' + Math.round(d) + ' px from its end point'); } }
             // the guess is dashed and the first real line is solid, whatever their order
             const dashOf = (id) => Ls.paths.find((q) => q.id === id).dash; if (gs && dashOf(gs.id) !== 1) fails.push('the guessed line is not dashed'); if (rs && dashOf(rs.id) !== 0) fails.push('the real line is not solid');
             // motion: the gap is not on screen while the lines are still drawing toward the end points, and it fades in after them
@@ -936,6 +942,7 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
             const L = r.layouts[s], nm = `${f} ${style} ${gn} step ${s + 1}`, fails = [], fr = STAGES.frameOf(L), sn = M.steps[s].sn, F = r.layouts[run.from];
             if (!L.fits) fails.push('does not fit: ' + L.problems.slice(0, 2).join('; '));
             if (L.G.px0 !== F.G.px0 || L.G.px1 !== F.G.px1 || L.G.laneY[0] !== F.G.laneY[0]) fails.push('the geometry changes inside a run');
+            { const ev = L.texts.filter((t) => t.ek !== undefined), g8 = (a, b) => a.x0 < b.x1 + 8 && b.x0 < a.x1 + 8 && a.y0 < b.y1 + 8 && b.y0 < a.y1 + 8; ev.forEach((a, i) => ev.forEach((b, j) => { if (j > i && a.ek !== b.ek && g8(a.box, b.box)) fails.push('the labels "' + a.text + '" and "' + b.text + '" are less than 8 px apart'); })); }
             L.events.forEach((e) => { const want = L.G.px0 + (e.at - L.G.lo) / (L.G.hi - L.G.lo) * (L.G.px1 - L.G.px0); if (Math.abs(e.x - want) > 1e-6) fails.push('event ' + e.key + ' is off the time scale'); });
             const idx = (id) => sn.events.findIndex((q) => q.id === id), now = sn.now;
             const shown = fr.g.events.filter((e) => e.op > 0.99).map((e) => idx(e.key)).sort((a, b) => a - b);

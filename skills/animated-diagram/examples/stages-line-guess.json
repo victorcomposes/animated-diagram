@@ -13,6 +13,7 @@
         "type": "line",
         "x": "weeks",
         "upTo": 4,
+        "ticks": [0, 2, 4, 6, 8, 10],
         "series": [
           {
             "id": "guess",
@@ -33,6 +34,7 @@
         "type": "line",
         "x": "weeks",
         "upTo": 6,
+        "ticks": [0, 2, 4, 6, 8, 10],
         "series": [
           {
             "id": "guess",
@@ -60,6 +62,7 @@
         "type": "line",
         "x": "weeks",
         "upTo": 9,
+        "ticks": [0, 2, 4, 6, 8, 10],
         "series": [
           {
             "id": "guess",

@@ -9,11 +9,11 @@
   else root.AD_STAGE_LINE = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  var LIM = { series: 4, points: 12, label: 20, text: 16, marks: 3, markText: 24, x: 16, unit: 12, gap: 24, gapWord: 16, max: 1e12 };
+  var LIM = { series: 4, points: 12, label: 20, text: 16, marks: 3, markText: 24, x: 16, unit: 12, gap: 24, gapWord: 16, ticks: 8, endNear: 24, max: 1e12 };
   var DOT = 5, GAP_END = 12, GAP_STACK = 8, SWATCH = 26, MIN_PLOT_H = 110, MAX_PLOT_H = 460;
-  var KEYS = { line: ['type', 'unit', 'x', 'marks', 'series', 'upTo', 'gap'], series: ['id', 'label', 'points', 'text', 'tone', 'guess'], mark: ['at', 'text'] };
+  var KEYS = { line: ['type', 'unit', 'x', 'marks', 'series', 'upTo', 'gap', 'ticks'], series: ['id', 'label', 'points', 'text', 'tone', 'guess'], mark: ['at', 'text'] };
   var ALIAS = {
-    line: { units: 'unit', measure: 'unit', xlabel: 'x', xaxis: 'x', axis: 'x', events: 'marks', markers: 'marks', verticals: 'marks', lines: 'series', data: 'series', items: 'series', upto: 'upTo', until: 'upTo', through: 'upTo', drawto: 'upTo', kind: 'type', difference: 'gap', delay: 'gap', overrun: 'gap', shortfall: 'gap', gaplabel: 'gap', span: 'gap' },
+    line: { units: 'unit', measure: 'unit', xlabel: 'x', xaxis: 'x', axis: 'x', events: 'marks', markers: 'marks', verticals: 'marks', lines: 'series', data: 'series', items: 'series', upto: 'upTo', until: 'upTo', through: 'upTo', drawto: 'upTo', kind: 'type', difference: 'gap', delay: 'gap', overrun: 'gap', shortfall: 'gap', gaplabel: 'gap', span: 'gap', tick: 'ticks', xticks: 'ticks', axisticks: 'ticks', numbers: 'ticks' },
     series: { name: 'label', title: 'label', key: 'id', values: 'points', data: 'points', coords: 'points', line: 'points', display: 'text', shown: 'text', endtext: 'text', color: 'tone', colour: 'tone', guessed: 'guess', estimate: 'guess', estimated: 'guess', forecast: 'guess', planned: 'guess', plan: 'guess', prediction: 'guess' },
     mark: { x: 'at', position: 'at', where: 'at', time: 'at', month: 'at', label: 'text', name: 'text', title: 'text', caption: 'text' }
   };
@@ -79,6 +79,17 @@
         });
       });
     }
+    if (st.ticks !== undefined) { // the numbers under the x axis
+      if (!Array.isArray(st.ticks)) err(sw + ': "ticks" must be an array of up to ' + LIM.ticks + ' numbers like [0, 2, 4, 6, 8, 10], got ' + H.typeName(st.ticks) + '.');
+      else {
+        if (st.ticks.length > LIM.ticks) err(sw + ': "ticks" has ' + st.ticks.length + ' values. The limit is ' + LIM.ticks + '.');
+        st.ticks.forEach(function (v, i) {
+          if (!num(v)) { err(sw + ': tick ' + (i + 1) + ' must be a number, got ' + H.typeName(v) + '.'); return; }
+          if (Math.abs(v) > LIM.max) err(sw + ': tick ' + (i + 1) + ' is ' + v + '. The limit is 1e12 in size.');
+          if (i > 0 && num(st.ticks[i - 1]) && v <= st.ticks[i - 1]) err(sw + ': tick ' + (i + 1) + ' (' + v + ') must be greater than the tick before it (' + st.ticks[i - 1] + '). List the ticks in rising order.');
+        });
+      }
+    }
     if (st.gap !== undefined) { // the gap between the end of the guessed line and the end of the real one
       if (typeof st.gap !== 'string') err(sw + ': "gap" must be the text on the gap, for example "+5 weeks", got ' + H.typeName(st.gap) + '.');
       else {
@@ -121,7 +132,7 @@
     var series = (stage.series || []).map(function (s) {
       return { id: s.id || s.label, label: s.label, text: s.text || '', tone: s.tone || 'info', guess: s.guess === true, points: s.points.map(function (p) { return [p[0], p[1]]; }) };
     });
-    return { x: stage.x || '', upTo: stage.upTo !== undefined ? stage.upTo : maxX(series), marks: (stage.marks || []).map(function (m) { return { at: m.at, text: m.text }; }), series: series, gap: stage.gap || '' };
+    return { x: stage.x || '', upTo: stage.upTo !== undefined ? stage.upTo : maxX(series), marks: (stage.marks || []).map(function (m) { return { at: m.at, text: m.text }; }), series: series, gap: stage.gap || '', ticks: Array.isArray(stage.ticks) ? stage.ticks.slice() : [] };
   }
 
   // The end points a gap joins: the last point of the first guessed series and of the first real one. null without a gap, a guess or a real line.
@@ -156,7 +167,7 @@
   function lerp(a, b, p) { return a + (b - a) * p; }
   // what the whole run needs: the scales, the widest texts, the order of the lines
   function stats(M, run, ms, scr) {
-    var s = { xmin: Infinity, xmax: -Infinity, lo: 0, hi: 0, ids: [], idx: Object.create(null), labelW: 0, valueW: 0, anyText: false, marks: Object.create(null), xlW: 0, maxSeries: 0, hasGap: false, dash: Object.create(null), anyGuess: false }, si;
+    var s = { xmin: Infinity, xmax: -Infinity, lo: 0, hi: 0, ids: [], idx: Object.create(null), labelW: 0, valueW: 0, anyText: false, marks: Object.create(null), xlW: 0, maxSeries: 0, hasGap: false, hasTicks: false, dash: Object.create(null), anyGuess: false }, si;
     for (si = run.from; si <= run.to; si++) {
       var sn = M.steps[si].sn;
       s.maxSeries = Math.max(s.maxSeries, sn.series.length); if (sn.gap && gapEnds(sn)) s.hasGap = true;
@@ -168,6 +179,7 @@
         if (se.text) { s.anyText = true; s.valueW = Math.max(s.valueW, ms(se.text, scr.pill, 'monoB')); }
         se.points.forEach(function (p) { s.xmin = Math.min(s.xmin, p[0]); s.xmax = Math.max(s.xmax, p[0]); s.lo = Math.min(s.lo, p[1]); s.hi = Math.max(s.hi, p[1]); });
       });
+      sn.ticks.forEach(function (v) { s.xmin = Math.min(s.xmin, v); s.xmax = Math.max(s.xmax, v); s.hasTicks = true; });
       sn.marks.forEach(function (m) { var e = s.marks[m.at] || (s.marks[m.at] = { at: m.at, w: 0 }); e.w = Math.max(e.w, ms(m.text, scr.sub, 'monoB')); s.xmin = Math.min(s.xmin, m.at); s.xmax = Math.max(s.xmax, m.at); });
     }
     if (!(s.xmax > s.xmin)) s.xmax = s.xmin + 1;
@@ -178,6 +190,7 @@
     if (s.anyGuess) for (si = run.from; si <= run.to; si++) M.steps[si].sn.series.forEach(function (se) { if (se.guess) s.dash[se.id] = 1; });
     if (s.anyGuess) { var gs = Object.create(null); for (si = run.from; si <= run.to; si++) M.steps[si].sn.series.forEach(function (se) { if (se.guess) gs[se.id] = 1; }); s.ids.filter(function (id) { return !gs[id]; }).forEach(function (id) { s.dash[id] = realK === 0 ? 0 : realK + 1; realK++; }); }
     s.topPad = s.hasGap ? Math.round(scr.pill * 1.3) + 14 : 8; // room above the highest value for the text of the gap
+    if (s.anyGuess) s.topPad = Math.max(s.topPad, Math.round(scr.name * 1.3) + Math.round(scr.pill * 1.3) + 12); // and for the label of a guessed line, which stands above its end point
     s.markList = Object.keys(s.marks).map(function (k) { return s.marks[k]; }).sort(function (a, b) { return a.at - b.at; });
     return s;
   }
@@ -220,7 +233,7 @@
     var blockW = Math.max(st.labelW, st.valueW), px0 = area.x0 + 14, px1 = area.x1 - 8 - (mode === 'column' ? blockW + GAP_END + 4 : 0);
     if (mode === 'column' && px1 - px0 < (o.screen === 'phone' ? 200 : 240)) return null;
     var X = function (x) { return px0 + (x - st.xmin) / (st.xmax - st.xmin) * (px1 - px0); };
-    var mr = markRows(st, X, area, px0, scr), band = mr.n ? 10 + mr.n * (mh + 2) : DOT + 2; // with no marks the band still holds the dots of the lowest value
+    var mr = markRows(st, X, area, px0, scr), tkH = st.hasTicks ? mh + 8 : 0, band = (mr.n ? 10 + mr.n * (mh + 2) : DOT + 2) + tkH; // with no marks the band still holds the dots of the lowest value
     // the key: one line per series, the value beside the name when both fit, else under it
     var two = st.anyText && SWATCH + 8 + st.labelW + 12 + st.valueW > W, kh = lh + 6 + (two ? vh : 0), keyH = mode === 'key' ? 8 + st.maxSeries * kh : 0;
     var availAll = area.y1 - area.y0, avail = availAll - 6 - band - keyH, plotH = tall ? (o.screen === 'phone' ? 190 : 260) : Math.min(avail, MAX_PLOT_H);
@@ -238,24 +251,51 @@
 
     function step(sn) {
       var upTo = sn.upTo, ux = X(upTo), texts = [], dots = [], paths = [], marks = [], axes = [], swatches = [], ends = [];
-      axes.push({ key: 'zero', x0: area.x0 + 4, x1: px1, y0: Y(0), y1: Y(0) }, { key: 'left', x0: area.x0 + 4, x1: area.x0 + 4, y0: st.hasGap ? ptop - 2 : pt, y1: pb });
+      axes.push({ key: 'zero', x0: area.x0 + 4, x1: px1, y0: Y(0), y1: Y(0) }, { key: 'left', x0: area.x0 + 4, x1: area.x0 + 4, y0: st.topPad > 8 ? ptop - 2 : pt, y1: pb });
       sn.series.forEach(function (s) {
         var pts = s.points.map(function (p) { return [X(p[0]), Y(p[1])]; }), idx = st.idx[s.id];
         paths.push({ id: s.id, tone: s.tone, idx: idx, dash: st.dash[s.id], pts: pts });
         s.points.forEach(function (p, k) { dots.push({ id: s.id + ':' + k, row: s.id, x: pts[k][0], y: pts[k][1], tone: s.tone, at: pts[k][0], r: DOT }); });
         var v = valueAt(s.points, upTo);
-        if (v !== null) ends.push({ s: s, idx: idx, cy: Y(v) });
+        if (v !== null) ends.push({ s: s, idx: idx, cy: Y(v), ex: X(Math.min(upTo, s.points[s.points.length - 1][0])), own: st.anyGuess && s.guess });
       });
-      sn.marks.forEach(function (m) { marks.push({ key: 'm:' + m.at, at: X(m.at), x: X(m.at), y0: st.hasGap ? ptop - 2 : pt, y1: pb }); });
-      if (sn.x) texts.push(T(ms, 'xl', sn.x, 'n', scr.sub, 'mono', px0, pb + 10 + mh / 2, 'start', '', 'static'));
-      sn.marks.forEach(function (m) { var r = mr.at[m.at]; texts.push(T(ms, 'm:' + m.at, m.text, 'g', scr.sub, 'monoB', r.cx, pb + 10 + r.row * (mh + 2) + mh / 2, 'middle', '', 'mark', X(m.at))); });
+      sn.marks.forEach(function (m) { marks.push({ key: 'm:' + m.at, at: X(m.at), x: X(m.at), y0: st.topPad > 8 ? ptop - 2 : pt, y1: pb }); });
+      if (sn.x) texts.push(T(ms, 'xl', sn.x, 'n', scr.sub, 'mono', px0, pb + 10 + tkH + mh / 2, 'start', '', 'static'));
+      sn.marks.forEach(function (m) { var r = mr.at[m.at]; texts.push(T(ms, 'm:' + m.at, m.text, 'g', scr.sub, 'monoB', r.cx, pb + 10 + tkH + r.row * (mh + 2) + mh / 2, 'middle', '', 'mark', X(m.at))); });
+      // the numbers under the axis. A number that is the last x of the guessed or the real line, when a gap is drawn, stands bold, so the gap can be read off.
+      var endXs = []; if (sn.gap && st.hasGap) sn.series.forEach(function (q) { endXs.push(q.points[q.points.length - 1][0]); });
+      var tickVs = sn.ticks.length ? sn.ticks.concat(endXs.filter(function (v, i) { return sn.ticks.indexOf(v) < 0 && endXs.indexOf(v) === i; })) : []; // with a gap the two end x values are always numbered, even when the author's ticks skip them
+      tickVs.forEach(function (v) { axes.push({ key: 'tk:' + v, x0: X(v), x1: X(v), y0: pb, y1: pb + 5 }); texts.push(T(ms, 'tk:' + v, String(+Number(v).toPrecision(8)), endXs.indexOf(v) >= 0 ? 'g' : 'n', scr.sub, endXs.indexOf(v) >= 0 ? 'monoB' : 'mono', X(v), pb + 8 + mh / 2, 'middle', '', 'static')); });
+      // does a box stand clear of every line, dot, mark, axis and text drawn so far, inside the plot area?
+      function freeBox(b2, right2) {
+        var rr = right2 === undefined ? area.x1 : right2, segs = [];
+        paths.forEach(function (q) { for (var i = 1; i < q.pts.length; i++) segs.push([q.pts[i - 1][0], q.pts[i - 1][1], q.pts[i][0], q.pts[i][1]]); });
+        axes.forEach(function (a) { segs.push([a.x0, a.y0, a.x1, a.y1]); }); marks.forEach(function (m) { segs.push([m.x, m.y0, m.x, m.y1]); });
+        return b2.x0 >= area.x0 + 5.1 && b2.x1 <= rr + 0.5 && b2.y0 >= pt - 0.5 && b2.y1 <= pb + 0.5 && !segs.some(function (sg) { return segBox(sg, b2); }) &&
+          !dots.some(function (d) { return b2.x0 < d.x + d.r && d.x - d.r < b2.x1 && b2.y0 < d.y + d.r && d.y - d.r < b2.y1; }) &&
+          !texts.some(function (t) { var b3 = t.box; return b2.x0 < b3.x1 + 4 && b3.x0 < b2.x1 + 4 && b2.y0 < b3.y1 + 4 && b3.y0 < b2.y1 + 4; });
+      }
+      var endPts = [];
       if (mode === 'column') {
-        var items = ends.map(function (e) { return { cy: e.cy, h: lh + (e.s.text ? vh : 0) }; }), tops = stack(items, pt, pb);
+        // a guessed line in a run that has one labels itself beside its own end point (the real lines stand in the column at the front); the others stack in the column
+        var rest = ends.filter(function (e) { return !e.own; }), own = ends.filter(function (e) { return e.own; });
+        var items = rest.map(function (e) { return { cy: e.cy, h: lh + (e.s.text ? vh : 0) }; }), tops = stack(items, pt, pb);
         if (!tops) return null;
-        ends.forEach(function (e, i) {
+        rest.forEach(function (e, i) {
           var x = ux + GAP_END;
           texts.push(T(ms, 'e:' + e.s.id, e.s.label, 'l', scr.name, 'name', x, tops[i] + lh / 2, 'start', e.s.id, 'end'));
           if (e.s.text) texts.push(T(ms, 'ev:' + e.s.id, e.s.text, 'v', scr.pill, 'monoB', x, tops[i] + lh + vh / 2, 'start', e.s.id, 'end'));
+        });
+        own.forEach(function (e) {
+          var bw2 = Math.max(ms(e.s.label, scr.name, 'name'), e.s.text ? ms(e.s.text, scr.pill, 'monoB') : 0), bh2 = lh + (e.s.text ? vh : 0), ey = e.cy, put = null;
+          [[e.ex - 8 - bw2, ey - bh2 / 2], [e.ex - 8 - bw2, ey - 6 - bh2], [e.ex - 8 - bw2, ey + 8], [e.ex + GAP_END, ey - bh2 / 2]].forEach(function (c) { // left of the point, above it on its left, below it on its left, then right of it
+            if (!put && freeBox({ x0: c[0], x1: c[0] + bw2, y0: c[1], y1: c[1] + bh2 })) put = c;
+          });
+          put = put || [e.ex - 8 - bw2, ey - bh2 / 2];
+          var rightSide = put[0] > e.ex, ax0 = rightSide ? put[0] : put[0] + bw2, an = rightSide ? 'start' : 'end';
+          texts.push(T(ms, 'e:' + e.s.id, e.s.label, 'l', scr.name, 'name', ax0, put[1] + lh / 2, an, e.s.id, 'end'));
+          if (e.s.text) texts.push(T(ms, 'ev:' + e.s.id, e.s.text, 'v', scr.pill, 'monoB', ax0, put[1] + lh + vh / 2, an, e.s.id, 'end'));
+          endPts.push({ id: e.s.id, x: e.ex, y: ey });
         });
       } else {
         var ky = pb + band + 8;
@@ -270,13 +310,15 @@
       if (ge && st.hasGap) { // the gap: a bracket between the two end points, shortened so it clears the end dots, and its text above the higher end
         var ax = X(ge.gp[0]), ay = Y(ge.gp[1]), bx = X(ge.rp[0]), by = Y(ge.rp[1]), len = Math.hypot(bx - ax, by - ay), cut = DOT + 4, ux2 = len ? (bx - ax) / len : 1, uy2 = len ? (by - ay) / len : 0;
         gap = { x0: ax + ux2 * cut, y0: ay + uy2 * cut, x1: bx - ux2 * cut, y1: by - uy2 * cut, tick: 5, at: X(ge.at), show: len > 2 * cut + 6 };
-        // the text stands over the middle of the bracket, kept inside the stage and left of the end labels. Where that spot lies on a line, it tries the left of a steep bracket at three heights, then the band above the plot, which no line reaches.
+        // the text stands over the middle of the bracket, kept inside the stage and left of the end labels. Where that spot lies on a line, it tries the same height over either end of the bracket, the left of a steep bracket at three heights, then the band above the plot, which no line reaches.
         var gw = ms(sn.gap, scr.pill, 'monoB'), gsegs = [[gap.x0, gap.y0, gap.x1, gap.y1]], right = mode === 'column' ? ux + 4 : area.x1;
         paths.forEach(function (q) { for (var i = 1; i < q.pts.length; i++) gsegs.push([q.pts[i - 1][0], q.pts[i - 1][1], q.pts[i][0], q.pts[i][1]]); });
         gsegs.push([area.x0 + 4, ptop - 2, area.x0 + 4, pb]);
-        function clear(b2) { return b2.x0 >= area.x0 + 8 - 0.5 && b2.x1 <= right + 0.5 && b2.y0 >= pt - 0.5 && !gsegs.some(function (sg) { return segBox(sg, b2); }) && !dots.some(function (d) { return b2.x0 < d.x + d.r && d.x - d.r < b2.x1 && b2.y0 < d.y + d.r && d.y - d.r < b2.y1; }); }
+        function clear(b2) { return b2.x0 >= area.x0 + 8 - 0.5 && b2.x1 <= right + 0.5 && b2.y0 >= pt - 0.5 && !gsegs.some(function (sg) { return segBox(sg, b2); }) && !dots.some(function (d) { return b2.x0 < d.x + d.r && d.x - d.r < b2.x1 && b2.y0 < d.y + d.r && d.y - d.r < b2.y1; }) && !texts.some(function (t) { var b3 = t.box; return b2.x0 < b3.x1 + 4 && b3.x0 < b2.x1 + 4 && b2.y0 < b3.y1 + 4 && b3.y0 < b2.y1 + 4; }); }
         var cands = [
           { x: clamp((ax + bx) / 2, area.x0 + 8 + gw / 2, right - gw / 2), cy: Math.min(ay, by) - 12 - vh / 2, anchor: 'middle', x0: 0 },
+          { x: clamp(Math.min(ax, bx) + gw / 2, area.x0 + 8 + gw / 2, right - gw / 2), cy: Math.min(ay, by) - 12 - vh / 2, anchor: 'middle', x0: 0 },
+          { x: clamp(Math.max(ax, bx) - gw / 2, area.x0 + 8 + gw / 2, right - gw / 2), cy: Math.min(ay, by) - 12 - vh / 2, anchor: 'middle', x0: 0 },
           { x: (ax + bx) / 2 - gap.tick - 8, cy: (ay + by) / 2, anchor: 'end', x0: 0 },
           { x: (ax + bx) / 2 - gap.tick - 8, cy: ay + (by - ay) * 0.3, anchor: 'end', x0: 0 },
           { x: (ax + bx) / 2 - gap.tick - 8, cy: ay + (by - ay) * 0.7, anchor: 'end', x0: 0 },
@@ -285,7 +327,7 @@
         for (var ci = 0; ci < cands.length; ci++) { var cd = cands[ci], bx0 = cd.anchor === 'end' ? cd.x - gw : cd.x - gw / 2; if (clear({ x0: bx0, x1: bx0 + gw, y0: cd.cy - vh / 2, y1: cd.cy + vh / 2 })) { pick = cd; break; } }
         texts.push(T(ms, 'gap', sn.gap, 'v', scr.pill, 'monoB', pick.x, pick.cy, pick.anchor, '', 'gap', X(ge.at)));
       }
-      var L = { type: 'line', mode: mode, size: 'full', gap: gap, bars: [], lines: [], dropped: [], minBar: 0, area: area, W: o.W, H: o.H, scr: o.screen, first: null,
+      var L = { type: 'line', mode: mode, size: 'full', gap: gap, endPts: endPts, bars: [], lines: [], dropped: [], minBar: 0, area: area, W: o.W, H: o.H, scr: o.screen, first: null,
         paths: paths, dotsAll: dots, marks: marks, axes: axes, swatches: swatches, all: texts, ux: ux, ux0: X(st.xmin), plot: { x0: px0, x1: px1, y0: pt, y1: pb }, upTo: upTo, used: used, need: o.top + used + o.bottom };
       var F = frameAt(L, ux);
       L.texts = F.texts; L.dots = F.line.dots; L.problems = problems(L, area); L.fits = !L.problems.length;
@@ -303,6 +345,9 @@
       F.line.dots.forEach(function (d) { if (hit(F.texts[i].box, { x0: d.x - d.r, x1: d.x + d.r, y0: d.y - d.r, y1: d.y + d.r })) out.push('"' + F.texts[i].text + '" overlaps the dot ' + d.id); });
       segments(F).forEach(function (sg) { if (segBox(sg, F.texts[i].box)) out.push('"' + F.texts[i].text + '" lies on a line'); });
     }
+    (L.endPts || []).forEach(function (e) { // a guessed line's label stands beside its own end point
+      F.texts.filter(function (t) { return t.own === e.id && t.kind === 'end' && t.cls === 'l'; }).forEach(function (t) { var b = t.box, d = Math.hypot(Math.max(b.x0 - e.x, 0, e.x - b.x1), Math.max(b.y0 - e.y, 0, e.y - b.y1)); if (d > LIM.endNear) out.push('"' + t.text + '" is ' + Math.round(d) + ' px from its own end point'); });
+    });
     if (L.plot.y1 - L.plot.y0 < MIN_PLOT_H - 0.5) out.push('the plot is only ' + Math.round(L.plot.y1 - L.plot.y0) + ' px tall');
     return out;
   }

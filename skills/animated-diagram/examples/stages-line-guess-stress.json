@@ -12,11 +12,12 @@
         "type": "line",
         "unit": "pts",
         "x": "months",
+        "ticks": [0, 3, 6, 9, 12],
         "upTo": 12,
         "series": [
           {
             "id": "g",
-            "label": "The estimate we made",
+            "label": "We estimated",
             "points": [[0, 0], [2, 20], [5, 80]],
             "text": "80 points",
             "tone": "muted",
@@ -49,11 +50,12 @@
         "type": "line",
         "unit": "pts",
         "x": "months",
+        "ticks": [0, 3, 6, 9, 12],
         "upTo": 5,
         "series": [
           {
             "id": "g",
-            "label": "The estimate we made",
+            "label": "We estimated",
             "points": [[0, 0], [2, 20], [5, 80]],
             "text": "80 points",
             "tone": "muted",
@@ -85,6 +87,7 @@
         "type": "line",
         "unit": "early",
         "x": "weeks",
+        "ticks": [0, 2, 4, 6, 8, 10],
         "upTo": 10,
         "series": [
           {
@@ -95,9 +98,9 @@
             "tone": "muted",
             "guess": true
           },
-          { "id": "r", "label": "Result", "points": [[0, 0], [6, 100]], "text": "week 6", "tone": "ok" }
+          { "id": "r", "label": "Result", "points": [[0, 0], [4, 100]], "text": "week 4", "tone": "ok" }
         ],
-        "gap": "-4 weeks"
+        "gap": "-6 weeks"
       }
     },
     {

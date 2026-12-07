@@ -665,6 +665,7 @@ li:not(:last-child) > .st::after { content: ""; position: absolute; left: 19px; 
 .sc.l-hatched .sc-wr, .sc.l-outline .sc-wr { fill: var(--panel-2); stroke: var(--muted); stroke-width: 2; stroke-dasharray: 5 4; }
 .sc.l-outline .sc-wr { fill: var(--stage); }
 .sc.l-hatched .sc-ws, .sc.l-outline .sc-ws { display: none; }
+.sc-bk { fill: var(--stage); rx: 5px; }
 .sc-sk { stroke: var(--err); stroke-width: 3.2; stroke-linecap: round; fill: none; }
 .sc-gh { stroke: var(--text); stroke-width: 3; stroke-dasharray: 7 6; stroke-linecap: round; opacity: .5; }
 .ft-gh { fill: var(--text); font-weight: 700; paint-order: stroke; stroke: var(--stage); stroke-width: 4px; stroke-linejoin: round; } /* the words by the ghost beam */

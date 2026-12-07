@@ -180,8 +180,9 @@
   // Places the label of each event of a lane above or below its line, in the first free slot: level 0 sits next to the dot, a higher level hangs on a leader.
   // A label is centred on its dot, or stands to the right or the left of it, so close events can part. A search with backtracking, so an early choice never blocks a later label.
   // Coordinates are relative to the lane line (y = 0). Returns the placements, or null when some label finds no slot within lv levels.
+  var LABEL_GAP = 8, MIN_GAP = 8; // the gap between two labels that the layout keeps, and the least it accepts as a proof
   function placeLane(evs, xs, lines, widths, lim, G, lv, sides) {
-    var out = [], budget = 6000;
+    var out = [], budget = 20000;
     function cands(i) {
       var w = widths[i], h = lines[i].length * G.lhT, cs = [xs[i], xs[i] + w / 2 - 6, xs[i] - w / 2 + 6].map(function (c) { return clamp(c, lim.x0 + w / 2, lim.x1 - w / 2); }), list = [], l, si, ci;
       for (l = 0; l < lv; l++) for (si = 0; si < sides.length; si++) for (ci = 0; ci < cs.length; ci++) {
@@ -193,7 +194,7 @@
     function free(c) {
       for (var j = 0; j < out.length; j++) {
         var p = out[j]; if (p.side !== c.side) continue;
-        if (hit(c.box, p.box, 4)) return false;
+        if (hit(c.box, p.box, LABEL_GAP)) return false; // two labels on one side keep a gap, or they read as one phrase
         if (c.ld && xs[c.i] > p.box.x0 - 3 && xs[c.i] < p.box.x1 + 3 && c.ld.y1 > p.box.y0 && c.ld.y0 < p.box.y1) return false; // my leader crosses a label
         if (p.ld && p.ld.x > c.box.x0 - 3 && p.ld.x < c.box.x1 + 3 && p.ld.y1 > c.box.y0 && p.ld.y0 < c.box.y1) return false; // a leader crosses my label
       }
@@ -329,7 +330,10 @@
     L.boxes.forEach(function (b) { inside(b, b.what); });
     inside({ x0: G.px0, x1: G.px1, y0: G.axisY + L.oy - 2, y1: G.axisY + L.oy + 2 }, 'the time axis');
     for (i = 0; i < L.texts.length; i++) {
-      for (j = i + 1; j < L.texts.length; j++) if (hit(L.texts[i].box, L.texts[j].box, 0)) out.push('"' + L.texts[i].text + '" overlaps "' + L.texts[j].text + '"');
+      for (j = i + 1; j < L.texts.length; j++) {
+        if (hit(L.texts[i].box, L.texts[j].box, 0)) out.push('"' + L.texts[i].text + '" overlaps "' + L.texts[j].text + '"');
+        else if (L.texts[i].ek !== undefined && L.texts[j].ek !== undefined && L.texts[i].ek !== L.texts[j].ek && hit(L.texts[i].box, L.texts[j].box, MIN_GAP)) out.push('"' + L.texts[i].text + '" is less than ' + MIN_GAP + ' px from "' + L.texts[j].text + '"');
+      }
       L.boxes.forEach(function (b) { if (hit(L.texts[i].box, b, 0)) out.push('"' + L.texts[i].text + '" overlaps ' + b.what); });
       L.leaders.forEach(function (ld) { var b = L.texts[i].box; if (L.texts[i].ek !== ld.key && ld.x > b.x0 && ld.x < b.x1 && ld.y1 > b.y0 && ld.y0 < b.y1) out.push('the line to "' + ld.key + '" crosses "' + L.texts[i].text + '"'); });
     }

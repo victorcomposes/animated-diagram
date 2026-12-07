@@ -32,11 +32,13 @@
         rect(e.r, p); rect(e.sh, { x0: p.x0, x1: p.x1, y0: p.y0 + 3, y1: p.y1 + 3 });
       });
       sync(ws, d.weights, function (w) {
-        var gg = SV('g', null, gW), sh = SV('rect', { class: 'sc-ws' }, gg), r = SV('rect', { class: 'sc-wr' }, gg), h = SV('rect', { class: 'sc-wh' }, gg), sk = SV('line', { class: 'sc-sk', pathLength: 1 }, gW); // the strike lies outside the faded group, so it keeps its colour
-        return { g: gg, sh: sh, r: r, h: h, sk: sk, sig: '', rm: function () { gg.remove(); sk.remove(); } };
+        var bk = SV('rect', { class: 'sc-bk' }, gW), gg = SV('g', null, gW), sh = SV('rect', { class: 'sc-ws' }, gg), // bk: an opaque backing, so a faded (struck) weight does not show the pan strings through it
+ r = SV('rect', { class: 'sc-wr' }, gg), h = SV('rect', { class: 'sc-wh' }, gg), sk = SV('line', { class: 'sc-sk', pathLength: 1 }, gW); // the strike lies outside the faded group, so it keeps its colour
+        return { g: gg, bk: bk, sh: sh, r: r, h: h, sk: sk, sig: '', rm: function () { gg.remove(); sk.remove(); bk.remove(); } };
       }, function (e, w) {
         var sig = w.tone + ' ' + w.look; if (e.sig !== sig) { e.sig = sig; e.g.setAttribute('class', 'sc sc-w t-' + w.tone + ' tone-blue l-' + w.look); }
         e.g.setAttribute('data-id', w.key); e.g.style.opacity = w.op * (1 - 0.5 * (w.fade || 0));
+        rect(e.bk, w); e.bk.style.opacity = (w.fade || 0) > 0.001 ? w.op : 0; // only a fading weight needs it
         var my = (w.y0 + w.y1) / 2; e.sk.setAttribute('x1', f2(w.x0 - 5)); e.sk.setAttribute('x2', f2(w.x1 + 5)); e.sk.setAttribute('y1', f2(my)); e.sk.setAttribute('y2', f2(my));
         e.sk.style.strokeDasharray = (w.strike || 0) + ' 1.001'; e.sk.style.opacity = (w.strike || 0) > 0.001 ? w.op : 0;
         rect(e.r, w); rect(e.sh, { x0: w.x0, x1: w.x1, y0: w.y0 + 3, y1: w.y1 + 3 });

@@ -16,13 +16,13 @@
         "lanes": [{"id": "a", "label": "Shop"}, {"id": "b", "label": "Courier"}],
         "events": [
           { "id": "e1", "at": 0, "text": "Order accepted, queued", "lane": "a" },
-          { "id": "e2", "at": 3, "text": "Payment check starts", "lane": "b" },
-          { "id": "e3", "at": 5, "text": "Stock reserved for them", "lane": "a" },
-          { "id": "e4", "at": 6, "text": "Courier asked to collect", "lane": "b" },
-          { "id": "e5", "at": 9, "text": "Scanned at the depot", "lane": "a" },
-          { "id": "e6", "at": 11, "text": "Sorted on the belt", "lane": "b" },
-          { "id": "e7", "at": 14, "text": "Loaded on night truck", "lane": "a" },
-          { "id": "e8", "at": 15, "text": "Arrived at the local hub", "lane": "b", "result": true }
+          { "id": "e2", "at": 4, "text": "Payment check starts", "lane": "b" },
+          { "id": "e3", "at": 8, "text": "Stock reserved for them", "lane": "a" },
+          { "id": "e4", "at": 12, "text": "Courier asked to collect", "lane": "b" },
+          { "id": "e5", "at": 16, "text": "Scanned at the depot", "lane": "a" },
+          { "id": "e6", "at": 20, "text": "Sorted on the belt", "lane": "b" },
+          { "id": "e7", "at": 24, "text": "Loaded on night truck", "lane": "a" },
+          { "id": "e8", "at": 30, "text": "Arrived at the local hub", "lane": "b", "result": true }
         ],
         "now": "e8",
         "caption": "A caption of some length that may wrap onto a second line of the stage."
@@ -40,13 +40,13 @@
         "lanes": [{"id": "a", "label": "Shop"}, {"id": "b", "label": "Courier"}],
         "events": [
           { "id": "e1", "at": 0, "text": "Order accepted, queued", "lane": "a" },
-          { "id": "e2", "at": 3, "text": "Payment check starts", "lane": "b" },
-          { "id": "e3", "at": 5, "text": "Stock reserved for them", "lane": "a" },
-          { "id": "e4", "at": 6, "text": "Courier asked to collect", "lane": "b" },
-          { "id": "e5", "at": 9, "text": "Scanned at the depot", "lane": "a" },
-          { "id": "e6", "at": 11, "text": "Sorted on the belt", "lane": "b" },
-          { "id": "e7", "at": 14, "text": "Loaded on night truck", "lane": "a" },
-          { "id": "e8", "at": 15, "text": "Arrived at the local hub", "lane": "b", "result": true }
+          { "id": "e2", "at": 4, "text": "Payment check starts", "lane": "b" },
+          { "id": "e3", "at": 8, "text": "Stock reserved for them", "lane": "a" },
+          { "id": "e4", "at": 12, "text": "Courier asked to collect", "lane": "b" },
+          { "id": "e5", "at": 16, "text": "Scanned at the depot", "lane": "a" },
+          { "id": "e6", "at": 20, "text": "Sorted on the belt", "lane": "b" },
+          { "id": "e7", "at": 24, "text": "Loaded on night truck", "lane": "a" },
+          { "id": "e8", "at": 30, "text": "Arrived at the local hub", "lane": "b", "result": true }
         ],
         "now": "e5",
         "caption": "A caption of some length that may wrap onto a second line of the stage."
@@ -64,13 +64,13 @@
         "lanes": [{"id": "a", "label": "Shop"}, {"id": "b", "label": "Courier"}],
         "events": [
           { "id": "e1", "at": 0, "text": "Order accepted, queued", "lane": "a" },
-          { "id": "e2", "at": 3, "text": "Payment check starts", "lane": "b" },
-          { "id": "e3", "at": 5, "text": "Stock reserved for them", "lane": "a" },
-          { "id": "e4", "at": 6, "text": "Courier asked to collect", "lane": "b" },
-          { "id": "e5", "at": 9, "text": "Scanned at the depot", "lane": "a" },
-          { "id": "e6", "at": 11, "text": "Sorted on the belt", "lane": "b" },
-          { "id": "e7", "at": 14, "text": "Loaded on night truck", "lane": "a" },
-          { "id": "e8", "at": 15, "text": "Arrived at the local hub", "lane": "b", "result": true }
+          { "id": "e2", "at": 4, "text": "Payment check starts", "lane": "b" },
+          { "id": "e3", "at": 8, "text": "Stock reserved for them", "lane": "a" },
+          { "id": "e4", "at": 12, "text": "Courier asked to collect", "lane": "b" },
+          { "id": "e5", "at": 16, "text": "Scanned at the depot", "lane": "a" },
+          { "id": "e6", "at": 20, "text": "Sorted on the belt", "lane": "b" },
+          { "id": "e7", "at": 24, "text": "Loaded on night truck", "lane": "a" },
+          { "id": "e8", "at": 30, "text": "Arrived at the local hub", "lane": "b", "result": true }
         ],
         "now": "start",
         "caption": "A caption of some length that may wrap onto a second line of the stage."

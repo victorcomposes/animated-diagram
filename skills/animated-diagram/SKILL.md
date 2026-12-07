@@ -388,7 +388,7 @@ A chart that draws itself over time. Use it for a value that changes over time, 
 }
 ```
 
-- Stage fields: `type` (`"line"`), `series` (required), `x` (the name of the x axis), `marks`, `upTo`, `gap` and `unit`.
+- Stage fields: `type` (`"line"`), `series` (required), `x` (the name of the x axis), `marks`, `upTo`, `gap`, `ticks` and `unit`.
 - A series has `label` (required), `points` (required), `id`, `text`, `tone` and `guess`. A point is `[x, y]`. The engine joins the points with straight lines and draws a dot at each point. Give only points a source states.
 - `text` is the value shown at the end of the line, such as `"$650k"`. The engine draws no y axis and formats no number. Write `text` for the step: it may differ from step to step.
 - A mark is `{"at", "text"}`: a vertical dashed line with its text under the chart. It appears when the line passes it.
@@ -396,7 +396,8 @@ A chart that draws itself over time. Use it for a value that changes over time, 
 - A run (consecutive `line` steps with equal `unit`) shares one x scale and one y scale. The y range covers 0, the lowest and the highest value of the run, so a negative value works and a line never rescales.
 - The first series is solid, the others are dashed or dotted, so meaning never rests on colour alone. `tone`: `info` (default), `ok`, `error`, `warn` or `muted`.
 - End labels stand right of the lines, stacked and kept inside the plot. When they do not fit, or the plot would be under 200 px wide on a phone, a key under the plot lists the lines, and the build prints a note.
-- Limits: 1 to 4 series. 2 to 12 points per series, with rising x. `label` 20 characters. `text` 16. 3 marks, each `text` 24. `x` 16. `unit` 12. `gap` 24 characters and no word over 16. Values from -1e12 to 1e12.
+- `ticks` is up to 8 numbers in rising order, shown under the x axis with a short tick each. The axis widens to include them. The engine formats nothing else, so write the numbers you want read. With a `gap`, the end of the guess and the end of the real line are always numbered, even when `ticks` skips them, and stand bold, so a reader can count the gap off the axis.
+- Limits: 1 to 4 series. 2 to 12 points per series, with rising x. `label` 20 characters. `text` 16. 3 marks, each `text` 24. `x` 16. `unit` 12. `ticks` 8 numbers. `gap` 24 characters and no word over 16. Values from -1e12 to 1e12.
 
 #### A guess against what happened
 
@@ -412,10 +413,11 @@ Mark a series with `"guess": true` to draw it as a guess: a dashed line, whateve
 }
 ```
 
-- `guess` is true or false. A guessed line is drawn dashed. The real lines count from solid, then dotted and dash-dot, as before. A run without a guessed series is drawn as before.
+- `guess` is true or false. In a run with a guessed line, the label and `text` of that line stand beside its own end point, to the left of it, above it or below it, wherever they touch no line, instead of in the column at the front. The layout checks that the label is within 24 px of its point. A guessed line is drawn dashed. The real lines count from solid, then dotted and dash-dot, as before. A run without a guessed series is drawn as before.
 - `gap` is the text on the gap, 24 characters or fewer. It needs a series with `"guess": true` and a series without it. The gap joins the last point of the first guessed series to the last point of the first real series: a coral bracket with a short tick at each end, and the text over the middle of it. The engine measures nothing, so write the text yourself.
 - The gap shows when the lines have reached both end points, and fades in after them. A step that stops before an end point (`upTo`) shows no gap. Keep `gap` in every step of the run where it should show.
 - The text stands above the higher end point, left of the end labels. Where that spot lies on a line or a dot, it tries the left of the bracket at three heights, and last a band above the plot, which no line reaches. The engine keeps that band free in a run with a `gap`: the marks and the left axis start under it.
+- A run with a guessed line keeps a band above the plot for those labels, and the marks and the left axis start under it.
 - Examples: `examples/stages-line-guess.json`. `stages-line-guess-stress.json` has ends at different heights, an early finish and negative values.
 <!-- end stage line -->
 
@@ -567,7 +569,7 @@ Give a weight `"struck": true` to show that a reason is false. A red strike-thro
 ```
 
 - `ghost` is optional. It draws a faint dashed beam where the beam would sit without the struck weight. You set that tilt in `ghost.tips` (`left`, `right` or `level`, and different from `tips`): the engine never weighs. `ghost.text` (16 characters, default `should sit here`) stands in a key row under the stand, after a short dashed line like the ghost beam, so the meaning does not rest on the dashes alone.
-- Motion: when a weight with the same `id` becomes struck, the strike draws across it in the first half of the step and the weight fades to half strength. A weight that is new and struck drops in first and is struck after. The text of a struck weight fades with it. The ghost beam fades in when a step adds it and out when a step drops it.
+- Motion: when a weight with the same `id` becomes struck, the strike draws across it in the first half of the step and the weight fades to half strength. A weight that is new and struck drops in first and is struck after. The text of a struck weight fades with it. A fading weight has an opaque backing in the stage colour, so the pan strings never show through it. The ghost beam fades in when a step adds it and out when a step drops it.
 - A run with a `ghost` in any step keeps the key row in every step, so the geometry holds. A run without a `ghost` is drawn as before.
 - Examples: `examples/stages-scales-struck.json`. `stages-scales-struck-stress.json` strikes every kind of weight and shows the ghost beam in every state.
 <!-- end stage scales -->
@@ -671,7 +673,7 @@ Events on a true time scale in one or two labelled lanes, with a cursor that wal
 - Write every event in every step of a run, in time order, and change only `now`. `now` is the `id` of the event the cursor stands on, or `"start"`. Without `now` the cursor stands on the last event. A step shows the events up to the cursor.
 - `at` is a number. The spacing of the events is the spacing of the times, so the scale is true. `min` and `max` default to the first and last `at`, or the first and last tick. `ticks` are up to 7 numbers on the axis. The tick text is the number and the `unit`. The engine formats nothing else.
 - `result: true` marks the last event as the result: a larger coral dot with a ring and a bold label. Only the last event may carry it.
-- Labels sit above the line. With two lanes the first lane's labels sit above its line and the second lane's below its line. With one lane they use both sides. Events that stand close in time stack their labels on short leader lines.
+- Labels sit above the line. With two lanes the first lane's labels sit above its line and the second lane's below its line. With one lane they use both sides. Events that stand close in time stack their labels on short leader lines or stand to either side of their dot. Two labels keep at least 8 px between them, or the layout does not fit.
 - A run (consecutive `timeline` steps with equal `unit`) shares one scale and one geometry, so an event keeps its place. The cursor walks from its old place to the new event and each event shows as the cursor reaches it. When `now` goes back, the later events fade out.
 - Limits: 1 to 2 lanes, `label` 12 characters. 1 to 8 events, `text` 24 characters and no word over 14. `x` 16. `unit` 12. `caption` 90 and no word over 30. Two events of one lane may not share a time. Events a few pixels apart on a phone may not all find a place: the build prints a note.
 - Example: `examples/stages-timeline.json`. `stages-timeline-stress.json` holds the limits.
