@@ -411,6 +411,7 @@ A chart that draws itself over time. Use it for a value that changes over time, 
 | a value that changes over time, watched as it grows | `line` |
 | effort already spent against effort still to come on the same goal | `dig` |
 | two sides weighed against each other, the heavier side wins | `scales` |
+| a reason shown to be false while the belief stays | `scales` with a `struck` weight and a `ghost` beam |
 | an anchor and how far a value moved from it, a guess that stops short | `pull` |
 | an algorithm stepped through: an array, a linked list, a graph, the growth of work | `board`, with `code`, `counters` and `guess` |
 | events in time order, who acts when, retries and backoff, a race | `timeline` |
@@ -510,12 +511,31 @@ A balance. Use it to weigh two sides: pros and cons, a trade-off, which side win
 }
 ```
 
-- Fields: `type` (`"scales"`), `unit` (as in `bars`), `left` and `right` (required: `label`, and optional `weights`, 0 to 3 of them: a pan with no `weights` is empty), `tips` (required: `"left"`, `"right"` or `"level"`, the side that is heavier and goes down) and `caption`. A weight has `text` (required), `id` (starts with a letter, then letters, digits, `-` or `_`, 24 characters at most), `tone` (`info`, `ok`, `error`, `warn`, `muted`) and `look` (`solid`, `hatched`, `outline`).
-- Limits: `label` 24 characters and no word over 9. 3 weights per pan, `text` 16 characters and no word over 11. `caption` 90 and no word over 30.
+- Fields: `type` (`"scales"`), `unit` (as in `bars`), `left` and `right` (required: `label`, and optional `weights`, 0 to 3 of them: a pan with no `weights` is empty), `tips` (required: `"left"`, `"right"` or `"level"`, the side that is heavier and goes down), `ghost` and `caption`. A weight has `text` (required), `id` (starts with a letter, then letters, digits, `-` or `_`, 24 characters at most), `tone` (`info`, `ok`, `error`, `warn`, `muted`), `look` (`solid`, `hatched`, `outline`) and `struck`.
+- Limits: `label` 24 characters and no word over 9. 3 weights per pan, `text` 16 characters and no word over 11. `caption` 90 and no word over 30. `ghost.text` 16 and no word over 9.
 - Steps of one run keep one pan size and one beam. Only the beam angle and the weights change. Give a weight an `id` and it keeps its place when it stays, and slides to the other pan when you move it there. A weight with no `id` is matched by its `text` and its pan.
 - Motion: the beam eases to the new tilt and the pans hang straight. A new weight drops onto its pan. A weight that goes falls away and fades. A step that follows a diagram starts level.
 - Use `hatched` or `outline` for a weight that looks heavy but must not count, such as a sunk cost. The pattern and the dashed edge carry the meaning, not the colour.
 - One composition for every width: the pans sit side by side and a long weight wraps into two lines on a phone. A label wraps into up to 3 lines. On a large stage the drawing and the text grow up to a cap. A caption with no room moves to the step panel.
+
+#### Struck weights and the ghost beam
+
+Give a weight `"struck": true` to show that a reason is false. A red strike-through draws across it and it fades, while the beam keeps its tilt: only `tips` sets the tilt, so a struck weight changes nothing about it. That is the lesson of belief perseverance: the reason is gone and the belief stays. Strike a weight in the step after it appears, then (if you like) remove it in the step after that.
+
+```json
+"stage": {
+  "type": "scales",
+  "left": { "label": "Plan works", "weights": [{ "id": "sales", "text": "Sales are up" }, { "id": "fake", "text": "Fake story", "struck": true }] },
+  "right": { "label": "Plan fails", "weights": [{ "text": "Costs rising", "tone": "warn" }] },
+  "tips": "left",
+  "ghost": { "tips": "right", "text": "should sit here" }
+}
+```
+
+- `ghost` is optional. It draws a faint dashed beam where the beam would sit without the struck weight. You set that tilt in `ghost.tips` (`left`, `right` or `level`, and different from `tips`): the engine never weighs. `ghost.text` (16 characters, default `should sit here`) stands in a key row under the stand, after a short dashed line like the ghost beam, so the meaning does not rest on the dashes alone.
+- Motion: when a weight with the same `id` becomes struck, the strike draws across it in the first half of the step and the weight fades to half strength. A weight that is new and struck drops in first and is struck after. The text of a struck weight fades with it. The ghost beam fades in when a step adds it and out when a step drops it.
+- A run with a `ghost` in any step keeps the key row in every step, so the geometry holds. A run without a `ghost` is drawn as before.
+- Examples: `examples/stages-scales-struck.json`. `stages-scales-struck-stress.json` strikes every kind of weight and shows the ghost beam in every state.
 <!-- end stage scales -->
 <!-- stage pull -->
 ### pull
@@ -730,6 +750,8 @@ Run `node $SK/build.mjs --icon-sheet icons.html` to see every icon in all four s
 | `duplicate id` or `stands on the same place as cube` (cubes) | Give each cube its own `id` and its own `x`, `y`. |
 | `"now" is "x", which is not an event id` (timeline) | Use an event `id` of the same step, or `"start"`. Give the events an `id`. |
 | `the inner circle would be bigger than the outer one` | The `inner` value is above the `outer` value. A subset can never be larger than its set. Fix the numbers, or swap `inner` and `outer`. |
+| `"struck" must be true or false` | Write `"struck": true` without quotes. |
+| `"ghost": "tips" is "left", the same as the beam` | The ghost beam shows where the beam would sit without the struck weight. Give it another tilt than `tips`. |
 | `is not a bin id of this stage` (tally) | Use a bin `id` from `bins`, as the message lists. `cases` holds one bin id per case. |
 | `"cases" has 41 cases. The limit is 40` | Count fewer cases, or show a smaller sample. |
 | `"result" is only for the last event` or `events are marked "result"` | Put `"result": true` on the last event only. |

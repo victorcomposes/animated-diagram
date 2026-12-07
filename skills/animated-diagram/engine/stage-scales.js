@@ -8,20 +8,22 @@
   else root.AD_STAGE_SCALES = factory(function () { return root.AD_CORE; });
 })(typeof self !== 'undefined' ? self : this, function (core) {
   'use strict';
-  var LIM = { label: 24, lword: 9, weights: 3, text: 16, tword: 11, caption: 90, cword: 30, unit: 12, id: 24 };
+  var LIM = { label: 24, lword: 9, weights: 3, text: 16, tword: 11, caption: 90, cword: 30, unit: 12, id: 24, ghost: 16, gword: 9 };
   var TIPS = ['left', 'right', 'level'], LOOKS = ['solid', 'hatched', 'outline'];
   var KEYS = {
-    scales: ['type', 'unit', 'left', 'right', 'tips', 'caption'],
+    scales: ['type', 'unit', 'left', 'right', 'tips', 'ghost', 'caption'],
     scalespan: ['label', 'weights'],
-    scalesweight: ['id', 'text', 'tone', 'look']
+    scalesweight: ['id', 'text', 'tone', 'look', 'struck'],
+    scalesghost: ['tips', 'text']
   };
   var ALIAS = {
-    scales: { kind: 'type', units: 'unit', leftpan: 'left', lefthand: 'left', rightpan: 'right', righthand: 'right', heavier: 'tips', heavy: 'tips', tilt: 'tips', tilts: 'tips', lean: 'tips', leans: 'tips', down: 'tips', note: 'caption', footnote: 'caption', title: 'caption', text: 'caption' },
+    scales: { kind: 'type', units: 'unit', leftpan: 'left', lefthand: 'left', rightpan: 'right', righthand: 'right', heavier: 'tips', heavy: 'tips', tilt: 'tips', tilts: 'tips', lean: 'tips', leans: 'tips', down: 'tips', note: 'caption', footnote: 'caption', title: 'caption', text: 'caption', ghostbeam: 'ghost', shadow: 'ghost', expected: 'ghost', without: 'ghost', shouldsit: 'ghost' },
     scalespan: { name: 'label', title: 'label', text: 'label', heading: 'label', items: 'weights', things: 'weights', blocks: 'weights', loads: 'weights', stack: 'weights', weight: 'weights' },
-    scalesweight: { label: 'text', name: 'text', value: 'text', amount: 'text', shown: 'text', key: 'id', color: 'tone', colour: 'tone', style: 'look', fill: 'look', pattern: 'look' }
+    scalesweight: { label: 'text', name: 'text', value: 'text', amount: 'text', shown: 'text', key: 'id', color: 'tone', colour: 'tone', style: 'look', fill: 'look', pattern: 'look', crossed: 'struck', crossedout: 'struck', debunked: 'struck', false: 'struck', void: 'struck', strike: 'struck', struckout: 'struck', cancelled: 'struck' },
+    scalesghost: { tilt: 'tips', heavier: 'tips', lean: 'tips', label: 'text', name: 'text', caption: 'text', note: 'text' }
   };
   var VALUE_ALIAS = { stage: { scale: 'scales', balance: 'scales', weighing: 'scales', seesaw: 'scales' }, scalestips: { balanced: 'level', even: 'level', equal: 'level', flat: 'level', none: 'level', middle: 'level', centre: 'level', center: 'level', l: 'left', r: 'right' } };
-  var ID_RE = /^[A-Za-z][A-Za-z0-9_-]*$/;
+  var ID_RE = /^[A-Za-z][A-Za-z0-9_-]*$/, DEFAULT_GHOST = 'should sit here';
 
   /* ---------- validation ---------- */
   // h: the checking helpers of CORE.validate. Returns the weight ids the author gave.
@@ -60,18 +62,31 @@
         }
         h.oneOf(w, 'tone', h.tones, ww, 'btone');
         h.oneOf(w, 'look', LOOKS, ww, 'look');
+        if (w.struck !== undefined && typeof w.struck !== 'boolean') err(ww + ': "struck" must be true or false, got ' + h.typeName(w.struck) + '.' + (w.struck === 'true' || w.struck === 'yes' ? ' Remove the quotes: "struck": true.' : ''));
       });
     });
     if (st.tips === undefined) { if (h.aliasFor(st, 'scales', 'tips') === undefined) err(sw + ': missing required field "tips" (the heavier side). Use one of "left", "right", "level".'); }
     else h.oneOf(st, 'tips', TIPS, sw, 'scalestips');
+    if (st.ghost !== undefined) { // a faint beam that shows where the beam would sit without the struck weight
+      var gh = st.ghost, gw = sw + ', ghost';
+      if (!h.isObj(gh)) err(sw + ': "ghost" must be an object like {"tips": "level", "text": "should sit here"}, got ' + h.typeName(gh) + '.');
+      else {
+        h.checkKeys(gh, 'scalesghost', gw);
+        if (gh.tips === undefined) { if (h.aliasFor(gh, 'scalesghost', 'tips') === undefined) err(gw + ': missing required field "tips" (the tilt the beam would have). Use one of "left", "right", "level".'); }
+        else { h.oneOf(gh, 'tips', TIPS, gw, 'scalestips'); if (gh.tips === st.tips) err(gw + ': "tips" is "' + gh.tips + '", the same as the beam. A ghost beam shows a different tilt, so the reader sees how far the beam stays off.'); }
+        h.str(gh, 'text', gw, { max: LIM.ghost });
+        blank(gh, 'text', gw, 'Write the words by the ghost beam, or remove the field.');
+        words(gh.text, gw, 'text', LIM.gword);
+      }
+    }
     h.str(st, 'caption', sw, { max: LIM.caption });
     words(st.caption, sw, 'caption', LIM.cword);
     return ids;
   }
   // The stage with every default filled in (the caller adds type and unit).
   function norm(st) {
-    function pan(p) { p = p || {}; return { label: p.label || '', weights: (Array.isArray(p.weights) ? p.weights : []).map(function (w) { return { id: w.id || '', text: w.text, tone: w.tone || 'info', look: w.look || 'solid' }; }) }; }
-    return { left: pan(st.left), right: pan(st.right), tips: st.tips || 'level', caption: st.caption || '' };
+    function pan(p) { p = p || {}; return { label: p.label || '', weights: (Array.isArray(p.weights) ? p.weights : []).map(function (w) { return { id: w.id || '', text: w.text, tone: w.tone || 'info', look: w.look || 'solid', struck: w.struck === true }; }) }; }
+    return { left: pan(st.left), right: pan(st.right), tips: st.tips || 'level', ghost: st.ghost ? { tips: st.ghost.tips || 'level', text: st.ghost.text || DEFAULT_GHOST } : null, caption: st.caption || '' };
   }
 
   /* ---------- small helpers ---------- */
@@ -81,6 +96,7 @@
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function clamp01(v) { return clamp(v, 0, 1); }
   function lerp(a, b, p) { return a + (b - a) * p; }
+  function ramp(p, a, b) { return clamp01((p - a) / (b - a)); }
   function byKey(list, k) { var m = Object.create(null); list.forEach(function (x) { m[x[k]] = x; }); return m; }
   function hit(a, b, g) { g = g || 0; return a.x0 < b.x1 + g && b.x0 < a.x1 + g && a.y0 < b.y1 + g && b.y0 < a.y1 + g; }
   // shortcut: duplicate of wrap in stage-path.js, merge when a third type needs it
@@ -149,12 +165,15 @@
     // y, from the top of the drawing (0)
     G.py = G.labH + kk(scr, 10) + G.s + 4; G.lowest = G.py + G.s + G.D + G.PT;
     G.baseY = G.lowest + kk(scr, 10); G.BH = kk(scr, 7); G.BW = clamp(Math.round(G.Lb * 0.45), 70, kk(scr, 130)); G.bottom = G.baseY + G.BH;
+    G.hasGhost = false; for (si = run.from; si <= run.to; si++) if (M.steps[si].sn.ghost) G.hasGhost = true;
+    G.keyW = kk(scr, 26); G.ghostY = G.bottom + kk(scr, 10) + lhOf(pxW) / 2;
+    if (G.hasGhost) G.bottom = G.ghostY + lhOf(pxW) / 2; // a row under the stand for the key of the ghost beam
     G.capTop = G.bottom + kk(scr, 12); G.labBottom = G.labH;
     return G;
   }
 
   /* ---------- one step on the geometry ---------- */
-  function shiftG(G, oy) { var H = Object.create(null); Object.keys(G).forEach(function (q) { H[q] = G[q]; }); ['py', 'lowest', 'baseY', 'bottom', 'capTop', 'labBottom'].forEach(function (q) { H[q] = G[q] + oy; }); H.oy = oy; return H; }
+  function shiftG(G, oy) { var H = Object.create(null); Object.keys(G).forEach(function (q) { H[q] = G[q]; }); ['py', 'lowest', 'baseY', 'bottom', 'capTop', 'labBottom', 'ghostY'].forEach(function (q) { H[q] = G[q] + oy; }); H.oy = oy; return H; }
   function buildStep(sn, si, G, scr, ms, area, W, capOn) {
     var ang = angOf(G, sn.tips), texts = [], dropped = [], weights = [], pxW = scr.pill, pxN = scr.name, lhW = lhOf(pxW), cnt = Object.create(null);
     // labels: fixed above the pan ends, the last line close to the beam, kept inside the stage
@@ -173,17 +192,24 @@
         cnt[base] = (cnt[base] || 0) + 1; key = w.id ? base : base + '#' + cnt[base];
         var dy = -2 - j * (G.wh + G.g) - G.wh, box = weightBox(G, pan, dy), room = G.blk - 2 * G.padx - (w.look === 'hatched' ? HB : 0);
         var ln = wrap(w.text, room, 2, function (t) { return ms(t, pxW, 'monoB'); }) || [w.text], cx = w.look === 'hatched' ? box.x0 + HB + (G.blk - HB) / 2 : box.x0 + G.blk / 2;
-        weights.push({ key: key, side: sd[0], j: j, dy: dy, tone: w.tone, look: w.look, box: box });
+        weights.push({ key: key, side: sd[0], j: j, dy: dy, tone: w.tone, look: w.look, struck: w.struck, box: box });
         ln.forEach(function (t, i) { texts.push(pt(ms, 't:' + key + (ln.length > 1 ? '#' + i : ''), t, 'v', pxW, 'monoB', cx, box.y0 + G.wh / 2 + (i - (ln.length - 1) / 2) * lhW, 'middle', key)); });
       });
     });
+    // the ghost beam: a key row under the stand, a short dashed line like the ghost beam and its words, centred
+    var ghost = null;
+    if (sn.ghost) {
+      var gwid = ms(sn.ghost.text, pxW, 'monoB'), gleft = G.cx - (gwid + G.keyW + 8) / 2;
+      ghost = { ang: angOf(G, sn.ghost.tips), key: { x0: gleft, x1: gleft + G.keyW, y: G.ghostY } };
+      texts.push(pt(ms, 'gh', sn.ghost.text, 'gh', pxW, 'monoB', gleft + G.keyW + 8, G.ghostY, 'start', ''));
+    }
     // the caption under the base
     if (sn.caption) {
       var cl = capOn ? wrap(sn.caption, W, CAP_LINES, function (t) { return ms(t, pxW, 'monoB'); }) : null;
       if (!cl) dropped.push({ kind: 'caption', row: 'Caption', text: sn.caption });
       else cl.forEach(function (t, i) { texts.push(pt(ms, 'cap' + (cl.length > 1 ? '#' + i : ''), t, 'g', pxW, 'monoB', G.cx, G.capTop + (i + 0.5) * lhW, 'middle', '')); });
     }
-    return { texts: texts, dropped: dropped, weights: weights, ang: ang };
+    return { texts: texts, dropped: dropped, weights: weights, ang: ang, ghost: ghost };
   }
 
   /* ---------- the problems of a layout: the layout's own proof ---------- */
@@ -200,6 +226,7 @@
       // a label sits above the highest beam end, the caption below the stand
       if (L.texts[i].cls === 'l' && L.texts[i].box.y1 > G.py - G.s - 3) out.push('"' + L.texts[i].text + '" touches the beam');
       if (L.texts[i].cls === 'g' && L.texts[i].box.y0 < G.bottom + 2) out.push('"' + L.texts[i].text + '" touches the stand');
+      if (L.texts[i].cls === 'gh' && L.texts[i].box.y0 < G.baseY + G.BH) out.push('"' + L.texts[i].text + '" touches the stand');
     }
     // the pans clear each other and the post
     if (2 * G.Lb - G.pw < 24) out.push('the pans are too close to each other');
@@ -235,7 +262,7 @@
     build(G, capOn).forEach(function (b) {
       var B = b.B, L = {
         type: 'scales', step: b.si, run: run.from, mode: res.mode, size: 'k' + tk, bars: [], lines: [], texts: B.texts, dropped: B.dropped, minBar: 0, area: area, W: o.W, H: o.H, scr: o.screen, used: used, need: o.top + used + o.bottom, first: null,
-        G: G, ang: B.ang, tips: b.sn.tips, weights: B.weights
+        G: G, ang: B.ang, tips: b.sn.tips, weights: B.weights, ghost: B.ghost
       };
       L.problems = problems(L, area); L.fits = !L.problems.length;
       res.layouts[b.si] = L;
@@ -255,14 +282,17 @@
   /* ---------- motion ---------- */
   var EMPTYF = { kind: 'scales', bars: [], texts: [], lines: [], g: null };
   // The drawing at a beam angle: the stand, the beam, the strings, the pans, and the weights given (boxes with an opacity).
-  function drawAt(G, ang, weights, op) {
+  function drawAt(G, ang, weights, op, ghost) {
     var e = endsAt(G, ang), pans = ['l', 'r'].map(function (s) { var pn = panAt(G, s, ang); return { key: s, ex: pn.ex, ey: pn.ey, x0: pn.x0, y0: pn.y0, x1: pn.x1, y1: pn.y1 }; });
-    return { beam: { x0: e.l[0], y0: e.l[1], x1: e.r[0], y1: e.r[1] }, pivot: { x: G.cx, y: G.py }, post: { x: G.cx, y0: G.py, y1: G.baseY }, base: { x0: G.cx - G.BW / 2, x1: G.cx + G.BW / 2, y0: G.baseY, y1: G.baseY + G.BH }, pans: pans, weights: weights, op: op === undefined ? 1 : op, hw: 0 };
+    return { beam: { x0: e.l[0], y0: e.l[1], x1: e.r[0], y1: e.r[1] }, pivot: { x: G.cx, y: G.py }, post: { x: G.cx, y0: G.py, y1: G.baseY }, base: { x0: G.cx - G.BW / 2, x1: G.cx + G.BW / 2, y0: G.baseY, y1: G.baseY + G.BH }, pans: pans, weights: weights, op: op === undefined ? 1 : op, hw: 0, ghost: ghost || null };
   }
+  // A struck weight is drawn with a red strike line across it and fades to FADE_TO of its strength. The beam keeps its tilt: only the author's "tips" sets it.
+  var FADE_TO = 0.5;
+  function ghostAt(G, ang, op, key) { var e = endsAt(G, ang); return { x0: e.l[0], y0: e.l[1], x1: e.r[0], y1: e.r[1], op: op, key: key }; }
   function frameOf(L) {
     if (!L) return EMPTYF;
-    var ws = L.weights.map(function (w) { return { key: w.key, x0: w.box.x0, y0: w.box.y0, x1: w.box.x1, y1: w.box.y1, tone: w.tone, look: w.look, op: 1 }; });
-    var f = { kind: 'scales', bars: [], lines: [], texts: L.texts.map(function (t) { return { key: t.key, text: t.text, cls: t.cls, px: t.px, x: t.x, cy: t.cy, anchor: t.anchor, own: t.own, op: 1, font: t.font }; }), g: drawAt(L.G, L.ang, ws, 1) };
+    var fade = Object.create(null), ws = L.weights.map(function (w) { fade[w.key] = w.struck ? 1 : 0; return { key: w.key, x0: w.box.x0, y0: w.box.y0, x1: w.box.x1, y1: w.box.y1, tone: w.tone, look: w.look, op: 1, strike: w.struck ? 1 : 0, fade: w.struck ? 1 : 0 }; });
+    var f = { kind: 'scales', bars: [], lines: [], texts: L.texts.map(function (t) { return { key: t.key, text: t.text, cls: t.cls, px: t.px, x: t.x, cy: t.cy, anchor: t.anchor, own: t.own, op: t.own && fade[t.own] ? 1 - FADE_TO : 1, font: t.font }; }), g: drawAt(L.G, L.ang, ws, 1, L.ghost ? ghostAt(L.G, L.ghost.ang, 1, L.ghost.key) : null) };
     return f;
   }
   function scaleOp(f, k) { // the whole drawing at opacity k (the group's opacity multiplies the weights' own)
@@ -277,26 +307,28 @@
     if (a && a.run !== b.run) { // another run shares no scale: the old drawing fades away, the new one fades in
       return raw < 0.4 ? scaleOp(frameOf(a), 1 - raw / 0.4) : scaleOp(frameOf(b), clamp01((raw - 0.4) / 0.6));
     }
-    var G = b.G, ang = lerp(a ? a.ang : 0, b.ang, p), fo = 1 - clamp01(raw / 0.2), fi = clamp01((raw - 0.7) / 0.3), drop = Math.round(1.5 * (G.wh + G.g));
+    var G = b.G, ang = lerp(a ? a.ang : 0, b.ang, p), fade = Object.create(null), fo = 1 - clamp01(raw / 0.2), fi = clamp01((raw - 0.7) / 0.3), drop = Math.round(1.5 * (G.wh + G.g));
     var pans = { l: panAt(G, 'l', ang), r: panAt(G, 'r', ang) }, wa = a ? byKey(a.weights, 'key') : Object.create(null), wb = byKey(b.weights, 'key'), ws = [];
     function rideBox(side, dy) { return weightBox(G, pans[side], dy); }
     // a weight drops in from a little above its place and never rises past the beam end, so the beam never cuts through it. The same lift for every weight keeps the gaps of a stack.
     var room = Math.max(0, G.D - b.weights.reduce(function (m, w) { return Math.max(m, w.j + 1); }, 0) * (G.wh + G.g) + G.g - 6);
     function lift(side, dy, off) { return dy - Math.min(off, room); }
     b.weights.forEach(function (w) {
-      var o = wa[w.key], box, op = 1;
+      var o = wa[w.key], box, op = 1, sB = w.struck ? 1 : 0, sA = o && o.struck ? 1 : 0, win = o ? [0, 0.5, 0.3, 1] : [0.5, 0.9, 0.7, 1], sk = lerp(sA, sB, ramp(p, win[0], win[1])), fd = lerp(sA, sB, ramp(p, win[2], win[3]));
+      fade[w.key] = fd;
       if (o && o.side === w.side) box = rideBox(w.side, lerp(o.dy, w.dy, p));
       else if (o) box = { x0: lerp(o.box.x0, w.box.x0, p), x1: lerp(o.box.x1, w.box.x1, p), y0: lerp(o.box.y0, w.box.y0, p), y1: lerp(o.box.y1, w.box.y1, p) };
       else { var dy2 = lift(w.side, w.dy, drop * (1 - p)); box = rideBox(w.side, dy2); op = clamp01(p / 0.3); }
-      ws.push({ key: w.key, x0: box.x0, y0: box.y0, x1: box.x1, y1: box.y1, tone: w.tone, look: w.look, op: op });
+      ws.push({ key: w.key, x0: box.x0, y0: box.y0, x1: box.x1, y1: box.y1, tone: w.tone, look: w.look, op: op, strike: sk, fade: fd });
     });
     if (a) a.weights.forEach(function (o) {
       if (wb[o.key]) return;
       var box = rideBox(o.side, o.dy + p * drop);
-      ws.push({ key: o.key, x0: box.x0, y0: box.y0, x1: box.x1, y1: box.y1, tone: o.tone, look: o.look, op: 1 - clamp01(p / 0.8) });
+      fade[o.key] = o.struck ? 1 : 0; ws.push({ key: o.key, x0: box.x0, y0: box.y0, x1: box.x1, y1: box.y1, tone: o.tone, look: o.look, op: 1 - clamp01(p / 0.8), strike: o.struck ? 1 : 0, fade: o.struck ? 1 : 0 });
     });
     // texts: as the bars do
-    var out = { kind: 'scales', bars: [], lines: [], texts: [], g: drawAt(G, ang, ws, 1) };
+    var gop = b.ghost ? (a && a.ghost ? 1 : fi) : a && a.ghost ? fo : 0, gang = lerp(a && a.ghost ? a.ghost.ang : b.ghost ? b.ghost.ang : 0, b.ghost ? b.ghost.ang : a && a.ghost ? a.ghost.ang : 0, p);
+    var out = { kind: 'scales', bars: [], lines: [], texts: [], g: drawAt(G, ang, ws, 1, gop > 0.001 ? ghostAt(G, gang, gop, (b.ghost || a.ghost).key) : null) };
     var xa = a ? byKey(a.texts, 'key') : Object.create(null), xb = byKey(b.texts, 'key');
     b.texts.forEach(function (n) {
       var o = xa[n.key], f = { key: n.key, text: n.text, cls: n.cls, px: n.px, x: n.x, cy: n.cy, anchor: n.anchor, own: n.own, op: 1, font: n.font };
@@ -305,14 +337,16 @@
       f.op = fi; out.texts.push(f);
     });
     if (a) a.texts.forEach(function (o) { if (!xb[o.key]) out.texts.push({ key: o.key, text: o.text, cls: o.cls, px: o.px, x: o.x, cy: o.cy, anchor: o.anchor, own: o.own, op: fo, font: o.font }); });
+    out.texts.forEach(function (t) { if (t.own && fade[t.own]) t.op *= 1 - FADE_TO * fade[t.own]; }); // the text of a struck weight fades with it
     return out;
   }
 
   /* ---------- text alternative ---------- */
   function describe(sn) {
-    function pan(name, p) { return name + ' pan, ' + p.label + (p.weights.length ? ': ' + p.weights.map(function (w) { return w.text + (w.look === 'solid' ? '' : ' (shown, does not count)'); }).join(', ') : ', empty') + '.'; }
+    function pan(name, p) { return name + ' pan, ' + p.label + (p.weights.length ? ': ' + p.weights.map(function (w) { return w.text + (w.struck ? ' (struck out: shown to be false, but the beam stays as it is)' : w.look === 'solid' ? '' : ' (shown, does not count)'); }).join(', ') : ', empty') + '.'; }
     var out = ['A balance scale.', pan('Left', sn.left), pan('Right', sn.right)];
     out.push(sn.tips === 'level' ? 'The beam is level.' : 'The beam tips ' + sn.tips + ': the ' + sn.tips + ' side is heavier.');
+    if (sn.ghost) out.push('A faint dashed beam shows where the beam would sit without the struck weight: ' + (sn.ghost.tips === 'level' ? 'level' : 'tipping ' + sn.ghost.tips) + ', "' + sn.ghost.text + '".');
     if (sn.caption) out.push(sn.caption);
     return out.join(' ').replace(/\.\./g, '.');
   }

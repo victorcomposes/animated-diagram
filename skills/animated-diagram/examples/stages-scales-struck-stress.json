@@ -1,0 +1,127 @@
+{
+  "title": "Struck weights stress",
+  "subtitle": "Every weight struck, and the ghost beam in every state",
+  "layout": "lesson",
+  "style": "paper",
+  "steps": [
+    {
+      "title": "Three struck weights",
+      "tag": "Struck",
+      "body": "Hatched and outline weights can be struck too. The strike crosses the whole weight.",
+      "stage": {
+        "type": "scales",
+        "left": {
+          "label": "Plan that works well",
+          "weights": [
+            { "id": "a", "text": "Wide reason one" },
+            { "id": "b", "text": "Hatched not real", "look": "hatched", "struck": true },
+            { "id": "c", "text": "Struck and plain", "struck": true, "tone": "error" }
+          ]
+        },
+        "right": {
+          "label": "Plan that fails",
+          "weights": [
+            { "id": "d", "text": "Costs are rising", "tone": "warn" },
+            { "id": "e", "text": "Outline, struck", "look": "outline", "struck": true },
+            { "id": "f", "text": "An honest weight", "tone": "ok" }
+          ]
+        },
+        "tips": "left",
+        "caption": "A caption of some length that may wrap onto a second line of the stage."
+      }
+    },
+    {
+      "title": "Ghost with a long text",
+      "tag": "Ghost",
+      "body": "A ghost beam with the longest words the limit allows.",
+      "stage": {
+        "type": "scales",
+        "left": {
+          "label": "Plan that works well",
+          "weights": [
+            { "id": "a", "text": "Wide reason one" },
+            { "id": "b", "text": "Hatched not real", "look": "hatched", "struck": true },
+            { "id": "c", "text": "Struck and plain", "struck": true, "tone": "error" }
+          ]
+        },
+        "right": {
+          "label": "Plan that fails",
+          "weights": [
+            { "id": "d", "text": "Costs are rising", "tone": "warn" },
+            { "id": "e", "text": "Outline, struck", "look": "outline", "struck": true },
+            { "id": "f", "text": "An honest weight", "tone": "ok" }
+          ]
+        },
+        "tips": "left",
+        "ghost": { "tips": "right", "text": "belongs here now" },
+        "caption": "A caption of some length that may wrap onto a second line of the stage."
+      }
+    },
+    {
+      "title": "Ghost level",
+      "tag": "Level",
+      "body": "The ghost beam may also be level.",
+      "stage": {
+        "type": "scales",
+        "left": {
+          "label": "Plan that works well",
+          "weights": [
+            { "id": "a", "text": "Wide reason one" },
+            { "id": "b", "text": "Hatched not real", "look": "hatched", "struck": true },
+            { "id": "c", "text": "Struck and plain", "struck": true, "tone": "error" }
+          ]
+        },
+        "right": {
+          "label": "Plan that fails",
+          "weights": [
+            { "id": "d", "text": "Costs are rising", "tone": "warn" },
+            { "id": "e", "text": "Outline, struck", "look": "outline", "struck": true },
+            { "id": "f", "text": "An honest weight", "tone": "ok" }
+          ]
+        },
+        "tips": "right",
+        "ghost": { "tips": "level", "text": "level without it" },
+        "caption": "A caption of some length that may wrap onto a second line of the stage."
+      }
+    },
+    {
+      "title": "Ghost without a text",
+      "tag": "Plain",
+      "body": "A ghost beam with no text of its own uses the default words.",
+      "stage": {
+        "type": "scales",
+        "left": {
+          "label": "Plan that works well",
+          "weights": [
+            { "id": "a", "text": "Wide reason one" },
+            { "id": "b", "text": "Hatched not real", "look": "hatched", "struck": true },
+            { "id": "c", "text": "Struck and plain", "struck": true, "tone": "error" }
+          ]
+        },
+        "right": {
+          "label": "Plan that fails",
+          "weights": [
+            { "id": "d", "text": "Costs are rising", "tone": "warn" },
+            { "id": "e", "text": "Outline, struck", "look": "outline", "struck": true },
+            { "id": "f", "text": "An honest weight", "tone": "ok" }
+          ]
+        },
+        "tips": "left",
+        "ghost": { "tips": "level" },
+        "caption": "A caption of some length that may wrap onto a second line of the stage."
+      }
+    },
+    {
+      "title": "Ghost goes away",
+      "tag": "No ghost",
+      "body": "A step without a ghost fades the ghost beam away.",
+      "stage": {
+        "type": "scales",
+        "left": { "label": "Plan that works well", "weights": [{ "id": "a", "text": "Wide reason one" }] },
+        "right": { "label": "Plan that fails", "weights": [{ "id": "d", "text": "Costs are rising", "tone": "warn" }] },
+        "tips": "left",
+        "caption": "A caption of some length that may wrap onto a second line of the stage."
+      }
+    }
+  ]
+}

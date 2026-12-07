@@ -1,0 +1,72 @@
+{
+  "title": "A struck weight",
+  "subtitle": "A lesson that uses a struck weight and a ghost beam",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": ["Scales stage", "Beginner"],
+  "steps": [
+    {
+      "title": "Reasons weigh on both sides",
+      "tag": "Weighing",
+      "body": "A story says sales are up. Costs are rising too. The story tips the beam to the left.",
+      "stage": {
+        "type": "scales",
+        "left": {
+          "label": "Plan works",
+          "weights": [{"id": "sales", "text": "Sales are up"}, {"id": "fake", "text": "Fake story", "tone": "info"}]
+        },
+        "right": { "label": "Plan fails", "weights": [{ "id": "costs", "text": "Costs rising", "tone": "warn" }] },
+        "tips": "left"
+      }
+    },
+    {
+      "title": "One reason is false",
+      "tag": "Struck",
+      "body": "The story is shown to be false. A red line strikes it out and the weight fades.",
+      "stage": {
+        "type": "scales",
+        "left": {
+          "label": "Plan works",
+          "weights": [
+            { "id": "sales", "text": "Sales are up" },
+            { "id": "fake", "text": "Fake story", "tone": "info", "struck": true }
+          ]
+        },
+        "right": { "label": "Plan fails", "weights": [{ "id": "costs", "text": "Costs rising", "tone": "warn" }] },
+        "tips": "left"
+      }
+    },
+    {
+      "title": "The beam stays tilted",
+      "tag": "The lesson",
+      "body": "The false weight still pulls. A faint beam shows where the beam should sit without it.",
+      "stage": {
+        "type": "scales",
+        "left": {
+          "label": "Plan works",
+          "weights": [
+            { "id": "sales", "text": "Sales are up" },
+            { "id": "fake", "text": "Fake story", "tone": "info", "struck": true }
+          ]
+        },
+        "right": { "label": "Plan fails", "weights": [{ "id": "costs", "text": "Costs rising", "tone": "warn" }] },
+        "tips": "left",
+        "ghost": { "tips": "right", "text": "should sit here" },
+        "caption": "The belief stays after the reason is gone."
+      }
+    },
+    {
+      "title": "Take the weight away",
+      "tag": "Gone",
+      "body": "The struck weight falls away. The beam still does not move.",
+      "stage": {
+        "type": "scales",
+        "left": { "label": "Plan works", "weights": [{ "id": "sales", "text": "Sales are up" }] },
+        "right": { "label": "Plan fails", "weights": [{ "id": "costs", "text": "Costs rising", "tone": "warn" }] },
+        "tips": "left",
+        "ghost": { "tips": "right", "text": "should sit here" },
+        "caption": "The belief stays after the reason is gone."
+      }
+    }
+  ]
+}

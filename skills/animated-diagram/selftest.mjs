@@ -12,7 +12,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const CORE = require(path.join(here, 'engine', 'core.js'));
 const STAGES = require(path.join(here, 'engine', 'stages.js'));
-const files = process.argv.length > 2 ? process.argv.slice(2) : ['stages-bars-stress', 'stages-bars-stress-2', 'stages-mixed', 'stages-bars-worlds', 'stages-bars-lens', 'sunk-cost', 'stages-panels', 'stages-panels-stress', 'stages-line', 'stages-line-stress', 'stages-path', 'stages-path-stress', 'stages-dig', 'stages-dig-stress', 'stages-scales', 'stages-scales-stress', 'stages-pull', 'stages-pull-stress', 'stages-board-two-pointers', 'stages-board-big-o', 'stages-board-linked-list', 'stages-board-bfs', 'stages-board-stress', 'stages-timeline', 'stages-timeline-stress', 'stages-tally', 'stages-tally-stress', 'stages-subset', 'stages-subset-stress'].map((f) => path.join(here, 'examples', f + '.json'));
+const files = process.argv.length > 2 ? process.argv.slice(2) : ['stages-bars-stress', 'stages-bars-stress-2', 'stages-mixed', 'stages-bars-worlds', 'stages-bars-lens', 'sunk-cost', 'stages-panels', 'stages-panels-stress', 'stages-line', 'stages-line-stress', 'stages-path', 'stages-path-stress', 'stages-dig', 'stages-dig-stress', 'stages-scales', 'stages-scales-stress', 'stages-pull', 'stages-pull-stress', 'stages-board-two-pointers', 'stages-board-big-o', 'stages-board-linked-list', 'stages-board-bfs', 'stages-board-stress', 'stages-timeline', 'stages-timeline-stress', 'stages-tally', 'stages-tally-stress', 'stages-subset', 'stages-subset-stress', 'stages-scales-struck', 'stages-scales-struck-stress'].map((f) => path.join(here, 'examples', f + '.json'));
 
 // style 'paper' or 'blueprint' changes the estimated width a little, so both run
 const GEOMS = [
@@ -542,6 +542,60 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
     }
     const tiny = STAGES.layoutRun(M, STAGES.runOf(M, 0), { W: 1050, H: 200, top: 84, bottom: 12, screen: 'desk', style: 'paper' });
     expect('scales caption goes to the panel when the stage is short', tiny.layouts[0].dropped.some((d) => d.kind === 'caption') && tiny.layouts[0].texts.every((t) => t.cls !== 'g'), JSON.stringify(tiny.layouts[0].dropped)); }
+}
+/* ---------- scales: a struck weight and the ghost beam ---------- */
+{
+  const pan = (l, ws) => ({ label: l, weights: ws || [] });
+  const brk = (st) => { try { return CORE.validate({ title: 'T', layout: 'lesson', steps: [{ title: 'S', body: 'b', stage: Object.assign({ type: 'scales', left: pan('A', [{ id: 'x', text: '+1' }]), right: pan('B', [{ text: '+2' }]), tips: 'left' }, st) }] }).join(' | '); } catch (e) { return 'THROW ' + e.message; } };
+  const msgs = [
+    ['struck text', { left: pan('A', [{ text: 'x', struck: 'yes' }]) }, /"struck" must be true or false, got the string "yes". Remove the quotes: "struck": true/], ['struck number', { left: pan('A', [{ text: 'x', struck: 1 }]) }, /"struck" must be true or false, got number/], ['struck alias', { left: pan('A', [{ text: 'x', crossed: true }]) }, /Rename it to "struck"/],
+    ['ghost type', { ghost: 'level' }, /"ghost" must be an object/], ['ghost tips missing', { ghost: { text: 'x' } }, /ghost: missing required field "tips"/], ['ghost tips bad', { ghost: { tips: 'up' } }, /ghost: "tips" is "up", which is not allowed/], ['ghost tips alias', { ghost: { tips: 'balanced' } }, /Use "level"/],
+    ['ghost same tilt', { ghost: { tips: 'left' } }, /"tips" is "left", the same as the beam/], ['ghost text long', { ghost: { tips: 'right', text: 'x '.repeat(9) } }, /"text" is 18 characters, the limit is 16/], ['ghost text word', { ghost: { tips: 'right', text: 'x'.repeat(10) } }, /the word "x{10}" \(10 characters\).*limit is 9 per word/],
+    ['ghost text blank', { ghost: { tips: 'right', text: ' ' } }, /"text" is blank/], ['ghost key typo', { ghost: { tips: 'right', txt: 'a' } }, /Did you mean "text"/], ['ghost alias', { ghost: undefined, shouldsit: { tips: 'right' } }, /Rename it to "ghost"/]
+  ];
+  for (const [name, st, re] of msgs) { const e = brk(st); expect('scales message: ' + name, re.test(e), e.slice(0, 220)); }
+  expect('scales struck and ghost valid', brk({ left: pan('A', [{ id: 'x', text: '+1', struck: true }]), ghost: { tips: 'right' } }) === '' && brk({ ghost: { tips: 'level', text: 'should sit here' } }) === '');
+  for (const v of [{ ghost: null }, { ghost: [] }, { ghost: { tips: {}, text: [] } }, { left: pan('A', [{ text: 'x', struck: {} }]), ghost: 5 }]) { const e = brk(v); expect('scales struck input does not crash: ' + JSON.stringify(v).slice(0, 40), !/^THROW/.test(e), e); }
+  { const sn = CORE.buildModel({ title: 'T', layout: 'lesson', style: 'paper', steps: [{ title: 'S', body: 'b', stage: { type: 'scales', left: pan('A', [{ text: 'Fake story', struck: true }]), right: pan('B', [{ text: 'Costs' }]), tips: 'left', ghost: { tips: 'right' } } }] }).steps[0].sn, d = STAGES.describe(sn);
+    expect('scales describe: a struck weight and the ghost beam', d.includes('Fake story (struck out: shown to be false, but the beam stays as it is)') && d.includes('A faint dashed beam shows where the beam would sit without the struck weight: tipping right, "should sit here".'), d); }
+  // geometry and motion, from outside
+  const geoms = GEOMS.concat([['wide 600', { W: 600, H: 560, top: 84, bottom: 12, screen: 'desk' }], ['phone 320', { W: 320, top: 150, bottom: 12, screen: 'phone', grow: true }]]);
+  for (const f of ['stages-scales-struck', 'stages-scales-struck-stress']) {
+    const data = JSON.parse(fs.readFileSync(path.join(here, 'examples', f + '.json'), 'utf8'));
+    for (const style of ['paper', 'blueprint']) {
+      const M = CORE.buildModel(Object.assign({}, data, { style }));
+      for (const [gn, g] of geoms) {
+        let si = 0;
+        while (si < M.steps.length) {
+          if (!M.steps[si].flat) { si++; continue; }
+          const run = STAGES.runOf(M, si), o = Object.assign({ style }, g); o.H = g.H || STAGES.need(M, run, o, 640);
+          const r = STAGES.layoutRun(M, run, o);
+          for (let s = run.from; s <= run.to; s++) {
+            const L = r.layouts[s], nm = `${f} ${style} ${gn} step ${s + 1}`, fails = [], fr = STAGES.frameOf(L), sn = M.steps[s].sn, prev = s > run.from ? r.layouts[s - 1] : null;
+            if (!L.fits) fails.push('does not fit: ' + L.problems.slice(0, 2).join('; '));
+            // the end frame: a struck weight has its full strike and its fade, any other weight has none, the ghost beam is there only when asked for
+            L.weights.forEach((w) => { const q = fr.g.weights.find((x) => x.key === w.key); if ((q.strike === 1) !== !!w.struck || (q.fade === 1) !== !!w.struck) fails.push('weight ' + w.key + ' has the wrong strike in the end frame'); });
+            if (!!fr.g.ghost !== !!sn.ghost) fails.push('the ghost beam shows when it should not, or is missing');
+            // the beam keeps its tilt: a struck weight changes nothing about it, only "tips" sets it
+            const b = fr.g.beam, tilt = Math.sign(b.y0 - b.y1); if (tilt !== (sn.tips === 'left' ? 1 : sn.tips === 'right' ? -1 : 0)) fails.push('the beam does not follow "tips"');
+            if (sn.ghost) { const gh = fr.g.ghost, want = sn.ghost.tips === 'left' ? 1 : sn.ghost.tips === 'right' ? -1 : 0; if (Math.sign(gh.y0 - gh.y1) !== want) fails.push('the ghost beam has the wrong tilt'); if (gh.key.x0 < L.area.x0 - 0.5 || gh.key.x1 > L.area.x1 + 0.5) fails.push('the key of the ghost beam is outside the stage'); if (!L.texts.some((t) => t.cls === 'gh')) fails.push('the ghost text is missing'); }
+            if (fr.texts.some((t, i) => L.texts[i].own && L.weights.find((w) => w.key === L.texts[i].own).struck && Math.abs(t.op - 0.5) > 1e-9)) fails.push('the text of a struck weight does not fade with it');
+            // motion: the strike only draws, never undraws, when a weight becomes struck; the ghost beam fades in; no struck weight is drawn without its strike at the end
+            if (prev) {
+              for (const key of L.weights.map((w) => w.key)) {
+                const was = prev.weights.find((w) => w.key === key), now = L.weights.find((w) => w.key === key); if (!was || was.struck || !now.struck) continue;
+                let last = -1, ok = true; for (let q = 0; q <= 40; q++) { const t = q / 40, f2 = STAGES.interp(prev, L, t, t).g.weights.find((x) => x.key === key); if (f2.strike < last - 1e-9) ok = false; last = f2.strike; }
+                if (!ok) fails.push('the strike of ' + key + ' undraws while it moves in'); if (Math.abs(last - 1) > 1e-9) fails.push('the strike of ' + key + ' is not complete at the end');
+              }
+              if (sn.ghost && !prev.ghost) { const f0 = STAGES.interp(prev, L, 0, 0), f1 = STAGES.interp(prev, L, 0.9, 0.9); if (f0.g.ghost && f0.g.ghost.op > 0.01) fails.push('the ghost beam shows at the start of its step'); if (!f1.g.ghost || f1.g.ghost.op < 0.3) fails.push('the ghost beam does not fade in'); }
+            }
+            checked++; if (fails.length) { bad++; console.log('FAIL ' + nm + ': ' + fails.slice(0, 3).join('; ')); }
+          }
+          si = run.to + 1;
+        }
+      }
+    }
+  }
 }
 /* ---------- pull stage (stage-pull.js): validation messages, geometry and motion checked from outside ---------- */
 {

@@ -51,6 +51,7 @@ export function checkTokens(cssFile) {
       need('thin ' + tone + ' bar (tone colour mixed 70% with --text)', worst(mix(tc, 0.7, col('text'))), 3);
     }
     need('hatched and outline bars (--muted outline)', worst(col('muted')), 3);
+    need('the strike line of a struck weight (--err)', worst(col('err')), 3);
     // stage board: the colours of the cubes are the same in both styles. Value text on every face, the numbers on the board front, white text on the accent fill, and the accent line against the stage.
     {
       const read = (re) => { const m = re.exec(css); const o = {}; if (m) m[1].replace(/--([\w-]+):\s*([^;]+);/g, (_, k, v) => { o[k] = v.trim(); }); return o; };
