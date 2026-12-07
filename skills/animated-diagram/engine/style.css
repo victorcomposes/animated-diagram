@@ -720,6 +720,21 @@ li:not(:last-child) > .st::after { content: ""; position: absolute; left: 19px; 
 .ft-tc { fill: var(--head); font-weight: 800; } .ft-tb { font-family: var(--f-name); fill: var(--head); font-weight: 700; }
 [data-style="blueprint"] .ft-tb { font-weight: 600; letter-spacing: .02em; }
 /* end stage tally */
+/* stage subset: one circle inside another. The area of a circle is its value. The tones tint the circles, the labels and the inner position carry the meaning. */
+.f-subset { pointer-events: none; }
+.sb { --tc: var(--accent); }
+[data-style="paper"] .sb.t-info { --tc: var(--ac); }
+.sb.t-ok { --tc: var(--ok); } .sb.t-error { --tc: var(--err); } .sb.t-warn { --tc: var(--warn); } .sb.t-muted { --tc: var(--muted); }
+[data-style="paper"] .sb-o { fill: color-mix(in srgb, var(--tc) 30%, var(--pill-bg)); stroke: var(--ink); stroke-width: 2.4; }
+[data-style="paper"] .sb-i { fill: color-mix(in srgb, var(--tc) 62%, var(--pill-bg)); stroke: var(--ink); stroke-width: 2.4; }
+[data-style="paper"] .sb-os, [data-style="paper"] .sb-is { fill: var(--ink); }
+[data-style="blueprint"] .sb-o { fill: color-mix(in srgb, var(--tc) 14%, transparent); stroke: var(--tc); stroke-width: 1.8; }
+[data-style="blueprint"] .sb-i { fill: color-mix(in srgb, var(--tc) 35%, transparent); stroke: var(--tc); stroke-width: 1.8; }
+[data-style="blueprint"] .sb-os, [data-style="blueprint"] .sb-is { display: none; }
+.sb-ld { stroke: var(--text); stroke-width: 1.6; stroke-dasharray: 2 4; stroke-linecap: round; opacity: .85; }
+.ft-sl { font-family: var(--f-name); fill: var(--head); font-weight: 700; } .ft-sv { fill: var(--text); font-weight: 700; }
+[data-style="blueprint"] .ft-sl { font-weight: 600; letter-spacing: .02em; }
+/* end stage subset */
 
 /* stage board: an isometric board of cubes. The tokens are the same in both styles, so cubes look alike everywhere. Outlines and pills follow the page style. */
 :root { --b-acc: #e25c42; --b-acc-fill: #cc4529; }

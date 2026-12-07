@@ -415,6 +415,7 @@ A chart that draws itself over time. Use it for a value that changes over time, 
 | an algorithm stepped through: an array, a linked list, a graph, the growth of work | `board`, with `code`, `counters` and `guess` |
 | events in time order, who acts when, retries and backoff, a race | `timeline` |
 | counting every case against a belief, a running tally in two or three bins | `tally` |
+| a part inside a whole, a part that can never be bigger than the whole | `subset` |
 
 Change the stage only when the idea changes. Keep bar `id`s the same across a run so bars move. Use one unit in the bars of one step, and give a step with another unit its own `unit` field. Put numbers in `value` and shown text in `text`.
 
@@ -649,6 +650,34 @@ Cases drop one at a time into two or three labelled bins, and each bin shows a r
 - Example: `examples/stages-tally.json`. `stages-tally-stress.json` holds the limits.
 <!-- end stage tally -->
 
+<!-- stage subset -->
+### subset
+
+One circle inside another, with labels and counts. The circles resize between steps. Use it where a part can never be bigger than the whole: the conjunction fallacy, base rates, a type that extends another, a permission that sits inside a role.
+
+```json
+{
+  "title": "A part is never the whole",
+  "body": "Every feminist bank teller is a bank teller.",
+  "stage": {
+    "type": "subset", "unit": "people",
+    "outer": { "label": "Bank tellers", "value": 100, "text": "100 people" },
+    "inner": { "label": "Feminist bank tellers", "value": 30, "text": "30 people" },
+    "caption": "A part can never be more likely than the whole."
+  }
+}
+```
+
+- Fields: `type` (`"subset"`), `unit` (as in `bars`), `outer` (required), `inner` (required) and `caption`.
+- `outer` and `inner` are sets: `label` (required), `value` (required number, 0 to 1e12), `text` (the count as shown, default the number) and `tone` (`info`, `ok`, `error`, `warn`, `muted`: the outer set is green and the inner set amber by default). The engine formats no number.
+- **The inner value may never be above the outer value.** The build rejects the file and names the step. The layout also clamps the inner radius to the outer radius, so the inner circle is never drawn bigger. The outer value must be above 0. An inner value of 0 draws the smallest dot.
+- The area of a circle is its value. A run (consecutive `subset` steps with equal `unit`) shares one scale, set by the largest outer value, so equal values have equal circles. Keep the outer values of a run within 144 times of each other, or the build prints a note.
+- Motion: on entry the outer circle grows from nothing, then the inner one. Between the steps of a run both circles ease to their new sizes, and the inner circle stays inside the outer one. A count or label that changes fades out and in. A step with another `unit` starts a new run: the old drawing fades away first.
+- The label and count of the outer set stand above the circle. The label and count of the inner set stand below it, on a dotted leader from the inner circle.
+- Limits: `label` 24 characters and no word over 14. `text` 16. `unit` 12. `caption` 90 and no word over 30.
+- Example: `examples/stages-subset.json`. `stages-subset-stress.json` holds the limits.
+<!-- end stage subset -->
+
 ## Icons
 
 `laptop`, `phone`, `desktop`, `server`, `server-rack`, `database`, `router`, `switch`, `firewall`, `cloud`, `dns`, `load-balancer`, `cache`, `queue`, `api-gateway`, `storage`, `cdn`, `container`, `function`, `user`, `browser-window`, `mail`, `lock`, `generic-box`.
@@ -700,6 +729,7 @@ Run `node $SK/build.mjs --icon-sheet icons.html` to see every icon in all four s
 | `"to" is unknown cube "c"` (in `edges`, `arrows`, `pointers`, `callout`, `badges` or `null`) | Use a cube `id` of the same step, as the message lists. Every step names its own cubes. |
 | `duplicate id` or `stands on the same place as cube` (cubes) | Give each cube its own `id` and its own `x`, `y`. |
 | `"now" is "x", which is not an event id` (timeline) | Use an event `id` of the same step, or `"start"`. Give the events an `id`. |
+| `the inner circle would be bigger than the outer one` | The `inner` value is above the `outer` value. A subset can never be larger than its set. Fix the numbers, or swap `inner` and `outer`. |
 | `is not a bin id of this stage` (tally) | Use a bin `id` from `bins`, as the message lists. `cases` holds one bin id per case. |
 | `"cases" has 41 cases. The limit is 40` | Count fewer cases, or show a smaller sample. |
 | `"result" is only for the last event` or `events are marked "result"` | Put `"result": true` on the last event only. |
@@ -713,6 +743,7 @@ Run `node $SK/build.mjs --icon-sheet icons.html` to see every icon in all four s
 | `does not fit its stage. Remove a cube or shorten the pill texts` | Read the cause in the note: a value too wide for its cube, or a pill that finds no free place. Use fewer or smaller values, or fewer cubes. |
 | `does not fit its stage. Remove an event or shorten the event texts` | A label finds no free place beside its event. Shorten the event texts, remove an event or move events that stand close in time apart. |
 | `does not fit its stage. Shorten the bin names or count fewer cases` | A bin name needs more room, or the fullest bin is too tall. Shorten the names or count fewer cases. |
+| `does not fit its stage. Shorten the labels or bring the outer values of the run closer` | A label needs more room, or the outer values of the run differ too much to draw on one scale. |
 | `is only N px long, so its arrow is hard to see` | Put the two nodes 3 rows or 3 columns apart. |
 | `a second link between "a" and "b"` | Delete the second link. Set `"arrow": "both"` on the first one. |
 
@@ -732,6 +763,7 @@ Each FAIL line names the frame, such as `390x844-dark step03-p1`, and the text i
 | `console error` | Read the message. It is an engine fault if your JSON built cleanly. |
 | `the bars stage does not fit` or `does not fit its stage` | Remove a row or shorten the texts. For `pull`, also drop some `ticks`. If the limits are met, report an engine fault. |
 | `the board stage does not fit` or `covers the cube` | A pill or badge has no free place beside the cubes, or a value is too wide for its cube. Remove a cube, shorten the texts or use shorter values. If the limits are met, report an engine fault. |
+| `the subset stage does not fit` | Shorten the labels or bring the outer values of the run closer. If the limits are met, report an engine fault. |
 | `the tally stage does not fit` | Shorten the bin names or count fewer cases. If the limits are met, report an engine fault. |
 | `the timeline stage does not fit` or `the event texts do not fit without overlap` | Shorten the event texts, remove an event or move two close events apart in time. If the limits are met, report an engine fault. |
 | `this is an engine fault` | Report it with the JSON file. |

@@ -12,7 +12,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const CORE = require(path.join(here, 'engine', 'core.js'));
 const STAGES = require(path.join(here, 'engine', 'stages.js'));
-const files = process.argv.length > 2 ? process.argv.slice(2) : ['stages-bars-stress', 'stages-bars-stress-2', 'stages-mixed', 'stages-bars-worlds', 'stages-bars-lens', 'sunk-cost', 'stages-panels', 'stages-panels-stress', 'stages-line', 'stages-line-stress', 'stages-path', 'stages-path-stress', 'stages-dig', 'stages-dig-stress', 'stages-scales', 'stages-scales-stress', 'stages-pull', 'stages-pull-stress', 'stages-board-two-pointers', 'stages-board-big-o', 'stages-board-linked-list', 'stages-board-bfs', 'stages-board-stress', 'stages-timeline', 'stages-timeline-stress', 'stages-tally', 'stages-tally-stress'].map((f) => path.join(here, 'examples', f + '.json'));
+const files = process.argv.length > 2 ? process.argv.slice(2) : ['stages-bars-stress', 'stages-bars-stress-2', 'stages-mixed', 'stages-bars-worlds', 'stages-bars-lens', 'sunk-cost', 'stages-panels', 'stages-panels-stress', 'stages-line', 'stages-line-stress', 'stages-path', 'stages-path-stress', 'stages-dig', 'stages-dig-stress', 'stages-scales', 'stages-scales-stress', 'stages-pull', 'stages-pull-stress', 'stages-board-two-pointers', 'stages-board-big-o', 'stages-board-linked-list', 'stages-board-bfs', 'stages-board-stress', 'stages-timeline', 'stages-timeline-stress', 'stages-tally', 'stages-tally-stress', 'stages-subset', 'stages-subset-stress'].map((f) => path.join(here, 'examples', f + '.json'));
 
 // style 'paper' or 'blueprint' changes the estimated width a little, so both run
 const GEOMS = [
@@ -829,6 +829,67 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
               fm.g.chips.forEach((c) => { const k = L.chips.find((x) => x.key === c.key); if (k && k.idx >= nPrev && c.y > k.y + 1e-6) ok = false; if (k && k.idx >= nPrev && c.op > 0.01 && t === 0) ok = false; }); }
             if (!ok) fails.push('the drops do not run in order: a case starts below its place, shows too early or the count goes down');
             if (STAGES.interp(prev, L, 1, 1).texts.map((x) => x.text).join() !== fr.texts.map((x) => x.text).join()) fails.push('the timeline does not end on the end frame');
+            if (sn.caption && !L.dropped.length && !L.texts.some((t) => t.cls === 'g')) fails.push('the caption is neither shown nor listed');
+            checked++; if (fails.length) { bad++; console.log('FAIL ' + nm + ': ' + fails.slice(0, 3).join('; ')); }
+          }
+          si = run.to + 1;
+        }
+      }
+    }
+  }
+}
+/* ---------- subset stage (stage-subset.js): validation messages, geometry and motion checked from outside ---------- */
+{
+  const set = (label, value, o) => Object.assign({ label, value }, o || {});
+  const T = (o) => Object.assign({ type: 'subset', outer: set('Bank tellers', 100), inner: set('Feminist tellers', 30) }, o);
+  const brk = (st) => { try { return CORE.validate({ title: 'T', layout: 'lesson', steps: [{ title: 'S', body: 'b', stage: st }] }).join(' | '); } catch (e) { return 'THROW ' + e.message; } };
+  const msgs = [
+    ['inner bigger', { inner: set('A', 120) }, /the inner circle would be bigger than the outer one \("inner" value 120 is above "outer" value 100\).*swap "inner" and "outer"/], ['inner bigger by a hair', { inner: set('A', 100.0001) }, /would be bigger than the outer one/],
+    ['outer missing', { outer: undefined }, /missing required field "outer"/], ['inner missing', { inner: undefined }, /missing required field "inner"/], ['outer type', { outer: 5 }, /"outer" must be an object/], ['label missing', { inner: { value: 3 } }, /inner: missing required field "label"/],
+    ['label word', { inner: set('x'.repeat(15), 3) }, /the word "x{15}" \(15 characters\).*limit is 14 per word/], ['label long', { inner: set('x '.repeat(13), 3) }, /"label" is 26 characters, the limit is 24/], ['value missing', { inner: { label: 'A' } }, /inner: missing required field "value"/],
+    ['value text', { inner: set('A', '30') }, /"value" must be a number.*Remove the quotes/], ['value negative', { inner: set('A', -1) }, /"value" is -1. Use a number from 0 to 1e12/], ['outer zero', { outer: set('A', 0), inner: set('B', 0) }, /outer set needs a size above 0/],
+    ['value huge', { outer: set('A', 1e13) }, /Use a number from 0 to 1e12/], ['text long', { inner: set('A', 3, { text: 'x '.repeat(9) }) }, /"text" is 18 characters, the limit is 16/], ['text blank', { inner: set('A', 3, { text: ' ' }) }, /"text" is blank/],
+    ['tone', { inner: set('A', 3, { tone: 'sucess' }) }, /Did you mean "ok"|not allowed/], ['set key typo', { inner: { label: 'A', valu: 3 } }, /Did you mean "value"/], ['caption long', { caption: 'x '.repeat(46) }, /"caption" is 92 characters/],
+    ['type alias', { type: 'venn' }, /Use "subset"/], ['unknown key', { colour: 'red' }, /unknown field "colour"/], ['key alias', { inner: undefined, part: set('A', 3) }, /Rename it to "inner"/], ['unit blank', { unit: ' ' }, /"unit" is blank/]
+  ];
+  for (const [name, st, re] of msgs) { const e = brk(T(st)); expect('subset message: ' + name, re.test(e), e.slice(0, 240)); }
+  expect('subset valid', brk(T({ unit: 'people', caption: 'ok', inner: set('A', 100, { text: 'all 100' }) })) === '' && brk(T({ inner: set('A', 0) })) === '');
+  for (const v of [null, [], 5, 'x', NaN, { outer: null, inner: [] }, { outer: { label: {}, value: [] }, inner: { value: NaN, text: 4 } }, { outer: set('A', Infinity), inner: set('B', 1) }, { unit: 'x'.repeat(5000), caption: 7, outer: 3 }]) {
+    let ok = true; try { CORE.validate({ title: 'T', layout: 'lesson', steps: [{ title: 'S', body: 'b', stage: v === null || typeof v !== 'object' || Array.isArray(v) ? v : Object.assign({ type: 'subset' }, v) }] }); } catch (e) { ok = false; }
+    expect('subset malformed input does not crash: ' + JSON.stringify(v).slice(0, 40), ok);
+  }
+  { // the build rejects a subset that would be drawn bigger than its set, in a step of a run too
+    const d = { title: 'T', layout: 'lesson', steps: [{ title: 'A', body: 'b', stage: T() }, { title: 'B', body: 'b', stage: T({ inner: set('A', 500) }) }] }, e = CORE.validate(d).join(' | ');
+    expect('subset the build rejects an inner circle bigger than the outer one, and names the step', /step 2 stage: the inner circle would be bigger/.test(e), e);
+    const sn = CORE.buildModel({ title: 'T', layout: 'lesson', style: 'paper', steps: [{ title: 'S', body: 'b', stage: T({ inner: set('A', 500) }) }] }).steps[0].sn;
+    expect('subset the model clamps a bad inner value, so no layout can draw it bigger', sn.inner.value === sn.outer.value, JSON.stringify(sn.inner));
+    const d2 = STAGES.describe(CORE.buildModel({ title: 'T', layout: 'lesson', style: 'paper', steps: [{ title: 'S', body: 'b', stage: T({ inner: set('Feminist tellers', 30, { text: '30 people' }) }) }] }).steps[0].sn);
+    expect('subset describe: both sets and the rule', d2.includes('Outer circle, Bank tellers: 100.') && d2.includes('Inner circle, Feminist tellers: 30 people.') && d2.includes('never bigger'), d2); }
+  // geometry, from outside: nothing leaves the stage or overlaps, the inner circle is inside the outer one at every frame of every move, areas follow values on one scale
+  const geoms = GEOMS.concat([['wide 600', { W: 600, H: 560, top: 84, bottom: 12, screen: 'desk' }], ['phone 320', { W: 320, top: 150, bottom: 12, screen: 'phone', grow: true }]]);
+  for (const f of ['stages-subset', 'stages-subset-stress']) {
+    const data = JSON.parse(fs.readFileSync(path.join(here, 'examples', f + '.json'), 'utf8'));
+    for (const style of ['paper', 'blueprint']) {
+      const M = CORE.buildModel(Object.assign({}, data, { style }));
+      for (const [gn, g] of geoms) {
+        let si = 0;
+        while (si < M.steps.length) {
+          if (!M.steps[si].flat) { si++; continue; }
+          const run = STAGES.runOf(M, si), o = Object.assign({ style }, g); o.H = g.H || STAGES.need(M, run, o, 640);
+          const r = STAGES.layoutRun(M, run, o);
+          for (let s = run.from; s <= run.to; s++) {
+            const L = r.layouts[s], nm = `${f} ${style} ${gn} step ${s + 1}`, fails = [], fr = STAGES.frameOf(L), sn = M.steps[s].sn, F = r.layouts[run.from], prev = s > run.from ? r.layouts[s - 1] : null;
+            if (!L.fits) fails.push('does not fit: ' + L.problems.slice(0, 2).join('; '));
+            if (L.G.cx !== F.G.cx || L.G.cy !== F.G.cy || L.G.Rmax !== F.G.Rmax) fails.push('the geometry changes inside a run');
+            const inOut = (gd) => gd.inner.r <= gd.outer.r + 1e-9 && Math.hypot(gd.inner.cx - gd.outer.cx, 0) + gd.inner.r <= gd.outer.r + 1e-6;
+            if (!inOut(fr.g)) fails.push('the end frame draws the inner circle outside the outer one');
+            for (let q = 0; q <= 40; q++) { const t = q / 40, a = STAGES.interp(prev, L, t, t); if (!inOut(a.g)) { fails.push('the inner circle leaves the outer one at t=' + t); break; } }
+            if (!prev) { const e0 = STAGES.interp(null, L, 0, 0); if (e0.g.outer.r > 1e-6) fails.push('the entry does not start from nothing'); }
+            // one scale: the area of the outer circle follows its value, in every step of the run (unless clamped to the smallest circle)
+            const k = L.rr.R * L.rr.R / sn.outer.value, k0 = F.rr.R * F.rr.R / M.steps[run.from].sn.outer.value;
+            if (L.rr.R > 14.001 && F.rr.R > 14.001 && Math.abs(k - k0) / k0 > 1e-6) fails.push('the outer area is off the shared scale');
+            if (L.rr.r > 5.001 && L.rr.r < L.rr.R - 1e-6 && Math.abs(L.rr.r * L.rr.r / (L.rr.R * L.rr.R) - sn.inner.value / sn.outer.value) > 1e-6) fails.push('the inner area is off the value ratio');
+            const rd = (gd) => JSON.stringify(gd, (k, v) => typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : v); if (rd(STAGES.interp(prev, L, 1, 1).g) !== rd(fr.g)) fails.push('the move does not end on the end frame');
             if (sn.caption && !L.dropped.length && !L.texts.some((t) => t.cls === 'g')) fails.push('the caption is neither shown nor listed');
             checked++; if (fails.length) { bad++; console.log('FAIL ' + nm + ': ' + fails.slice(0, 3).join('; ')); }
           }

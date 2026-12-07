@@ -1,0 +1,77 @@
+{
+  "title": "A part is never the whole",
+  "subtitle": "A lesson that uses the subset stage",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": ["Subset stage", "Beginner"],
+  "steps": [
+    {
+      "title": "The story feels likely",
+      "tag": "The feeling",
+      "body": "Linda is outspoken and cares about justice. \"A feminist bank teller\" feels more likely than \"a bank teller\". The inner circle is almost as big as the outer one.",
+      "stage": {
+        "type": "subset",
+        "unit": "people",
+        "outer": { "label": "Bank tellers", "value": 100, "text": "100 people" },
+        "inner": { "label": "Feminist bank tellers", "value": 80, "text": "80 people?" }
+      }
+    },
+    {
+      "title": "Count the people",
+      "tag": "The count",
+      "body": "Out of 100 bank tellers, 30 are also feminists. The inner circle shrinks to its real share.",
+      "stage": {
+        "type": "subset",
+        "unit": "people",
+        "outer": { "label": "Bank tellers", "value": 100, "text": "100 people" },
+        "inner": { "label": "Feminist bank tellers", "value": 30, "text": "30 people" }
+      }
+    },
+    {
+      "title": "A part is never more than the whole",
+      "tag": "The rule",
+      "body": "Every feminist bank teller is a bank teller. So the inner circle can never be bigger than the outer one.",
+      "stage": {
+        "type": "subset",
+        "unit": "people",
+        "outer": { "label": "Bank tellers", "value": 100, "text": "100 people" },
+        "inner": { "label": "Feminist bank tellers", "value": 30, "text": "30 people" },
+        "caption": "A part can never be more likely than the whole."
+      }
+    },
+    {
+      "title": "Another group",
+      "tag": "New sizes",
+      "body": "Out of 100 bank tellers, 5 are also tennis players. The same outer circle holds a much smaller part.",
+      "stage": {
+        "type": "subset",
+        "unit": "people",
+        "outer": { "label": "Bank tellers", "value": 100, "text": "100 people" },
+        "inner": { "label": "Tennis playing tellers", "value": 5, "text": "5 people" }
+      }
+    },
+    {
+      "title": "All of them",
+      "tag": "Equal",
+      "body": "If all 100 tellers were feminists, the two circles would match. They never cross.",
+      "stage": {
+        "type": "subset",
+        "unit": "people",
+        "outer": { "label": "Bank tellers", "value": 100, "text": "100 people" },
+        "inner": { "label": "Feminist bank tellers", "value": 100, "text": "100 people" }
+      }
+    },
+    {
+      "title": "A new scale",
+      "tag": "Another set",
+      "body": "A step with another unit starts a new run. The area of a circle follows its value on the new scale.",
+      "stage": {
+        "type": "subset",
+        "unit": "files",
+        "outer": { "label": "Files in the project", "value": 4000, "text": "4000 files" },
+        "inner": { "label": "Files with a test", "value": 900, "text": "900 files", "tone": "info" },
+        "caption": "Area is the value: a quarter of the files, a quarter of the area."
+      }
+    }
+  ]
+}

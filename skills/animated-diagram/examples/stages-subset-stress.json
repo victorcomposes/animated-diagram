@@ -1,0 +1,79 @@
+{
+  "title": "Subset stress",
+  "subtitle": "Long labels, equal sets and tiny parts",
+  "layout": "lesson",
+  "style": "paper",
+  "steps": [
+    {
+      "title": "Labels at the limit",
+      "tag": "Long",
+      "body": "Both labels have 24 characters and wrap. The counts sit under them.",
+      "stage": {
+        "type": "subset",
+        "unit": "buyers",
+        "outer": { "label": "People who bought at all", "value": 1000, "text": "1000 buyers", "tone": "info" },
+        "inner": { "label": "Buyers who came back", "value": 400, "text": "400 came back", "tone": "error" },
+        "caption": "A caption of some length that may wrap onto a second line of the stage."
+      }
+    },
+    {
+      "title": "A tiny part",
+      "tag": "Tiny",
+      "body": "The inner circle is a small share of the outer one. It never drops below a few pixels.",
+      "stage": {
+        "type": "subset",
+        "unit": "buyers",
+        "outer": { "label": "People who bought at all", "value": 1000, "text": "1000 buyers", "tone": "info" },
+        "inner": { "label": "Buyers who came back", "value": 2, "text": "2 came back", "tone": "error" },
+        "caption": "A caption of some length that may wrap onto a second line of the stage."
+      }
+    },
+    {
+      "title": "No part at all",
+      "tag": "Zero",
+      "body": "An inner value of 0 draws a dot of the smallest size.",
+      "stage": {
+        "type": "subset",
+        "unit": "buyers",
+        "outer": { "label": "People who bought at all", "value": 1000, "text": "1000 buyers", "tone": "info" },
+        "inner": { "label": "Buyers who came back", "value": 0, "text": "nobody", "tone": "error" },
+        "caption": "A caption of some length that may wrap onto a second line of the stage."
+      }
+    },
+    {
+      "title": "Equal sets",
+      "tag": "Equal",
+      "body": "Both values are the same. The inner circle fills the outer one but is not bigger.",
+      "stage": {
+        "type": "subset",
+        "unit": "buyers",
+        "outer": { "label": "People who bought at all", "value": 1000, "text": "1000 buyers", "tone": "info" },
+        "inner": { "label": "Buyers who came back", "value": 1000, "text": "all 1000", "tone": "error" },
+        "caption": "A caption of some length that may wrap onto a second line of the stage."
+      }
+    },
+    {
+      "title": "The outer set shrinks",
+      "tag": "Smaller",
+      "body": "The outer value drops to 400. Both circles shrink on the shared scale.",
+      "stage": {
+        "type": "subset",
+        "unit": "buyers",
+        "outer": { "label": "People who bought at all", "value": 400, "text": "400 buyers", "tone": "info" },
+        "inner": { "label": "Buyers who came back", "value": 100, "text": "100 came back", "tone": "error" },
+        "caption": "A caption of some length that may wrap onto a second line of the stage."
+      }
+    },
+    {
+      "title": "No caption",
+      "tag": "Plain",
+      "body": "A step without a caption leaves the room to the circles.",
+      "stage": {
+        "type": "subset",
+        "unit": "buyers",
+        "outer": { "label": "People who bought at all", "value": 400, "text": "400 buyers", "tone": "info" },
+        "inner": { "label": "Buyers who came back", "value": 250, "text": "250 came back", "tone": "error" }
+      }
+    }
+  ]
+}
