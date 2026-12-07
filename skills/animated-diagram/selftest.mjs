@@ -12,7 +12,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const CORE = require(path.join(here, 'engine', 'core.js'));
 const STAGES = require(path.join(here, 'engine', 'stages.js'));
-const files = process.argv.length > 2 ? process.argv.slice(2) : ['stages-bars-stress', 'stages-bars-stress-2', 'stages-mixed', 'stages-bars-worlds', 'stages-bars-lens', 'sunk-cost', 'stages-panels', 'stages-panels-stress', 'stages-line', 'stages-line-stress', 'stages-path', 'stages-path-stress', 'stages-dig', 'stages-dig-stress', 'stages-scales', 'stages-scales-stress', 'stages-pull', 'stages-pull-stress', 'stages-board-two-pointers', 'stages-board-big-o', 'stages-board-linked-list', 'stages-board-bfs', 'stages-board-stress', 'stages-timeline', 'stages-timeline-stress'].map((f) => path.join(here, 'examples', f + '.json'));
+const files = process.argv.length > 2 ? process.argv.slice(2) : ['stages-bars-stress', 'stages-bars-stress-2', 'stages-mixed', 'stages-bars-worlds', 'stages-bars-lens', 'sunk-cost', 'stages-panels', 'stages-panels-stress', 'stages-line', 'stages-line-stress', 'stages-path', 'stages-path-stress', 'stages-dig', 'stages-dig-stress', 'stages-scales', 'stages-scales-stress', 'stages-pull', 'stages-pull-stress', 'stages-board-two-pointers', 'stages-board-big-o', 'stages-board-linked-list', 'stages-board-bfs', 'stages-board-stress', 'stages-timeline', 'stages-timeline-stress', 'stages-tally', 'stages-tally-stress'].map((f) => path.join(here, 'examples', f + '.json'));
 
 // style 'paper' or 'blueprint' changes the estimated width a little, so both run
 const GEOMS = [
@@ -772,6 +772,63 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
             if (!ok) fails.push('the cursor does not move toward the current event'); if (early) fails.push('an event shows before the cursor reaches it');
             if (JSON.stringify(STAGES.interp(prev, L, 1, 1).g.events.map((e) => [e.key, e.op])) !== JSON.stringify(fr.g.events.map((e) => [e.key, e.op]))) fails.push('the timeline does not end on the end frame');
             const last2 = sn.events[sn.events.length - 1]; if (sn.events.some((e) => e.result) && !last2.result) fails.push('the result is not the last event');
+            if (sn.caption && !L.dropped.length && !L.texts.some((t) => t.cls === 'g')) fails.push('the caption is neither shown nor listed');
+            checked++; if (fails.length) { bad++; console.log('FAIL ' + nm + ': ' + fails.slice(0, 3).join('; ')); }
+          }
+          si = run.to + 1;
+        }
+      }
+    }
+  }
+}
+/* ---------- tally stage (stage-tally.js): validation messages, geometry and motion checked from outside ---------- */
+{
+  const bins = [{ id: 'fit', label: 'Fits my belief' }, { id: 'miss', label: 'Does not fit' }];
+  const T = (o) => Object.assign({ type: 'tally', bins, cases: ['fit', 'miss', 'fit'] }, o);
+  const brk = (st) => { try { return CORE.validate({ title: 'T', layout: 'lesson', steps: [{ title: 'S', body: 'b', stage: st }] }).join(' | '); } catch (e) { return 'THROW ' + e.message; } };
+  const msgs = [
+    ['bins missing', { bins: undefined }, /missing required field "bins"/], ['bins 1', { bins: [bins[0]] }, /"bins" must be an array of 2 or 3 bins/], ['bins 4', { bins: [1, 2, 3, 4].map((i) => ({ id: 'b' + i, label: 'B' + i })) }, /"bins" has 4 bins. The limit is 3/], ['bin object', { bins: [5, 6] }, /bin 1 must be an object/],
+    ['bin label', { bins: [{ id: 'a' }, { id: 'b', label: 'B' }] }, /bin 1: missing required field "label"/], ['bin label word', { bins: [{ id: 'a', label: 'x'.repeat(13) }, bins[1]] }, /the word "x{13}" \(13 characters\).*limit is 12 per word/], ['bin label long', { bins: [{ id: 'a', label: 'x '.repeat(13) }, bins[1]] }, /"label" is 26 characters, the limit is 24/],
+    ['bin dup', { bins: [{ id: 'a', label: 'A' }, { id: 'a', label: 'B' }] }, /duplicate bin id "a"/], ['bin id', { bins: [{ id: '1a', label: 'A' }, bins[1]] }, /"id" must be a short word/], ['bin tone', { bins: [{ id: 'a', label: 'A', tone: 'sucess' }, bins[1]] }, /Did you mean "ok"|not allowed/],
+    ['cases missing', { cases: undefined }, /missing required field "cases".*Use \[\] for a step before the first drop/], ['cases type', { cases: 'fit' }, /"cases" must be an array of bin ids/], ['cases 41', { cases: Array.from({ length: 41 }, () => 'fit') }, /"cases" has 41 cases. The limit is 40/],
+    ['case unknown', { cases: ['fit', 'nope'] }, /case 2 is "nope", which is not a bin id.*Bin ids: "fit", "miss"/], ['case typo', { cases: ['fitt'] }, /Did you mean "fit"/], ['case type', { cases: [1] }, /case 1 must be a bin id/],
+    ['caption long', { caption: 'x '.repeat(46) }, /"caption" is 92 characters/], ['type alias', { type: 'counts' }, /Use "tally"/], ['unknown key', { colour: 'red' }, /unknown field "colour"/], ['key alias', { cases: undefined, dropped: ['fit'] }, /Rename it to "cases"/], ['unit blank', { unit: ' ' }, /"unit" is blank/]
+  ];
+  for (const [name, st, re] of msgs) { const e = brk(T(st)); expect('tally message: ' + name, re.test(e), e.slice(0, 220)); }
+  expect('tally valid', brk(T({ unit: 'cases', caption: 'ok' })) === '' && brk(T({ cases: [] })) === '');
+  for (const v of [null, [], 5, 'x', NaN, { bins: null, cases: {} }, { bins: [null, 5], cases: [null, 3, []] }, { bins: [{ label: {} }, { label: [] }], cases: 'x', unit: 4 }, { unit: 'x'.repeat(5000), caption: 7, bins: 3 }]) {
+    let ok = true; try { CORE.validate({ title: 'T', layout: 'lesson', steps: [{ title: 'S', body: 'b', stage: v === null || typeof v !== 'object' || Array.isArray(v) ? v : Object.assign({ type: 'tally' }, v) }] }); } catch (e) { ok = false; }
+    expect('tally malformed input does not crash: ' + JSON.stringify(v).slice(0, 40), ok);
+  }
+  { const sn = CORE.buildModel({ title: 'T', layout: 'lesson', style: 'paper', steps: [{ title: 'S', body: 'b', stage: T({ cases: ['fit', 'fit', 'miss'] }) }] }).steps[0].sn, d = STAGES.describe(sn);
+    expect('tally describe: the counts and the total', d.includes('Fits my belief: 2.') && d.includes('Does not fit: 1.') && d.includes('3 cases dropped so far.'), d); }
+  // geometry, from outside: nothing leaves the stage or overlaps, one geometry over a run, every case lies in its bin, counts match, and the drops run in order
+  const geoms = GEOMS.concat([['wide 600', { W: 600, H: 560, top: 84, bottom: 12, screen: 'desk' }], ['phone 320', { W: 320, top: 150, bottom: 12, screen: 'phone', grow: true }]]);
+  for (const f of ['stages-tally', 'stages-tally-stress']) {
+    const data = JSON.parse(fs.readFileSync(path.join(here, 'examples', f + '.json'), 'utf8'));
+    for (const style of ['paper', 'blueprint']) {
+      const M = CORE.buildModel(Object.assign({}, data, { style }));
+      for (const [gn, g] of geoms) {
+        let si = 0;
+        while (si < M.steps.length) {
+          if (!M.steps[si].flat) { si++; continue; }
+          const run = STAGES.runOf(M, si), o = Object.assign({ style }, g); o.H = g.H || STAGES.need(M, run, o, 640);
+          const r = STAGES.layoutRun(M, run, o);
+          for (let s = run.from; s <= run.to; s++) {
+            const L = r.layouts[s], nm = `${f} ${style} ${gn} step ${s + 1}`, fails = [], fr = STAGES.frameOf(L), sn = M.steps[s].sn, F = r.layouts[run.from];
+            if (!L.fits) fails.push('does not fit: ' + L.problems.slice(0, 2).join('; '));
+            if (L.G.bw !== F.G.bw || L.G.binTop !== F.G.binTop || L.G.binBottom !== F.G.binBottom) fails.push('the geometry changes inside a run');
+            L.chips.forEach((c) => { const b = L.bins.find((q) => q.key === c.bin); if (c.x < b.x0 || c.x + L.G.c > b.x1 || c.y < b.y0 || c.y + L.G.c > b.y1) fails.push('case ' + c.key + ' lies outside its bin'); });
+            L.chips.forEach((c, i) => L.chips.forEach((d, j) => { if (j > i && c.x < d.x + L.G.c && d.x < c.x + L.G.c && c.y < d.y + L.G.c && d.y < c.y + L.G.c) fails.push('cases ' + c.key + ' and ' + d.key + ' overlap'); }));
+            sn.bins.forEach((b) => { const t = fr.texts.find((q) => q.key === 'n:' + b.id), want = sn.cases.filter((c) => c === b.id).length; if (!t || t.text !== String(want)) fails.push('the end count of "' + b.id + '" is ' + (t && t.text) + ', not ' + want); });
+            if (fr.g.chips.length !== sn.cases.length || fr.g.chips.some((c) => c.op < 0.99)) fails.push('the end frame does not show every case');
+            // motion: a new case starts above its place, only falls, lands in order, and the count never goes down while cases only drop
+            const prev = s > run.from ? r.layouts[s - 1] : null, nPrev = prev ? prev.n : 0; let ok = true, lastCnt = null;
+            for (let q = 0; q <= 60; q++) { const t = q / 60, fm = STAGES.interp(prev, L, t, t), tot = sn.bins.reduce((a, b) => a + Number(fm.texts.find((x) => x.key === 'n:' + b.id).text), 0);
+              if (lastCnt !== null && tot < lastCnt && L.n >= nPrev) ok = false; lastCnt = tot;
+              fm.g.chips.forEach((c) => { const k = L.chips.find((x) => x.key === c.key); if (k && k.idx >= nPrev && c.y > k.y + 1e-6) ok = false; if (k && k.idx >= nPrev && c.op > 0.01 && t === 0) ok = false; }); }
+            if (!ok) fails.push('the drops do not run in order: a case starts below its place, shows too early or the count goes down');
+            if (STAGES.interp(prev, L, 1, 1).texts.map((x) => x.text).join() !== fr.texts.map((x) => x.text).join()) fails.push('the timeline does not end on the end frame');
             if (sn.caption && !L.dropped.length && !L.texts.some((t) => t.cls === 'g')) fails.push('the caption is neither shown nor listed');
             checked++; if (fails.length) { bad++; console.log('FAIL ' + nm + ': ' + fails.slice(0, 3).join('; ')); }
           }

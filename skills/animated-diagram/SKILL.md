@@ -414,6 +414,7 @@ A chart that draws itself over time. Use it for a value that changes over time, 
 | an anchor and how far a value moved from it, a guess that stops short | `pull` |
 | an algorithm stepped through: an array, a linked list, a graph, the growth of work | `board`, with `code`, `counters` and `guess` |
 | events in time order, who acts when, retries and backoff, a race | `timeline` |
+| counting every case against a belief, a running tally in two or three bins | `tally` |
 
 Change the stage only when the idea changes. Keep bar `id`s the same across a run so bars move. Use one unit in the bars of one step, and give a step with another unit its own `unit` field. Put numbers in `value` and shown text in `text`.
 
@@ -621,6 +622,33 @@ Events on a true time scale in one or two labelled lanes, with a cursor that wal
 - Example: `examples/stages-timeline.json`. `stages-timeline-stress.json` holds the limits.
 <!-- end stage timeline -->
 
+<!-- stage tally -->
+### tally
+
+Cases drop one at a time into two or three labelled bins, and each bin shows a running count. Use it to teach the habit of counting every case: confirmation bias, availability, A/B results, any claim that rests on the cases a person remembers.
+
+```json
+{
+  "title": "Count every case",
+  "body": "Four matches drop in, one at a time. Each bin keeps a running count.",
+  "stage": {
+    "type": "tally", "unit": "cases",
+    "bins": [{ "id": "fit", "label": "Fits my belief" }, { "id": "miss", "label": "Does not fit" }],
+    "cases": ["fit", "miss", "fit", "fit"],
+    "caption": "Count every case, not only the ones you remember."
+  }
+}
+```
+
+- Fields: `type` (`"tally"`), `unit` (as in `bars`), `bins` (required), `cases` (required) and `caption`.
+- A bin has `label` (required), `id` and `tone` (`info`, `ok`, `error`, `warn`, `muted`). A bin without `id` uses its `label`. Without `tone` the bins take amber, green and blue in turn. The bin name and the count carry the meaning, not the colour.
+- `cases` lists the bin id of each case dropped so far, in the order they dropped. Write the whole list in every step. Use `[]` for a step before the first drop.
+- Motion: a step that follows another step of the run drops only the new cases, one after the other, each from above its place. The count of a bin goes up as each case lands. A step with fewer cases fades the extra cases away. A case that keeps its number but lands in another bin slides there. On entry, or after another run, every case drops.
+- A run (consecutive `tally` steps with equal `unit`) shares one geometry, set by the fullest bin, so a bin keeps its size and its place. Cases fill a bin from the bottom left.
+- Limits: 2 to 3 bins, `label` 24 characters and no word over 12. 0 to 40 cases in a step. `unit` 12. `caption` 90 and no word over 30. A bin name wraps into up to 3 lines under its bin.
+- Example: `examples/stages-tally.json`. `stages-tally-stress.json` holds the limits.
+<!-- end stage tally -->
+
 ## Icons
 
 `laptop`, `phone`, `desktop`, `server`, `server-rack`, `database`, `router`, `switch`, `firewall`, `cloud`, `dns`, `load-balancer`, `cache`, `queue`, `api-gateway`, `storage`, `cdn`, `container`, `function`, `user`, `browser-window`, `mail`, `lock`, `generic-box`.
@@ -672,6 +700,8 @@ Run `node $SK/build.mjs --icon-sheet icons.html` to see every icon in all four s
 | `"to" is unknown cube "c"` (in `edges`, `arrows`, `pointers`, `callout`, `badges` or `null`) | Use a cube `id` of the same step, as the message lists. Every step names its own cubes. |
 | `duplicate id` or `stands on the same place as cube` (cubes) | Give each cube its own `id` and its own `x`, `y`. |
 | `"now" is "x", which is not an event id` (timeline) | Use an event `id` of the same step, or `"start"`. Give the events an `id`. |
+| `is not a bin id of this stage` (tally) | Use a bin `id` from `bins`, as the message lists. `cases` holds one bin id per case. |
+| `"cases" has 41 cases. The limit is 40` | Count fewer cases, or show a smaller sample. |
 | `"result" is only for the last event` or `events are marked "result"` | Put `"result": true` on the last event only. |
 | `earlier than the event before it` or `at the same time` (timeline) | List the events in time order, and give two events of one lane different times. |
 | `"answer" is 2, but there are 2 options` | `answer` counts from 0. Use 0 for the first option. |
@@ -682,6 +712,7 @@ Run `node $SK/build.mjs --icon-sheet icons.html` to see every icon in all four s
 | `give either "value" or "chips", not both` | A counter has a number or a list of chips, not both. |
 | `does not fit its stage. Remove a cube or shorten the pill texts` | Read the cause in the note: a value too wide for its cube, or a pill that finds no free place. Use fewer or smaller values, or fewer cubes. |
 | `does not fit its stage. Remove an event or shorten the event texts` | A label finds no free place beside its event. Shorten the event texts, remove an event or move events that stand close in time apart. |
+| `does not fit its stage. Shorten the bin names or count fewer cases` | A bin name needs more room, or the fullest bin is too tall. Shorten the names or count fewer cases. |
 | `is only N px long, so its arrow is hard to see` | Put the two nodes 3 rows or 3 columns apart. |
 | `a second link between "a" and "b"` | Delete the second link. Set `"arrow": "both"` on the first one. |
 
@@ -701,6 +732,7 @@ Each FAIL line names the frame, such as `390x844-dark step03-p1`, and the text i
 | `console error` | Read the message. It is an engine fault if your JSON built cleanly. |
 | `the bars stage does not fit` or `does not fit its stage` | Remove a row or shorten the texts. For `pull`, also drop some `ticks`. If the limits are met, report an engine fault. |
 | `the board stage does not fit` or `covers the cube` | A pill or badge has no free place beside the cubes, or a value is too wide for its cube. Remove a cube, shorten the texts or use shorter values. If the limits are met, report an engine fault. |
+| `the tally stage does not fit` | Shorten the bin names or count fewer cases. If the limits are met, report an engine fault. |
 | `the timeline stage does not fit` or `the event texts do not fit without overlap` | Shorten the event texts, remove an event or move two close events apart in time. If the limits are met, report an engine fault. |
 | `this is an engine fault` | Report it with the JSON file. |
 

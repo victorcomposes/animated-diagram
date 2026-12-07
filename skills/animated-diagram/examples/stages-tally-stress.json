@@ -1,0 +1,181 @@
+{
+  "title": "Tally stress",
+  "subtitle": "Forty cases, long bin names and regrouping",
+  "layout": "lesson",
+  "style": "paper",
+  "steps": [
+    {
+      "title": "Forty cases",
+      "tag": "Full",
+      "body": "Forty cases and three long bin names. The fullest bin sets the height of all three.",
+      "stage": {
+        "type": "tally",
+        "unit": "cases",
+        "bins": [
+          { "id": "a", "label": "Agreed with my view" },
+          { "id": "b", "label": "Did not agree at all" },
+          { "id": "c", "label": "Could not tell" }
+        ],
+        "cases": [
+          "a",
+          "b",
+          "a",
+          "b",
+          "b",
+          "a",
+          "a",
+          "a",
+          "a",
+          "b",
+          "c",
+          "b",
+          "a",
+          "a",
+          "c",
+          "c",
+          "b",
+          "b",
+          "a",
+          "a",
+          "b",
+          "a",
+          "a",
+          "b",
+          "b",
+          "a",
+          "a",
+          "b",
+          "b",
+          "b",
+          "a",
+          "c",
+          "b",
+          "b",
+          "c",
+          "a",
+          "a",
+          "a",
+          "b",
+          "b"
+        ],
+        "caption": "A caption of some length that may wrap onto a second line of the stage."
+      }
+    },
+    {
+      "title": "Fewer cases",
+      "tag": "Back",
+      "body": "A step with fewer cases fades the extra cases away.",
+      "stage": {
+        "type": "tally",
+        "unit": "cases",
+        "bins": [
+          { "id": "a", "label": "Agreed with my view" },
+          { "id": "b", "label": "Did not agree at all" },
+          { "id": "c", "label": "Could not tell" }
+        ],
+        "cases": ["a", "b", "a", "b", "b", "a", "a", "a", "a", "b", "c", "b"],
+        "caption": "A caption of some length that may wrap onto a second line of the stage."
+      }
+    },
+    {
+      "title": "Cases move",
+      "tag": "Regroup",
+      "body": "The same cases land in other bins. The cases that stay slide to their new places.",
+      "stage": {
+        "type": "tally",
+        "unit": "cases",
+        "bins": [
+          { "id": "a", "label": "Agreed with my view" },
+          { "id": "b", "label": "Did not agree at all" },
+          { "id": "c", "label": "Could not tell" }
+        ],
+        "cases": ["a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a"],
+        "caption": "A caption of some length that may wrap onto a second line of the stage."
+      }
+    },
+    {
+      "title": "One bin takes all",
+      "tag": "One bin",
+      "body": "All forty cases in one bin. The other bins stay empty.",
+      "stage": {
+        "type": "tally",
+        "unit": "cases",
+        "bins": [
+          { "id": "a", "label": "Agreed with my view" },
+          { "id": "b", "label": "Did not agree at all" },
+          { "id": "c", "label": "Could not tell" }
+        ],
+        "cases": [
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a"
+        ],
+        "caption": "A caption of some length that may wrap onto a second line of the stage."
+      }
+    },
+    {
+      "title": "Empty again",
+      "tag": "Empty",
+      "body": "No case has dropped yet. Every count reads zero.",
+      "stage": {
+        "type": "tally",
+        "unit": "cases",
+        "bins": [
+          { "id": "a", "label": "Agreed with my view" },
+          { "id": "b", "label": "Did not agree at all" },
+          { "id": "c", "label": "Could not tell" }
+        ],
+        "cases": [],
+        "caption": "A caption of some length that may wrap onto a second line of the stage."
+      }
+    },
+    {
+      "title": "Two bins, new scale",
+      "tag": "Two bins",
+      "body": "Two bins with the longest names the limits allow.",
+      "stage": {
+        "type": "tally",
+        "unit": "runs",
+        "bins": [{"id": "x", "label": "Confirmed my belief ok"}, {"id": "y", "label": "Contradicted it fully"}],
+        "cases": ["x", "y", "x", "x", "y", "x", "x", "x"]
+      }
+    }
+  ]
+}

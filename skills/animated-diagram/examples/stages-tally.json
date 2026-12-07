@@ -1,0 +1,83 @@
+{
+  "title": "Count every case",
+  "subtitle": "A lesson that uses the tally stage",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": ["Tally stage", "Beginner"],
+  "steps": [
+    {
+      "title": "Nothing counted yet",
+      "tag": "Start",
+      "body": "You believe a lucky shirt helps your team win. Each match will drop into one of two bins.",
+      "stage": {
+        "type": "tally",
+        "unit": "cases",
+        "bins": [{"id": "fit", "label": "Fits my belief"}, {"id": "miss", "label": "Does not fit"}],
+        "cases": []
+      }
+    },
+    {
+      "title": "The first matches",
+      "tag": "Four cases",
+      "body": "Four matches drop in, one at a time. Each bin keeps a running count.",
+      "stage": {
+        "type": "tally",
+        "unit": "cases",
+        "bins": [{"id": "fit", "label": "Fits my belief"}, {"id": "miss", "label": "Does not fit"}],
+        "cases": ["fit", "miss", "fit", "fit"]
+      }
+    },
+    {
+      "title": "Keep counting",
+      "tag": "Ten cases",
+      "body": "Six more matches drop in. Only the new ones move.",
+      "stage": {
+        "type": "tally",
+        "unit": "cases",
+        "bins": [{"id": "fit", "label": "Fits my belief"}, {"id": "miss", "label": "Does not fit"}],
+        "cases": ["fit", "miss", "fit", "fit", "miss", "fit", "miss", "fit", "fit", "miss"]
+      }
+    },
+    {
+      "title": "Count every case",
+      "tag": "All sixteen",
+      "body": "The bins end level. Counting every case shows what memory skips.",
+      "stage": {
+        "type": "tally",
+        "unit": "cases",
+        "bins": [{"id": "fit", "label": "Fits my belief"}, {"id": "miss", "label": "Does not fit"}],
+        "cases": [
+          "fit",
+          "miss",
+          "fit",
+          "fit",
+          "miss",
+          "fit",
+          "miss",
+          "fit",
+          "fit",
+          "miss",
+          "miss",
+          "fit",
+          "miss",
+          "miss",
+          "fit",
+          "miss"
+        ],
+        "caption": "Count every case, not only the ones you remember."
+      }
+    },
+    {
+      "title": "Three bins",
+      "tag": "New run",
+      "body": "A step with another unit starts a new run. Three bins share the width.",
+      "stage": {
+        "type": "tally",
+        "unit": "votes",
+        "bins": [{"id": "a", "label": "Plan A"}, {"id": "b", "label": "Plan B"}, {"id": "c", "label": "Not sure"}],
+        "cases": ["a", "b", "a", "c", "a", "b", "a", "a", "c", "b"],
+        "caption": "A bin keeps its size while the run lasts."
+      }
+    }
+  ]
+}

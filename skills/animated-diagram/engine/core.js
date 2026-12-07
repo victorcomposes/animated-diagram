@@ -225,6 +225,16 @@
     Object.keys(TIMELINEM.VALUE_ALIAS).forEach(function (k) { VALUE_ALIAS[k] = VALUE_ALIAS[k] || {}; Object.keys(TIMELINEM.VALUE_ALIAS[k]).forEach(function (v) { VALUE_ALIAS[k][v] = TIMELINEM.VALUE_ALIAS[k][v]; }); });
   }
 
+  // hook tally: the tally stage keeps its keys, aliases, limits and checks in stage-tally.js, loaded the same way
+  var TALLYM = typeof module === 'object' && module.exports ? require('./stage-tally.js') : null;
+  function tallyM() { return TALLYM || self.AD_STAGE_TALLY; }
+  if (TALLYM) {
+    STAGE_TYPES.push('tally');
+    Object.keys(TALLYM.KEYS).forEach(function (k) { KEYS[k] = TALLYM.KEYS[k]; });
+    Object.keys(TALLYM.ALIAS).forEach(function (k) { ALIAS[k] = TALLYM.ALIAS[k]; });
+    Object.keys(TALLYM.VALUE_ALIAS).forEach(function (k) { VALUE_ALIAS[k] = VALUE_ALIAS[k] || {}; Object.keys(TALLYM.VALUE_ALIAS[k]).forEach(function (v) { VALUE_ALIAS[k][v] = TALLYM.VALUE_ALIAS[k][v]; }); });
+  }
+
   function aliasFor(obj, kind, field) {
     var al = ALIAS[kind] || {};
     for (var k in obj) if (obj.hasOwnProperty(k) && KEYS[kind].indexOf(k) < 0 && al[k.toLowerCase().replace(/[\s_-]/g, '')] === field) return obj[k];
@@ -607,6 +617,7 @@
       if (st.type === 'scales') return SCALESM.check(st, sw, { err: err, str: str, oneOf: oneOf, checkKeys: checkKeys, aliasFor: aliasFor, isObj: isObj, typeName: typeName, tones: BTONES }); // hook scales: its checks live in stage-scales.js
       if (st.type === 'board') return BOARDM.check(st, sw, { err: err, str: str, oneOf: oneOf, checkKeys: checkKeys, aliasFor: aliasFor, isObj: isObj, typeName: typeName, suggest: suggest }); // hook board: its checks live in stage-board.js
       if (st.type === 'timeline') return TIMELINEM.check(st, sw, { err: err, str: str, oneOf: oneOf, checkKeys: checkKeys, aliasFor: aliasFor, isObj: isObj, typeName: typeName, suggest: suggest }); // hook timeline: its checks live in stage-timeline.js
+      if (st.type === 'tally') return TALLYM.check(st, sw, { err: err, str: str, oneOf: oneOf, checkKeys: checkKeys, aliasFor: aliasFor, isObj: isObj, typeName: typeName, suggest: suggest, tones: BTONES }); // hook tally: its checks live in stage-tally.js
       if (st.type === 'pull') return PULLM.check(st, sw, { err: err, str: str, oneOf: oneOf, checkKeys: checkKeys, aliasFor: aliasFor, isObj: isObj, typeName: typeName, suggest: suggest, tones: BTONES }); // hook pull: its checks live in stage-pull.js
       checkKeys(st, 'bars', sw);
       ['left', 'right', 'zero'].forEach(function (k) { str(st, k, sw, { max: BARS.side }); });
@@ -824,6 +835,7 @@
   NORM_STAGE.pull = function (stage) { return pullM().norm(stage); }; // hook pull
   NORM_STAGE.board = function (stage) { return boardM().norm(stage); }; // hook board
   NORM_STAGE.timeline = function (stage) { return timelineM().norm(stage); }; // hook timeline
+  NORM_STAGE.tally = function (stage) { return tallyM().norm(stage); }; // hook tally
   function normStage(stage) {
     var n = NORM_STAGE[stage.type](stage);
     n.type = stage.type; n.unit = stage.unit || '';

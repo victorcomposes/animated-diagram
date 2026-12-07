@@ -706,6 +706,20 @@ li:not(:last-child) > .st::after { content: ""; position: absolute; left: 19px; 
 [data-style="blueprint"] .ft-tn { font-weight: 600; letter-spacing: .02em; }
 .ft-px { fill: var(--muted); }
 /* end stage timeline */
+/* stage tally: open bins and the cases that drop into them. The bin tone fills the cases, the bin name and the count carry the meaning. */
+.f-tally { pointer-events: none; }
+.ty, .ty-bin { --tc: var(--accent); }
+[data-style="paper"] .ty.t-info, [data-style="paper"] .ty-bin.t-info { --tc: var(--ac); }
+.ty.t-ok, .ty-bin.t-ok { --tc: var(--ok); } .ty.t-error, .ty-bin.t-error { --tc: var(--err); } .ty.t-warn, .ty-bin.t-warn { --tc: var(--warn); } .ty.t-muted, .ty-bin.t-muted { --tc: var(--muted); }
+.ty-bin { fill: none; stroke: var(--text); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; opacity: .9; }
+.ty-c, .ty-cs { rx: 5px; }
+[data-style="paper"] .ty-c { fill: color-mix(in srgb, var(--tc) 62%, var(--pill-bg)); stroke: var(--ink); stroke-width: 2; }
+[data-style="paper"] .ty-cs { fill: var(--ink); }
+[data-style="blueprint"] .ty-c { rx: 2px; fill: color-mix(in srgb, var(--tc) 35%, transparent); stroke: var(--tc); stroke-width: 1.6; }
+[data-style="blueprint"] .ty-cs { display: none; }
+.ft-tc { fill: var(--head); font-weight: 800; } .ft-tb { font-family: var(--f-name); fill: var(--head); font-weight: 700; }
+[data-style="blueprint"] .ft-tb { font-weight: 600; letter-spacing: .02em; }
+/* end stage tally */
 
 /* stage board: an isometric board of cubes. The tokens are the same in both styles, so cubes look alike everywhere. Outlines and pills follow the page style. */
 :root { --b-acc: #e25c42; --b-acc-fill: #cc4529; }
