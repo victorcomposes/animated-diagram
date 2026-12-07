@@ -124,6 +124,8 @@ Every field is checked. An unknown field is an error, and the message names the 
   "outcomes": ["What a cache miss costs"],
   "kinds": {},
   "metrics": [],
+  "code": [],
+  "counterTitle": "How many looks",
   "nodes": [],
   "links": [],
   "steps": [],
@@ -137,6 +139,7 @@ Every field is checked. An unknown field is an error, and the message names the 
 - `meta` holds up to 4 pills in the lesson header. The engine adds the step count itself.
 - `outcomes` is the "By the end" checklist in the lesson layout. The limit is 6.
 - `metrics` is used by `lesson`. `summary` is used by `network`. The build notes a field that the layout does not show.
+- `code` and `counterTitle` belong to the side panels of a lesson. See "Side panels" below.
 
 ### kinds (colours and the legend)
 
@@ -213,6 +216,7 @@ Colours: `blue`, `green`, `amber`, `rose`, `purple`, `teal`, `orange`, `gray`. D
 - `metrics`: lesson chip values, 14 characters or fewer. A value stays until a later step changes it. Set `""` to clear a chip.
 - `info`: rows in the network right panel. Write it as `{"Key": "Value"}`. Six rows or fewer.
 - `packets`: up to 8 per step.
+- `code`, `counters`, `memory` and `guess`: the side panels and the question of a lesson step. See "Side panels" below. They work with or without a `stage`.
 
 ### packets
 
@@ -240,6 +244,34 @@ A worked drop, inside one step:
 ```
 - The link takes the colour of the packet while it travels. Its link label hides until the packet arrives.
 
+### Side panels (lesson)
+
+A lesson step may carry code, counters, a memory table and a question. They sit in the step panel under the text, beside any diagram or stage. Use them to teach an algorithm: the picture, the lit line of code and the cost change together.
+
+```json
+{
+  "code": ["find_pair(a, target):", "  left = 0", "  while left < right:"],
+  "counterTitle": "How many looks",
+  "steps": [{
+    "title": "Start at both ends",
+    "body": "Put left on the smallest value and right on the largest.",
+    "code": [2, 3],
+    "counters": [{ "label": "Looks so far", "value": 1, "hot": true }, { "label": "Queue", "chips": ["B", "C"], "note": "front first" }],
+    "memory": { "columns": ["Address", "Value", "Next"], "rows": [["0x14", "45", "null"], ["0x2C", "12", "0x58"]], "changed": [2, 3] },
+    "guess": { "q": "The sum is too big. Which marker moves?", "options": ["Left steps right", "Right steps left"], "answer": 1, "why": "Right moves. 15 is too big even next to the smallest value." }
+  }]
+}
+```
+
+- Top-level `code` is the lines of the program, 1 to 16 lines of 40 characters or fewer. A step's `code` lists the active lines, counted from 1, up to 8. The lines stay in the panel in every step. A step without `code` lights no line. Write the program in plain words or short pseudocode, so each line fits the panel.
+- `counterTitle` is the heading of the counters, 24 characters or fewer. The default is "Counters".
+- `counters` is 1 to 4 rows in a step. A row has `label` (28 characters), then `value` (a number or a text of 12 characters) or `chips` (up to 10 texts of 4 characters, for a queue or a list). It may have `hot` (true lights the row, and the first chip) and `note` (16 characters, quiet text after the label). Write the rows again in every step: the panel shows only the rows of its own step.
+- `memory` is a table: `columns` (2 to 4 names), `rows` (1 to 6 rows, one cell per column, cells of 10 characters) and `title` (default "In memory"). `changed` is `[row, column]`, counted from 1. It marks the one cell that changed in this step.
+- `guess` asks the reader to answer before the next step. `q` is the question (100 characters), `options` are 2 to 4 answers (32 characters each), `answer` is the number of the right option **counted from 0**, and `why` is the explanation (200 characters) that shows after the answer.
+- Next stays locked until the reader answers the guess of the step. Its label reads "Answer to continue". The right option shows a tick and green. A wrong choice shows a cross and coral, and the right option shows too. The stepper and Back stay free. A guess works on any step, with or without a `stage`.
+- These fields show only in the lesson layout. A network page ignores them, and the build says so.
+- A step panel with a lot in it scrolls. On a laptop screen the "By the end" list is hidden for a lesson with side panels, to give them the room.
+
 ### metrics (lesson)
 
 ```json
@@ -262,6 +294,7 @@ A step with a `stage` draws a flat chart in place of the diagram. Use it for siz
 
 - A step without `stage` draws the diagram, as before. A lesson may mix both.
 - Stages work in the `lesson` layout only.
+- Every stage type takes the side panels (`code`, `counters`, `memory`, `guess`) of the step.
 - `nodes` is needed only when some step has no `stage`.
 - A step with a `stage` may not use `packets`, `show`, `focus`, `labels` or `status`. `title`, `body`, `tag`, `callout`, `changed` and `metrics` work as usual.
 - Change the stage only when the idea changes. Moving between the diagram and a chart is a short cross-fade.
@@ -379,6 +412,7 @@ A chart that draws itself over time. Use it for a value that changes over time, 
 | effort already spent against effort still to come on the same goal | `dig` |
 | two sides weighed against each other, the heavier side wins | `scales` |
 | an anchor and how far a value moved from it, a guess that stops short | `pull` |
+| an algorithm stepped through: an array, a linked list, a graph, the growth of work | `board`, with `code`, `counters` and `guess` |
 
 Change the stage only when the idea changes. Keep bar `id`s the same across a run so bars move. Use one unit in the bars of one step, and give a step with another unit its own `unit` field. Put numbers in `value` and shown text in `text`.
 
@@ -513,6 +547,46 @@ A number line that shows a guess being pulled toward an anchor. Use it for a val
 - The text alternative reads each row ("Wheel at 10: starts at 10, stops at guess 25.") and the gap.
 <!-- end stage pull -->
 
+<!-- stage board -->
+### board
+
+An isometric board of cubes, for algorithm lessons. Use it for an array, a list of nodes, a graph or a growing stack of work. Cubes are keyed by `id` and slide from step to step, so the reader sees what moved. It draws flat boards, edges, arrows between cubes, a `null` tag, pointer tags, one callout pill, badges and stack labels. Pair it with the side panels above.
+
+```json
+{
+  "title": "Start at both ends",
+  "body": "Put left on the smallest value and right on the largest, then add them.",
+  "stage": {
+    "type": "board", "unit": "row",
+    "boards": [{ "from": [-0.1, -0.1], "to": [7, 1.5], "index": 7 }],
+    "cubes": [
+      { "id": "c0", "x": 0, "y": 0, "value": 1, "state": "hot" },
+      { "id": "c1", "x": 1, "y": 0, "value": 4 },
+      { "id": "c2", "x": 2, "y": 0, "value": 5 }
+    ],
+    "pointers": [{ "at": "c0", "text": "left" }],
+    "callout": { "at": "c2", "text": "1 + 5 = 6, too small", "hot": true }
+  }
+}
+```
+
+- Stage fields: `type` (`"board"`), `unit`, `cubes` (required), `boards`, `edges`, `arrows`, `null`, `pointers`, `callout`, `badges`, `tag` and `goal`. Every list is written again in every step: a step draws only what it names.
+- A cube has `id` (required), `x` and `y` (required numbers on the isometric grid), `value` (text or number, 6 characters, drawn on the front face), `state`, `size` and `height` (0.2 to 1.5, default 0.8). `x` moves a cube to the lower right and `y` to the lower left. A cube is one cell wide, so put cubes 1 apart. Two cubes may not share a place. The limit is 80 cubes.
+- `state` is `plain` (default), `hot` (coral, hatched side: look here), `out` (faded: ruled out) or `done` (green). The state is not the only sign: a hot cube is also hatched.
+- A board is a flat slab under cubes: `from` (the back corner `[x, y]`), `to` (the front corner), `index` (number the first N cells 0, 1, 2 along the front, 1 to 12), `label` (12 characters, a pill under the front) and `note` (16 characters, a count under the label, needs a `label`). Leave about 0.1 of margin round the cubes. The limit is 4 boards.
+- `edges` are lines on the ground between two cubes: `{"from", "to", "hot"}`. `hot` draws the line in coral. `arrows` are `{"from", "to"}` arrows from the side of one cube to the side of another, for a pointer in a list. `null` is the id of a cube that points to nothing: it draws an arrow and a "null" tag.
+- `pointers` are up to 4 tags, `{"at": cube id, "text": 12 characters}`. A tag on a cube that stands on a board with `index` hangs on the front of the board under its cell. Any other tag stands above its cube on a leader. Two tags that meet move apart.
+- `callout` is one pill with a leader on a cube: `{"at", "text" (28 characters), "hot"}`. `hot` fills the pill with coral.
+- `badges` is an object keyed by cube id, such as `{"A": 0, "B": 1}`. Each is a small square above its cube, up to 4 characters. Use it for a distance.
+- `tag` is a coral pill at the top left of the drawing, such as `"n = 4"` (12 characters). `goal` is a plain pill in the top left corner of the stage, with no leader, such as `"target = 14"` (28 characters). Use `goal` for a fact about the whole step, and a `callout` for a fact about one cube.
+- A run (consecutive `board` steps with equal `unit`) shares one scale and one origin, so a cube keeps its place when it stays. A cube with the same `id` slides to its new place. A new cube drops in and fades in. A cube that is missing fades out. Arrows, tags and pills of a step fade in when the cubes have moved.
+- Text stays readable when the drawing shrinks: pills and badges keep their size, and a pill that would stand on a cube moves along its leader, or aside, until it is clear. Make the drawing fit with fewer cubes or a smaller spread. The build prints a note when it cannot.
+- A value must fit on its cube. A value of 3 characters needs a cube about 28 px wide, so keep a graph of 8 or more cubes to values of 1 or 2 characters. Cubes without a `value` are fine for a count of work.
+- Stack boards side by side with enough space in x. A tall board of cubes is deep, and its label sits at the front. Leave room between a board and the next one at its right, so the labels find a free place near their boards.
+- Text alternative: the step says how many cubes, the stacks, the values and the states, the tags, the callout and the goal.
+- Examples: `examples/stages-board-two-pointers.json`, `stages-board-big-o.json`, `stages-board-linked-list.json` and `stages-board-bfs.json`. `stages-board-stress.json` holds every limit.
+<!-- end stage board -->
+
 ## Icons
 
 `laptop`, `phone`, `desktop`, `server`, `server-rack`, `database`, `router`, `switch`, `firewall`, `cloud`, `dns`, `load-balancer`, `cache`, `queue`, `api-gateway`, `storage`, `cdn`, `container`, `function`, `user`, `browser-window`, `mail`, `lock`, `generic-box`.
@@ -560,6 +634,16 @@ Run `node $SK/build.mjs --icon-sheet icons.html` to see every icon in all four s
 | `"readings" has 3 entries. A lens has exactly 2.` | Write two readings. |
 | `reading 2 has row id "kep" that reading 1 does not have. Did you mean "keep"?` | Give both readings the same row ids. |
 | `N groups. The limit is 2.` or `group ... comes again after` | Use two groups at most, and keep the rows of a group together. |
+| `"cubes" is empty` or `missing required field "cubes"` | Give the stage at least one cube: `{"id": "c0", "x": 0, "y": 0, "value": 4}`. |
+| `"to" is unknown cube "c"` (in `edges`, `arrows`, `pointers`, `callout`, `badges` or `null`) | Use a cube `id` of the same step, as the message lists. Every step names its own cubes. |
+| `duplicate id` or `stands on the same place as cube` (cubes) | Give each cube its own `id` and its own `x`, `y`. |
+| `"answer" is 2, but there are 2 options` | `answer` counts from 0. Use 0 for the first option. |
+| `"code" names line N, but the lesson code has M lines` | Step `code` counts from 1 and may not pass the number of root `code` lines. |
+| `"code" lists the active lines, but the top level has no "code"` | Add `"code": [...]` with the program lines to the root. |
+| `row N has M cells, but there are K columns` (memory) | Give each row one cell per column. |
+| `"changed" is [r, c], but the table has` | `changed` is `[row, column]`, counted from 1, inside the table. |
+| `give either "value" or "chips", not both` | A counter has a number or a list of chips, not both. |
+| `does not fit its stage. Remove a cube or shorten the pill texts` | Read the cause in the note: a value too wide for its cube, or a pill that finds no free place. Use fewer or smaller values, or fewer cubes. |
 | `is only N px long, so its arrow is hard to see` | Put the two nodes 3 rows or 3 columns apart. |
 | `a second link between "a" and "b"` | Delete the second link. Set `"arrow": "both"` on the first one. |
 
@@ -578,6 +662,7 @@ Each FAIL line names the frame, such as `390x844-dark step03-p1`, and the text i
 | `the overview does not fit` or `the wrap-up does not fit` | Report an engine fault. |
 | `console error` | Read the message. It is an engine fault if your JSON built cleanly. |
 | `the bars stage does not fit` or `does not fit its stage` | Remove a row or shorten the texts. For `pull`, also drop some `ticks`. If the limits are met, report an engine fault. |
+| `the board stage does not fit` or `covers the cube` | A pill or badge has no free place beside the cubes, or a value is too wide for its cube. Remove a cube, shorten the texts or use shorter values. If the limits are met, report an engine fault. |
 | `this is an engine fault` | Report it with the JSON file. |
 
 ## Notes
