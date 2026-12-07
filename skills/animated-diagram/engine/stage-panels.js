@@ -7,6 +7,7 @@
 })(typeof self !== 'undefined' ? self : this, function (C) {
   'use strict';
   var LIM = { panels: 4, who: 24, says: 80, word: 16, id: 24, unit: 12 };
+  var BUBBLES = ['speech', 'thought'];
   var TONES = ['blue', 'green', 'amber', 'rose', 'purple', 'teal', 'orange', 'gray'], DEFAULT_TONES = ['blue', 'orange', 'green', 'purple'];
   var EMPTY = { bars: [], texts: [], lines: [], panels: [] };
   var CAPW = 270, TIP = 10, HEAD_GAP = 3, NAME_GAP = 8, STAGGER = 0.18, WIN = 0.46; // widest panel, bubble tail length, gap tail to head, gap feet to name, pop-in timing (of the move)
@@ -37,6 +38,8 @@
         ['who', 'says'].forEach(function (k) { if (typeof p[k] === 'string' && p[k] !== '' && !p[k].trim()) h.err(pw + ': "' + k + '" is blank. Write ' + (k === 'who' ? 'the name under the figure.' : 'what the person says.')); });
         wordsOf(h, p.who, pw, 'who'); wordsOf(h, p.says, pw, 'says');
         h.oneOf(p, 'tone', TONES, pw, 'color');
+        h.oneOf(p, 'bubble', BUBBLES, pw, 'bubble');
+        if (typeof p.bubble === 'string' && BUBBLES.indexOf(p.bubble) < 0 && (p.bubble.length > 12 || /\s/.test(p.bubble))) h.err(pw + ': "bubble" picks the shape of the bubble, "speech" or "thought". The words go in "says".');
         if (p.id !== undefined && (typeof p.id !== 'string' || !/^[A-Za-z][A-Za-z0-9_-]*$/.test(p.id) || p.id.length > LIM.id)) h.err(pw + ': "id" must be a short word of letters, digits, "-" or "_" that starts with a letter (' + LIM.id + ' characters or fewer), got ' + JSON.stringify(p.id) + '.');
         var id = typeof p.id === 'string' ? p.id : p.who;
         if (typeof id === 'string' && id) { if (ids.indexOf(id) >= 0) h.err(pw + ': duplicate id "' + id + '". A panel is known by its "id", or by its "who" when it has no "id". Give each panel its own "id".'); ids.push(id); }
@@ -52,7 +55,7 @@
   }
   // Every default filled in. lit is the 0-based place of the lit panel: the last panel when the author gives none, so a story builds up to its newest speaker.
   function norm(st) {
-    var ps = (st.panels || []).map(function (p, i) { return { id: p.id || p.who, who: p.who, says: p.says, tone: p.tone || DEFAULT_TONES[i % DEFAULT_TONES.length] }; });
+    var ps = (st.panels || []).map(function (p, i) { return { id: p.id || p.who, who: p.who, says: p.says, tone: p.tone || DEFAULT_TONES[i % DEFAULT_TONES.length], bubble: p.bubble || 'speech' }; });
     return { panels: ps, lit: st.lit ? st.lit - 1 : ps.length - 1 };
   }
 
@@ -99,7 +102,7 @@
       var lit = i === sn.lit;
       sl.forEach(function (ln, k) { texts.push(T(ms, 'p:' + p.id + ':s' + k, ln, lit ? 'ps' : 'pu', v.say, 'monoB', bx + v.bp, top + lh * k + lh / 2, 'start', p.id)); });
       nl.forEach(function (ln, k) { texts.push(T(ms, 'p:' + p.id + ':w' + k, ln, 'pw', v.name, 'monoB', cx, ny + nh * k + nh / 2, 'middle', p.id)); });
-      panels.push({ id: p.id, tone: p.tone, lit: lit ? 1 : 0, x: x, y: y, w: g.cw, h: g.ph, bx: bx, by: by, bw: bw, bh: g.bh, tx: cx, tip: by + g.bh + v.tip, fx: cx, fy: feet, fh: v.fig });
+      panels.push({ id: p.id, tone: p.tone, bubble: p.bubble, lit: lit ? 1 : 0, x: x, y: y, w: g.cw, h: g.ph, bx: bx, by: by, bw: bw, bh: g.bh, tx: cx, tip: by + g.bh + v.tip, fx: cx, fy: feet, fh: v.fig });
     });
     return { texts: texts, panels: panels };
   }
@@ -196,7 +199,7 @@
     B.panels.forEach(function (n) {
       var o = pa[n.id], r;
       if (o && Math.abs(o.y - n.y) < 0.5) { // same row: it slides to its new place
-        r = Object.assign({}, n); NUM.forEach(function (f) { r[f] = lerp(o[f], n[f], sp); }); r.lit = lerp(o.lit, n.lit, p); r.tone = raw < 0.5 ? o.tone : n.tone; stay[n.id] = 1;
+        r = Object.assign({}, n); NUM.forEach(function (f) { r[f] = lerp(o[f], n[f], sp); }); r.lit = lerp(o.lit, n.lit, p); r.tone = raw < 0.5 ? o.tone : n.tone; r.bubble = raw < 0.5 ? o.bubble : n.bubble; stay[n.id] = 1;
       } else { var t = slide ? clamp01((raw - 0.4 - k * 0.1) / 0.3) : clamp01((raw - k * STAGGER) / WIN); k++; q[n.id] = t; r = Object.assign({}, n, { pop: 1 - Math.pow(1 - t, 3) }); }
       kept[n.id] = 1; out.panels.push(r);
     });
@@ -226,7 +229,7 @@
   /* ---------- text alternative and build notes ---------- */
   function describe(sn) {
     var out = ['Story panels. ' + sn.panels.length + (sn.panels.length === 1 ? ' person.' : ' people.')];
-    sn.panels.forEach(function (p, i) { out.push(p.who + ' says: "' + p.says.replace(/[.!?]+$/, '') + '"' + (i === sn.lit ? ' (this panel is lit).' : '.')); });
+    sn.panels.forEach(function (p, i) { out.push(p.who + (p.bubble === 'thought' ? ' thinks: "' : ' says: "') + p.says.replace(/[.!?]+$/, '') + '"' + (i === sn.lit ? ' (this panel is lit).' : '.')); });
     return out.join(' ').replace(/\.\./g, '.');
   }
   // build notes for one run of panels at one size. out collects the messages, seen stops a repeat.

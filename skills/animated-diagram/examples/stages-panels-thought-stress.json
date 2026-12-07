@@ -1,0 +1,110 @@
+{
+  "title": "Thought bubbles stress",
+  "subtitle": "Four panels, long thoughts and a bubble that changes",
+  "layout": "lesson",
+  "style": "paper",
+  "steps": [
+    {
+      "title": "Four panels, two thoughts",
+      "tag": "Mixed",
+      "body": "Speech and thought bubbles side by side, with the longest texts the limits allow.",
+      "stage": {
+        "type": "panels",
+        "lit": 4,
+        "panels": [
+          {
+            "id": "a",
+            "who": "The loud voice",
+            "says": "We have come too far to stop now, so we will keep going.",
+            "tone": "orange"
+          },
+          {
+            "id": "b",
+            "who": "The quiet voice",
+            "says": "I keep asking myself if we should have stopped a year ago.",
+            "tone": "blue",
+            "bubble": "thought"
+          },
+          {
+            "id": "c",
+            "who": "The reviewer",
+            "says": "The kill criteria were hit. Would we start this today?",
+            "tone": "green"
+          },
+          {
+            "id": "d",
+            "who": "The sponsor",
+            "says": "I hoped nobody would ask me that out loud in this room.",
+            "tone": "purple",
+            "bubble": "thought"
+          }
+        ]
+      }
+    },
+    {
+      "title": "A panel changes bubble",
+      "tag": "Switch",
+      "body": "The same panel id turns from a thought into speech. The shape changes halfway.",
+      "stage": {
+        "type": "panels",
+        "lit": 2,
+        "panels": [
+          {
+            "id": "a",
+            "who": "The loud voice",
+            "says": "We have come too far to stop now, so we will keep going.",
+            "tone": "orange"
+          },
+          {
+            "id": "b",
+            "who": "The quiet voice",
+            "says": "I keep asking myself if we should have stopped a year ago.",
+            "tone": "blue",
+            "bubble": "speech"
+          },
+          {
+            "id": "c",
+            "who": "The reviewer",
+            "says": "The kill criteria were hit. Would we start this today?",
+            "tone": "green"
+          },
+          {
+            "id": "d",
+            "who": "The sponsor",
+            "says": "I hoped nobody would ask me that out loud in this room.",
+            "tone": "purple",
+            "bubble": "thought"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Only a thought",
+      "tag": "One",
+      "body": "A single panel with a thought bubble and nothing else.",
+      "stage": {
+        "type": "panels",
+        "unit": "solo",
+        "panels": [{"id": "b", "who": "The quiet voice", "says": "Short thought.", "tone": "blue", "bubble": "thought"}]
+      }
+    },
+    {
+      "title": "A long thought",
+      "tag": "Long",
+      "body": "A thought of 80 characters wraps in the cloud and stays inside it.",
+      "stage": {
+        "type": "panels",
+        "unit": "solo",
+        "panels": [
+          {
+            "id": "b",
+            "who": "The quiet voice",
+            "says": "A thought that runs on and on for as long as the limit lets it run today.",
+            "tone": "blue",
+            "bubble": "thought"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -12,7 +12,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const CORE = require(path.join(here, 'engine', 'core.js'));
 const STAGES = require(path.join(here, 'engine', 'stages.js'));
-const files = process.argv.length > 2 ? process.argv.slice(2) : ['stages-bars-stress', 'stages-bars-stress-2', 'stages-mixed', 'stages-bars-worlds', 'stages-bars-lens', 'sunk-cost', 'stages-panels', 'stages-panels-stress', 'stages-line', 'stages-line-stress', 'stages-path', 'stages-path-stress', 'stages-dig', 'stages-dig-stress', 'stages-scales', 'stages-scales-stress', 'stages-pull', 'stages-pull-stress', 'stages-board-two-pointers', 'stages-board-big-o', 'stages-board-linked-list', 'stages-board-bfs', 'stages-board-stress', 'stages-timeline', 'stages-timeline-stress', 'stages-tally', 'stages-tally-stress', 'stages-subset', 'stages-subset-stress', 'stages-scales-struck', 'stages-scales-struck-stress'].map((f) => path.join(here, 'examples', f + '.json'));
+const files = process.argv.length > 2 ? process.argv.slice(2) : ['stages-bars-stress', 'stages-bars-stress-2', 'stages-mixed', 'stages-bars-worlds', 'stages-bars-lens', 'sunk-cost', 'stages-panels', 'stages-panels-stress', 'stages-line', 'stages-line-stress', 'stages-path', 'stages-path-stress', 'stages-dig', 'stages-dig-stress', 'stages-scales', 'stages-scales-stress', 'stages-pull', 'stages-pull-stress', 'stages-board-two-pointers', 'stages-board-big-o', 'stages-board-linked-list', 'stages-board-bfs', 'stages-board-stress', 'stages-timeline', 'stages-timeline-stress', 'stages-tally', 'stages-tally-stress', 'stages-subset', 'stages-subset-stress', 'stages-scales-struck', 'stages-scales-struck-stress', 'stages-panels-thought', 'stages-panels-thought-stress'].map((f) => path.join(here, 'examples', f + '.json'));
 
 // style 'paper' or 'blueprint' changes the estimated width a little, so both run
 const GEOMS = [
@@ -596,6 +596,44 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
       }
     }
   }
+}
+/* ---------- panels: the thought bubble ---------- */
+{
+  const P = (o) => Object.assign({ who: 'Me', says: 'What if it does not?' }, o);
+  const brk = (ps) => { try { return CORE.validate({ title: 'T', layout: 'lesson', steps: [{ title: 'S', body: 'b', stage: { type: 'panels', panels: ps } }] }).join(' | '); } catch (e) { return 'THROW ' + e.message; } };
+  const msgs = [
+    ['bubble bad', [P({ bubble: 'round2' })], /"bubble" is "round2", which is not allowed.*Use one of "speech", "thought"/], ['bubble alias', [P({ bubble: 'thinks' })], /Use "thought"/], ['bubble case', [P({ bubble: 'Thought' })], /Write it in lower case: "thought"/],
+    ['bubble typo', [P({ bubble: 'thougth' })], /Did you mean "thought"/], ['bubble text', [P({ bubble: 'What if it does not work?' })], /"bubble" picks the shape of the bubble.*The words go in "says"/], ['bubble type', [P({ bubble: 3 })], /"bubble" is 3, which is not allowed/],
+    ['bubble key alias', [{ who: 'Me', says: 'x', style: 'thought' }], /Rename it to "bubble"/]
+  ];
+  for (const [name, ps, re] of msgs) { const e = brk(ps); expect('panels message: ' + name, re.test(e), e.slice(0, 220)); }
+  expect('panels thought valid', brk([P({ bubble: 'thought' }), P({ who: 'You', bubble: 'speech' })]) === '');
+  expect('panels the old speech field still works', brk([P()]) === '');
+  { const M = CORE.buildModel({ title: 'T', layout: 'lesson', style: 'paper', steps: [{ title: 'S', body: 'b', stage: { type: 'panels', panels: [P({ bubble: 'thought' }), P({ who: 'You' })] } }] }), sn = M.steps[0].sn, d = STAGES.describe(sn);
+    expect('panels thought: the model keeps the bubble, speech is the default', sn.panels[0].bubble === 'thought' && sn.panels[1].bubble === 'speech');
+    expect('panels describe: a thought is thought, not said', d.includes('Me thinks: "What if it does not"') && d.includes('You says: "What if it does not"'), d); }
+  // the switch of one panel from speech to thought happens halfway through the move
+  { const mk = (b) => ({ title: 'T', layout: 'lesson', style: 'paper', steps: [0, 1].map((i) => ({ title: 'S' + i, body: 'b', stage: { type: 'panels', panels: [P({ id: 'a', bubble: i ? b : 'speech' })] } })) }), M = CORE.buildModel(mk('thought')), run = STAGES.runOf(M, 0), r = STAGES.layoutRun(M, run, { W: 1050, H: 640, top: 84, bottom: 12, screen: 'desk', style: 'paper' });
+    const at = (t) => STAGES.interp(r.layouts[0], r.layouts[1], t, t).panels.find((q) => q.id === 'a').bubble;
+    expect('panels the bubble switches halfway', at(0.2) === 'speech' && at(0.8) === 'thought' && STAGES.frameOf(r.layouts[1]).panels[0].bubble === 'thought'); }
+  // the drawing: the view makes a scalloped cloud of arcs for a thought and trailing circles, and no scallop leaves the padding of its panel
+  { const V = require(path.join(here, 'engine', 'stageview-panels.js')); V.AD_STAGES = STAGES;
+    const made = [], el = (tag, a) => ({ tag, attrs: Object.assign({}, a), style: {}, setAttribute(k, v) { this.attrs[k] = v; }, removeAttribute() {}, remove() {} }), env = { SV: (t, a) => { const e = el(t, a); made.push(e); return e; }, f2: (v) => String(Math.round(v * 100) / 100), svg: { insertBefore() {} }, before: null };
+    for (const [gn, g] of [['desktop', { W: 1050, H: 640, top: 84, bottom: 12, screen: 'desk' }], ['phone', { W: 320, top: 150, bottom: 12, screen: 'phone', grow: true }]]) {
+      const M = CORE.buildModel(Object.assign(JSON.parse(fs.readFileSync(path.join(here, 'examples', 'stages-panels-thought-stress.json'), 'utf8')), { style: 'paper' })), run = STAGES.runOf(M, 0), o = Object.assign({ style: 'paper' }, g); o.H = g.H || STAGES.need(M, run, o, 640);
+      const L = STAGES.layoutRun(M, run, o).layouts[0], fr = STAGES.frameOf(L); made.length = 0;
+      const view = V.AD_STAGEVIEW_PANELS(env); view.render(fr.panels);
+      const paths = made.filter((e) => e.attrs.class === 'fp-b').map((e) => e.attrs.d), fails = [];
+      fr.panels.forEach((p, i) => {
+        const d = paths[i], arcs = (d.match(/A/g) || []).length, circles = (d.match(/a[\d.]+ [\d.]+ 0 1 0/g) || []).length;
+        if (p.bubble === 'thought') {
+          if (arcs < 8) fails.push('the thought of ' + p.id + ' has ' + arcs + ' arcs, not a cloud'); if (circles !== 2) fails.push('the thought of ' + p.id + ' has ' + circles + ' trailing circles, not 2');
+          let prev = null; const pad = p.bx - p.x;
+          for (const m of d.matchAll(/M([\d.-]+) ([\d.-]+)|A([\d.-]+) ([\d.-]+) 0 0 1 ([\d.-]+) ([\d.-]+)/g)) { if (m[1] !== undefined) { prev = [+m[1], +m[2]]; continue; } const r = +m[3], x = +m[5], y = +m[6], c = Math.hypot(x - prev[0], y - prev[1]), sag = r - Math.sqrt(Math.max(0, r * r - c * c / 4)); if (sag > Math.max(2, pad - 1.5) + 0.05) fails.push('a scallop of ' + p.id + ' bulges ' + sag.toFixed(1) + ' px, over the padding'); prev = [x, y]; }
+        } else if (/\d a/.test(d)) fails.push('a speech bubble of ' + p.id + ' has circles');
+      });
+      expect('panels thought bubble drawing on a ' + gn, !fails.length && paths.length === fr.panels.length, fails.slice(0, 3).join('; '));
+    } }
 }
 /* ---------- pull stage (stage-pull.js): validation messages, geometry and motion checked from outside ---------- */
 {

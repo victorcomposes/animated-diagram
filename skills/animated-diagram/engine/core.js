@@ -93,7 +93,7 @@
     reading: { label: 'name', title: 'name', heading: 'name', data: 'rows', items: 'rows', bars: 'rows' },
     barrow: { lane: 'group', world: 'group', section: 'group', category: 'group', name: 'label', title: 'label', text: 'label', description: 'note', detail: 'note', comment: 'note', caption: 'note', key: 'id', before: 'left', after: 'right' },
     panels: { units: 'unit', kind: 'type', people: 'panels', speakers: 'panels', frames: 'panels', items: 'panels', story: 'panels', highlight: 'lit', active: 'lit', speaker: 'lit', focus: 'lit', current: 'lit' },
-    panel: { name: 'who', speaker: 'who', person: 'who', role: 'who', text: 'says', line: 'says', quote: 'says', speech: 'says', say: 'says', bubble: 'says', colour: 'tone', color: 'tone', key: 'id' },
+    panel: { name: 'who', speaker: 'who', person: 'who', role: 'who', text: 'says', line: 'says', quote: 'says', speech: 'says', say: 'says', colour: 'tone', color: 'tone', key: 'id', style: 'bubble', shape: 'bubble', balloon: 'bubble', bubbletype: 'bubble' },
     counter: { name: 'label', title: 'label', text: 'label', number: 'value', count: 'value', amount: 'value', items: 'chips', list: 'chips', queue: 'chips', highlight: 'hot', active: 'hot', lit: 'hot', sub: 'note', caption: 'note', hint: 'note' },
     memory: { name: 'title', heading: 'title', headers: 'columns', header: 'columns', head: 'columns', cols: 'columns', data: 'rows', cells: 'rows', changedcell: 'changed', change: 'changed', highlight: 'changed', hot: 'changed' },
     guess: { question: 'q', prompt: 'q', ask: 'q', choices: 'options', answers: 'options', opts: 'options', correct: 'answer', right: 'answer', solution: 'answer', index: 'answer', explanation: 'why', reason: 'why', because: 'why' },
@@ -101,6 +101,7 @@
   };
   var VALUE_ALIAS = {
     icon: { db: 'database', sql: 'database', postgres: 'database', mysql: 'database', 'web-server': 'server', webserver: 'server', web: 'server', service: 'server', backend: 'server', app: 'server', host: 'server', vm: 'server', client: 'laptop', computer: 'desktop', pc: 'desktop', workstation: 'desktop', mobile: 'phone', smartphone: 'phone', lb: 'load-balancer', balancer: 'load-balancer', gateway: 'api-gateway', api: 'api-gateway', proxy: 'api-gateway', ingress: 'api-gateway', bucket: 'storage', s3: 'storage', disk: 'storage', blob: 'storage', files: 'storage', 'message-queue': 'queue', mq: 'queue', kafka: 'queue', topic: 'queue', broker: 'queue', bus: 'queue', redis: 'cache', memcached: 'cache', lambda: 'function', serverless: 'function', worker: 'container', email: 'mail', smtp: 'mail', person: 'user', people: 'user', users: 'user', customer: 'user', browser: 'browser-window', webapp: 'browser-window', spa: 'browser-window', internet: 'cloud', network: 'cloud', key: 'lock', auth: 'lock', identity: 'lock', security: 'lock', docker: 'container', pod: 'container', kubernetes: 'container', k8s: 'container', box: 'generic-box', resolver: 'dns', edge: 'cdn', rack: 'server-rack', datacenter: 'server-rack', wall: 'firewall', waf: 'firewall', hub: 'switch' },
+    bubble: { think: 'thought', thinks: 'thought', thinking: 'thought', thoughts: 'thought', cloud: 'thought', say: 'speech', says: 'speech', saying: 'speech', speak: 'speech', talk: 'speech', round: 'speech' },
     color: { red: 'rose', pink: 'rose', crimson: 'rose', yellow: 'amber', gold: 'amber', grey: 'gray', violet: 'purple', indigo: 'purple', cyan: 'teal', aqua: 'teal', lime: 'green', navy: 'blue', sky: 'blue', brown: 'orange', white: 'cream', beige: 'cream' },
     state: { healthy: 'ok', success: 'ok', up: 'ok', done: 'ok', green: 'ok', failed: 'error', fail: 'error', failure: 'error', err: 'error', red: 'error', offline: 'down', dead: 'down', removed: 'down', pending: 'busy', waiting: 'busy', loading: 'busy', working: 'busy', warning: 'warn', degraded: 'warn', slow: 'warn', off: 'none', clear: 'none' },
     ltone: { success: 'ok', good: 'ok', danger: 'error', fail: 'error', failed: 'error', bad: 'error', warning: 'warn', caution: 'warn', note: 'info', neutral: 'info', default: 'info' },
@@ -174,7 +175,7 @@
     reading: ['name', 'rows'],
     barseg: ['id', 'value', 'text', 'tone', 'look'],
     panels: ['type', 'unit', 'panels', 'lit'],
-    panel: ['id', 'who', 'says', 'tone'],
+    panel: ['id', 'who', 'says', 'tone', 'bubble'],
     counter: ['label', 'value', 'chips', 'hot', 'note'],
     memory: ['title', 'columns', 'rows', 'changed'],
     guess: ['q', 'options', 'answer', 'why']

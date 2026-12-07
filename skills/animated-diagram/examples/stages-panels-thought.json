@@ -1,0 +1,56 @@
+{
+  "title": "Say and think",
+  "subtitle": "A lesson that uses the thought bubble",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": ["Panels stage", "Beginner"],
+  "steps": [
+    {
+      "title": "Two voices in one person",
+      "tag": "Two voices",
+      "body": "On the outside the speaker is confident. Inside there is doubt.",
+      "stage": {
+        "type": "panels",
+        "panels": [{"id": "say", "who": "What I say", "says": "I'm sure it'll work out.", "tone": "blue"}]
+      }
+    },
+    {
+      "title": "What I really think",
+      "tag": "Thought",
+      "body": "The round speech bubble came first. The cloud with trailing circles shows a thought that nobody hears.",
+      "stage": {
+        "type": "panels",
+        "lit": 2,
+        "panels": [
+          { "id": "say", "who": "What I say", "says": "I'm sure it'll work out.", "tone": "blue" },
+          {
+            "id": "think",
+            "who": "What I think",
+            "says": "What if it doesn't?",
+            "tone": "orange",
+            "bubble": "thought"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Both are true",
+      "tag": "Both",
+      "body": "Both voices sit in one person at the same time.",
+      "stage": {
+        "type": "panels",
+        "lit": 1,
+        "panels": [
+          { "id": "say", "who": "What I say", "says": "I'm sure it'll work out.", "tone": "blue" },
+          {
+            "id": "think",
+            "who": "What I think",
+            "says": "What if it doesn't?",
+            "tone": "orange",
+            "bubble": "thought"
+          }
+        ]
+      }
+    }
+  ]
+}

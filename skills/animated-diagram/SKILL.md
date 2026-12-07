@@ -408,6 +408,7 @@ A chart that draws itself over time. Use it for a value that changes over time, 
 | the same choice in two situations that differ in one thing | `bars` with `group` |
 | how it seems against how it is, framing | `bars` with `readings` |
 | what people say, a dilemma in words | `panels` |
+| what a person says against what they think | `panels` with a `thought` bubble |
 | a value that changes over time, watched as it grows | `line` |
 | effort already spent against effort still to come on the same goal | `dig` |
 | two sides weighed against each other, the heavier side wins | `scales` |
@@ -453,6 +454,7 @@ Story panels: one to four people in a row, each with a figure, a speech bubble a
 ```
 
 - `panels`: 1 to 4. `who` (the name) is 24 characters or fewer. `says` is 80 or fewer. Every word of `who` and `says` is 16 characters or fewer, because words wrap at spaces only.
+- `bubble`: `"speech"` (default, the round bubble with a tail) or `"thought"`. A thought bubble is a cloud of scallops with two small circles that trail down to the head. The words still go in `says`. Use it for what a person thinks and does not say: overconfidence, denial, rationalisation, hidden doubt. The shape carries the meaning, not the colour. Show the speech bubble first and the thought after it, in the next step, so the reader sees the gap between the two.
 - `lit`: the place of the lit panel, from 1. Without it the last panel is lit, so a story builds up to its newest speaker.
 - `tone`: the figure colour, one of blue, green, amber, rose, purple, teal, orange, gray. Without it the figures take blue, orange, green, purple in turn. The colour is decoration: the name and the place carry the meaning.
 - `id` (optional): panels in consecutive steps are matched by `id`, or by `who` when there is no `id`. Keep them equal and a panel keeps its slot and is not drawn again.
@@ -460,6 +462,15 @@ Story panels: one to four people in a row, each with a figure, a speech bubble a
 - A panel keeps its slot in the row for the whole run, so the order never changes. On a wide stage the panels of each step are centred as a block and the block slides when a panel joins. Give the step a different `unit` to start a new row.
 - On a phone the panels sit two to a row and the stage grows. On a large wide stage the panels, figures and bubble text grow up to a cap, one size for the whole run.
 
+
+```json
+"stage": { "type": "panels", "lit": 2, "panels": [
+  { "id": "say", "who": "What I say", "says": "I'm sure it'll work out.", "tone": "blue" },
+  { "id": "think", "who": "What I think", "says": "What if it doesn't?", "tone": "orange", "bubble": "thought" } ] }
+```
+
+- A panel that keeps its `id` and changes `bubble` in the next step switches shape halfway through the move. The cloud stays inside the padding of its panel and the text stays inside the bubble.
+- Examples: `examples/stages-panels-thought.json`. `stages-panels-thought-stress.json` has four panels with long thoughts.
 <!-- end stage panels -->
 <!-- stage path -->
 ### path
@@ -750,6 +761,7 @@ Run `node $SK/build.mjs --icon-sheet icons.html` to see every icon in all four s
 | `duplicate id` or `stands on the same place as cube` (cubes) | Give each cube its own `id` and its own `x`, `y`. |
 | `"now" is "x", which is not an event id` (timeline) | Use an event `id` of the same step, or `"start"`. Give the events an `id`. |
 | `the inner circle would be bigger than the outer one` | The `inner` value is above the `outer` value. A subset can never be larger than its set. Fix the numbers, or swap `inner` and `outer`. |
+| `"bubble" is "x", which is not allowed` | Use `"speech"` or `"thought"`. The words go in `says`. |
 | `"struck" must be true or false` | Write `"struck": true` without quotes. |
 | `"ghost": "tips" is "left", the same as the beam` | The ghost beam shows where the beam would sit without the struck weight. Give it another tilt than `tips`. |
 | `is not a bin id of this stage` (tally) | Use a bin `id` from `bins`, as the message lists. `cases` holds one bin id per case. |
