@@ -30,10 +30,10 @@ node $SK/check.mjs out.html shots > check.log 2>&1
 
 Wait for the task to finish. Then read the end of `check.log`. The last line says `check: ok` or `check: FAILED`.
 
-The check saves these shots for each screen (`1440x900`, `390x844`) and theme (`light`, `dark`):
+The check saves these shots for each screen (`1440x900`, `390x844`) and theme (`light`, `dark`). It also runs `1024x768` and `320x568` in light only. A step with a `stage` is checked strictly there. Layout findings of the page shell at those two sizes print as `note:` lines and do not fail the check. Console errors, the page's own layout issues and thrown errors fail at every size. The shots are:
 
 - `00-first`: the page before Play. `99-last`: the end state.
-- `stepNN-end`: each step after its packets. `stepNN-pK`: packet K in flight. `stepNN-pK-hopH`: hop H of a long `path`.
+- `stepNN-end`: each step after its packets. `stepNN-pK`: packet K in flight. `stepNN-pK-hopH`: hop H of a long `path`. `stepNN-m`: a step with a `stage`, frozen halfway into place (a lens: halfway between its readings). `stepNN-r1`: a lens on its first reading.
 - `seq` and `seq-end` (network only): the sequence view at the top and scrolled to the end.
 - `1440x900-dark-playing` and `playing-1` to `playing-3`: real playback. `reduced-motion`: the end state without animation.
 
@@ -256,6 +256,263 @@ Up to 6 chips. Each chip stays empty until a step sets it. `label` is 22 charact
 
 The right panel shows it after the last packet. Without `summary`, the panel shows a short count.
 
+## Stages
+
+A step with a `stage` draws a flat chart in place of the diagram. Use it for sizes, money and trade-offs, where a length says more than an icon.
+
+- A step without `stage` draws the diagram, as before. A lesson may mix both.
+- Stages work in the `lesson` layout only.
+- `nodes` is needed only when some step has no `stage`.
+- A step with a `stage` may not use `packets`, `show`, `focus`, `labels` or `status`. `title`, `body`, `tag`, `callout`, `changed` and `metrics` work as usual.
+- Change the stage only when the idea changes. Moving between the diagram and a chart is a short cross-fade.
+
+### bars
+
+Rows of bars on either side of a zero line. The side gives the direction, so a value is never negative.
+
+```json
+{
+  "title": "Judge only the future",
+  "body": "Compare only future cost and value.",
+  "stage": {
+    "type": "bars", "unit": "$k", "left": "past", "right": "future", "zero": "Today",
+    "rows": [
+      { "id": "sunk", "label": "Already spent", "left": { "value": 400, "text": "$400k", "look": "hatched" }, "note": "the same under A and under B" },
+      { "id": "a", "label": "A: finish in-house", "right": { "value": 100, "text": "+$100k" }, "note": "$400k value - $300k more" },
+      { "id": "b", "label": "B: buy a vault", "right": { "value": 250, "text": "+$250k", "tone": "ok" }, "note": "$400k - $150k" }
+    ]
+  }
+}
+```
+
+- Stage fields: `type` (`"bars"`), `unit` (see below), `rows` (required), `left` and `right` (names of the two sides), `zero` (name of the zero line) and `caption`.
+- A row has `label` (required), `id`, `left`, `right` and `note`. `left` and `right` are bars: `{"value", "text", "tone", "look", "id"}`.
+- `value` is a number from 0 to 1e12. `text` is what the chart shows, such as `"$400k"`. The engine never formats a number or a unit.
+- `tone`: `info` (default), `ok`, `error`, `warn` or `muted`. `look`: `solid` (default), `hatched` or `outline`. A value of 0 draws an outline stub.
+- Limits: 1 to 6 rows. `label` 24 characters. Bar `text` 16. `note` 40. `caption` 90. `left`, `right` and `zero` 12. No word in a `note` or `caption` may be longer than 30 characters.
+- Consecutive steps of the same stage type join one run when their `unit` is equal. A step with no `unit` counts as equal to another step with no `unit`, so steps without it share one scale. A run shares one scale, so a value keeps its bar length from step to step. A bar that keeps its `id` in the next step of the run moves from its old box to its new box. A bar without `id` takes `<row id>.left` or `<row id>.right`. A row without `id` takes its label.
+- Give a bar the same `id` in two steps to make it move. Give it another row in the second step to make it slide.
+- Text that has no room moves to the step panel, and the build prints a note. A page that cannot fit a stage fails the check.
+- `node $SK/selftest.mjs` runs the layout of every stage on a desktop, a short desktop and two phones, with no browser.
+- `unit` is a short word of 12 characters or fewer, such as `"$k"` or `"tickets"`. The chart does not show it. A step with another `unit` than the step before it starts a run of its own on its own scale: its bars grow in, and the old bars shrink away. Give each chart a `unit` when the charts measure different things. When joined steps have largest values more than 10 times apart, the build prints a note that asks for a `unit`.
+
+#### Groups (two worlds)
+
+Give each row a `group` to draw the same choice in two situations that differ in one thing. Both groups share one scale and one zero line, so equal values have equal lengths.
+
+```json
+"stage": {
+  "type": "bars",
+  "rows": [
+    { "group": "Paid full price", "id": "full", "label": "Tickets used", "right": { "value": 4.11, "text": "4.11" } },
+    { "group": "Paid less", "id": "less", "label": "Tickets used", "right": { "value": 3.3, "text": "about 3.3" } }
+  ],
+  "caption": "Prices were random, so only the sunk cost differed."
+}
+```
+
+- At most 2 groups. A `group` is 24 characters or fewer. Keep the rows of one group together, and give every row a group or none.
+- A group name stands as a heading above its rows. The engine never moves a heading to the step panel.
+
+#### Readings (a lens)
+
+`readings` shows the same rows twice: how it seems, then how it is. The stage enters on reading 1, holds it for about a second, then moves each bar to its place in reading 2. The stage ends on reading 2. On a lens step, a band above the rows names both readings and marks the one on show with a filled dot and a bold name. It is a display and takes no click. The text alternative of the step describes both readings in order.
+
+```json
+"stage": {
+  "type": "bars", "left": "past", "right": "future", "zero": "Today",
+  "readings": [
+    { "name": "How it feels", "rows": [
+      { "id": "stop", "label": "Stop and buy", "left": { "id": "s0", "value": 400, "text": "-$400k wasted", "tone": "error" } } ] },
+    { "name": "How it is", "rows": [
+      { "id": "stop", "label": "Stop and buy", "left": { "id": "s0", "value": 400, "text": "$400k gone", "look": "hatched" }, "right": { "value": 250, "text": "+$250k", "tone": "ok" } } ] }
+  ]
+}
+```
+
+- Use `rows` or `readings`, never both. `readings` has exactly 2 entries. Each has a `name` of 20 characters or fewer and its own `rows`. The limits for rows hold in each reading.
+- Both readings need the same row `id`s. A bar with the same `id` in both readings moves. A bar in one reading only grows in or shrinks away.
+- `left`, `right`, `zero` and `caption` belong to the stage and show in both readings.
+- Reduced motion and `?step=N` show reading 2.
+
+<!-- stage line -->
+### line
+
+A chart that draws itself over time. Use it for a value that changes over time, where the learner should watch the shape arrive.
+
+```json
+{
+  "title": "Eight months in",
+  "body": "At month 8 the team has spent $400k.",
+  "stage": {
+    "type": "line", "x": "months", "upTo": 8,
+    "marks": [{ "at": 8, "text": "month 8: decide" }, { "at": 14, "text": "month 14: decide again" }],
+    "series": [
+      { "id": "spent", "label": "Spent", "points": [[0, 0], [8, 400], [14, 650]], "text": "$400k", "tone": "muted" },
+      { "id": "left", "label": "A: left to finish", "points": [[8, 300], [14, 200]], "text": "$300k", "tone": "warn" }
+    ]
+  }
+}
+```
+
+- Stage fields: `type` (`"line"`), `series` (required), `x` (the name of the x axis), `marks`, `upTo` and `unit`.
+- A series has `label` (required), `points` (required), `id`, `text` and `tone`. A point is `[x, y]`. The engine joins the points with straight lines and draws a dot at each point. Give only points a source states.
+- `text` is the value shown at the end of the line, such as `"$650k"`. The engine draws no y axis and formats no number. Write `text` for the step: it may differ from step to step.
+- A mark is `{"at", "text"}`: a vertical dashed line with its text under the chart. It appears when the line passes it.
+- `upTo` is the x where the lines stop in this step. It defaults to the last x of the step. A later step of the same run with a larger `upTo` draws the lines on from the old `upTo`. Give every step of the run the full `points`, and change only `upTo` and `text`.
+- A run (consecutive `line` steps with equal `unit`) shares one x scale and one y scale. The y range covers 0, the lowest and the highest value of the run, so a negative value works and a line never rescales.
+- The first series is solid, the others are dashed or dotted, so meaning never rests on colour alone. `tone`: `info` (default), `ok`, `error`, `warn` or `muted`.
+- End labels stand right of the lines, stacked and kept inside the plot. When they do not fit, or the plot would be under 200 px wide on a phone, a key under the plot lists the lines, and the build prints a note.
+- Limits: 1 to 4 series. 2 to 12 points per series, with rising x. `label` 20 characters. `text` 16. 3 marks, each `text` 24. `x` 16. `unit` 12. Values from -1e12 to 1e12.
+<!-- end stage line -->
+
+#### Which stage for which idea
+
+| The idea is... | Use |
+|---|---|
+| parts of a system, messages between machines | no `stage` (the diagram) |
+| sizes, money, time, a trade-off | `bars` |
+| the same choice in two situations that differ in one thing | `bars` with `group` |
+| how it seems against how it is, framing | `bars` with `readings` |
+| what people say, a dilemma in words | `panels` |
+| a value that changes over time, watched as it grows | `line` |
+| effort already spent against effort still to come on the same goal | `dig` |
+| two sides weighed against each other, the heavier side wins | `scales` |
+| an anchor and how far a value moved from it, a guess that stops short | `pull` |
+
+Change the stage only when the idea changes. Keep bar `id`s the same across a run so bars move. Use one unit in the bars of one step, and give a step with another unit its own `unit` field. Put numbers in `value` and shown text in `text`.
+
+
+<!-- stage dig -->
+### dig
+
+The hole scene: a side view of the ground with one or two spots. Each spot has a pit, a dashed line down to a treasure chest and a label above the ground. One spot may have the digger, a figure at the bottom of its pit, with a thought bubble. Use it for one idea: how deep you dug does not move the treasure. It is for effort or money already spent against what is still to come.
+
+```json
+"stage": { "type": "dig", "dugLabel": "dug so far", "thought": "If we buy, the $400k was wasted.", "spots": [
+  { "id": "a", "label": "A: finish in-house", "dug": 400, "dugText": "$400k", "left": 300, "leftText": "$300k more", "prize": "value: $400k", "digger": true },
+  { "id": "b", "label": "B: buy a vault", "dug": 0, "left": 150, "leftText": "$150k", "prize": "same value: $400k" } ] }
+```
+
+- An `id` starts with a letter and has letters, digits, `-` or `_`, 24 characters at most. A spot with no `id` uses its `label` as its id, so two spots must not share a label. A spot has `label` (required), `id`, `dug` and `left` (numbers, 0 to 1e12, default 0), `dugText`, `leftText`, `prize` and `digger`. `dug` is how deep the pit is. `left` is the dashed line from the bottom of the pit to the chest. The chest lies at `dug` plus `left` below the ground.
+- Put the number in `dug` and `left` and the shown text in `dugText` and `leftText`. The engine formats no number. Without a text, the number is shown.
+- `dugLabel` is the words beside the ruler of every pit, such as `"dug so far"`. `thought` is a bubble beside the pit of the spot with `"digger": true`. It needs a digger.
+- At least one depth must be above 0. A spot with `dug` 0 and no digger shows a cross on the ground.
+- A run (consecutive `dig` steps with equal `unit`) shares one depth scale, so a chest keeps its place and the pit deepens toward it or past it. Keep the `id` of a spot equal across the run. A spot keeps its column or row.
+- Motion: the pit deepens, the digger goes down with it, the dashed line follows, the bubble pops. Give a later step a larger `dug` to show it.
+- Two spots stand side by side on a wide stage and one above the other on a phone, where the stage grows. A text with no room moves to the step panel, and the build prints a note.
+- Limits: 1 to 2 spots. `label` 24 characters. `dugText` and `leftText` 16. `prize` 24. `dugLabel` 16. `thought` 60, with words of 16 or fewer. `unit` 12.
+<!-- end stage dig -->
+<!-- stage panels -->
+### panels
+
+Story panels: one to four people in a row, each with a figure, a speech bubble above it and a small name under it. One panel is lit. Use it for what people say: a dilemma, a counter-move, a conversation. It shows no numbers and no logic.
+
+```json
+"stage": { "type": "panels", "lit": 2, "panels": [
+  { "who": "The first decider", "says": "We have come too far to stop now.", "tone": "orange" },
+  { "who": "The review", "says": "The kill criteria are hit. Would we start this today?", "tone": "blue" } ] }
+```
+
+- `panels`: 1 to 4. `who` (the name) is 24 characters or fewer. `says` is 80 or fewer. Every word of `who` and `says` is 16 characters or fewer, because words wrap at spaces only.
+- `lit`: the place of the lit panel, from 1. Without it the last panel is lit, so a story builds up to its newest speaker.
+- `tone`: the figure colour, one of blue, green, amber, rose, purple, teal, orange, gray. Without it the figures take blue, orange, green, purple in turn. The colour is decoration: the name and the place carry the meaning.
+- `id` (optional): panels in consecutive steps are matched by `id`, or by `who` when there is no `id`. Keep them equal and a panel keeps its slot and is not drawn again.
+- Build a story over consecutive steps: 1 panel, then 2, then 3, moving `lit` to the newest. New panels pop in one after the other, and the lit frame and fill move to the new speaker.
+- A panel keeps its slot in the row for the whole run, so the order never changes. On a wide stage the panels of each step are centred as a block and the block slides when a panel joins. Give the step a different `unit` to start a new row.
+- On a phone the panels sit two to a row and the stage grows. On a large wide stage the panels, figures and bubble text grow up to a cap, one size for the whole run.
+
+<!-- end stage panels -->
+<!-- stage path -->
+### path
+
+A road through time. Use it for a decision with a history: what lies behind you, where you stand, which roads lie ahead. The walker stands at the start, at "now" or on a branch, and moves along the road when the next step of the run moves it.
+
+```json
+{
+  "title": "The pull of the spend",
+  "body": "The $400k is spent under both roads.",
+  "stage": {
+    "type": "path",
+    "past": { "label": "behind you: $400k, cannot change", "marks": ["start", "month 8"] },
+    "now": "Today",
+    "ahead": [
+      { "id": "a", "label": "A: finish in-house", "sub": "$300k more, then +$100k net" },
+      { "id": "b", "label": "B: buy a vault", "sub": "$150k more, then +$250k net", "tone": "ok" }
+    ],
+    "pull": { "to": "a", "text": "don't waste it" },
+    "walker": "a"
+  }
+}
+```
+
+- Fields: `type` (`"path"`), `unit` (as in `bars`), `past` (required: `label`, and `marks`, a list of short texts), `now` (required), `ahead` (0 to 3 branches: `id` and `label` required, `sub`, `tone`), `pull` (`to` an `ahead` id, `text`) and `walker` (`"start"`, `"now"` or an `ahead` id, default `"now"`).
+- Limits: `past.label` 34 characters. 6 marks of 10 characters. `now` 12. 3 branches, `label` 24 and `sub` 34. `pull.text` 20. `pull` needs `ahead`.
+- A run draws one road. Steps of a run may add branches and a pull, and move the walker. Keep each branch `id` the same across the run. A step shows only the branches it names, so write the same `past` and `now` in every step of the run.
+- Wide stage: a road from left to right and the signposts in a column on the right. On a large stage the road, the fork, the walker and the text grow up to a cap, one size for the whole run. The branches part within a few road widths of the fork. A stage under 600 px wide: the road runs from the bottom to the top and the branches fork upward. On a narrow stage some marks are left out so that none overlap.
+- The past road is hatched with a solid edge and has no centre line. A road ahead is plain with a dashed centre line. The meaning does not rest on colour.
+- The pull arrow may pass over a road. It never crosses a text or a signpost. Its words sit on the arrow. A text with no room moves to the step panel.
+<!-- end stage path -->
+
+<!-- stage scales -->
+### scales
+
+A balance. Use it to weigh two sides: pros and cons, a trade-off, which side wins and why. Weights sit on two pans and the beam tips toward the heavier side. You set the tilt in `tips`. The engine never weighs a text.
+
+```json
+{
+  "title": "The pull of the spend",
+  "body": "If we buy, the $400k was wasted. That charges the spend to B only.",
+  "stage": {
+    "type": "scales",
+    "left": { "label": "A: finish in-house", "weights": [{ "text": "+$100k" }] },
+    "right": { "label": "B: buy a vault", "weights": [{ "text": "+$250k", "tone": "ok" }, { "id": "spend", "text": "-$400k wasted", "tone": "error" }] },
+    "tips": "left",
+    "caption": "If we buy, the $400k was wasted."
+  }
+}
+```
+
+- Fields: `type` (`"scales"`), `unit` (as in `bars`), `left` and `right` (required: `label`, and optional `weights`, 0 to 3 of them: a pan with no `weights` is empty), `tips` (required: `"left"`, `"right"` or `"level"`, the side that is heavier and goes down) and `caption`. A weight has `text` (required), `id` (starts with a letter, then letters, digits, `-` or `_`, 24 characters at most), `tone` (`info`, `ok`, `error`, `warn`, `muted`) and `look` (`solid`, `hatched`, `outline`).
+- Limits: `label` 24 characters and no word over 9. 3 weights per pan, `text` 16 characters and no word over 11. `caption` 90 and no word over 30.
+- Steps of one run keep one pan size and one beam. Only the beam angle and the weights change. Give a weight an `id` and it keeps its place when it stays, and slides to the other pan when you move it there. A weight with no `id` is matched by its `text` and its pan.
+- Motion: the beam eases to the new tilt and the pans hang straight. A new weight drops onto its pan. A weight that goes falls away and fades. A step that follows a diagram starts level.
+- Use `hatched` or `outline` for a weight that looks heavy but must not count, such as a sunk cost. The pattern and the dashed edge carry the meaning, not the colour.
+- One composition for every width: the pans sit side by side and a long weight wraps into two lines on a phone. A label wraps into up to 3 lines. On a large stage the drawing and the text grow up to a cap. A caption with no room moves to the step panel.
+<!-- end stage scales -->
+<!-- stage pull -->
+### pull
+
+A number line that shows a guess being pulled toward an anchor. Use it for a value that starts at a given number and moves away from it, but stops too soon: anchoring, a first offer, an opening estimate. Each row has a pin (the anchor) and a dot (the guess). The dot starts on the pin and slides toward the guess, easing out, so it visibly stops short. All rows share one axis, so two guesses can be compared by eye.
+
+```json
+{
+  "title": "A wheel proves it",
+  "body": "A rigged wheel stopped at 10 for one group and at 65 for another. Then both groups guessed the same percent.",
+  "stage": {
+    "type": "pull", "unit": "%", "min": 0, "max": 100, "ticks": [0, 50, 100],
+    "rows": [
+      { "id": "low",  "label": "Wheel at 10", "anchor": { "value": 10, "text": "10" }, "guess": { "value": 25, "text": "guess 25" } },
+      { "id": "high", "label": "Wheel at 65", "anchor": { "value": 65, "text": "65" }, "guess": { "value": 45, "text": "guess 45" } }
+    ],
+    "gap": { "from": "low", "to": "high", "text": "20 points from a random wheel" },
+    "caption": "Same question for both groups. Only the wheel differed."
+  }
+}
+```
+
+- Fields: `type` (`"pull"`), `unit`, `min` and `max` (required numbers, `min` below `max`), `ticks`, `rows` (required), `gap` and `caption`.
+- `unit` is a short word of 12 characters or fewer. Tick labels show it after the number: `"%"` gives `50%`, `"ms"` gives `50 ms`. It also joins consecutive `pull` steps into one run (as in `bars`). The engine formats no other number.
+- `ticks`: up to 7 numbers inside `min` to `max`, in rising order. Without `ticks` the axis shows `min` and `max`.
+- A row has `label` (required), `id`, `anchor` and `guess` (both required). `anchor` and `guess` are marks: `{"value", "text", "tone"}`. `value` is a number from `min` to `max`. `text` is what the stage shows next to the mark, default the number. `tone`: `info`, `ok`, `error`, `warn` or `muted`. The anchor defaults to `warn` and the guess to `info`. The pin is a triangle and the guess a dot, so the meaning never rests on colour.
+- `gap` joins the guesses of two rows with a bracket and its text: `{"from": "low", "to": "high", "text": "20 points"}`. `from` and `to` are row ids (a row without `id` has its `label` as id). They must differ.
+- Limits: 1 to 3 rows. `label` 24 characters and no word over 14. Mark `text` 16. `gap.text` 40 and no word over 16. `caption` 90 and no word over 30. `unit` 12.
+- Layout: a wide stage puts the row labels in a column left of the lanes. A phone puts each label above its lane, and the axis spans the stage width. The anchor text stands above its pin and the guess text under its dot, so the two never meet. A dotted guide runs from each bracketed guess down to the bracket and stops short of any text. A text that would leave the stage is moved inside it. On a large stage the drawing and the text grow up to a cap. A caption with no room moves to the step panel, and the build prints a note.
+- Motion: row 1 plays first. The pin drops in, the dot appears on it, then the dot slides to the guess and slows down. Then row 2, and row 3. Then the guides run down, the bracket draws and its text fades in. A step takes about 1.4 seconds per row and 1 second for the gap. Reduced motion and `?step=N` show the end state. Replay plays it again.
+- Steps of one run (consecutive `pull` steps with equal `unit`): a row that keeps its `id` stays on screen and its pin and dot slide to the new values. A new row plays its entry. A step with another `unit` starts a new run: the old drawing fades away and the new one plays.
+- The text alternative reads each row ("Wheel at 10: starts at 10, stops at guess 25.") and the gap.
+<!-- end stage pull -->
+
 ## Icons
 
 `laptop`, `phone`, `desktop`, `server`, `server-rack`, `database`, `router`, `switch`, `firewall`, `cloud`, `dns`, `load-balancer`, `cache`, `queue`, `api-gateway`, `storage`, `cdn`, `container`, `function`, `user`, `browser-window`, `mail`, `lock`, `generic-box`.
@@ -295,6 +552,14 @@ Run `node $SK/build.mjs --icon-sheet icons.html` to see every icon in all four s
 | `note (optional, the page works as is)` | Apply the suggested move if you want a cleaner picture. |
 | `note (action suggested, estimated)` | A name may be hidden on that screen. The check confirms it. Do what the note says. |
 | `note (no action needed, estimated)` | A link label or a tag is hidden, or a callout moved to the step panel. The page works. |
+| `"packets" draws on the diagram, but this step has a "bars" stage` | Remove the field, or remove `stage` to use the diagram. |
+| `step N has no "stage", so it draws the diagram, and the diagram needs "nodes"` | Add `nodes`, or give that step a `stage`. |
+| `"value" must be a number, got the string` | Put the number in `value` and the shown text in `text`. |
+| `steps N to M draw on one scale, and their largest values differ by more than 10 times` | If the charts measure different things, give each chart its own `unit`. |
+| `give either "rows" or "readings", not both` | Keep one of them. |
+| `"readings" has 3 entries. A lens has exactly 2.` | Write two readings. |
+| `reading 2 has row id "kep" that reading 1 does not have. Did you mean "keep"?` | Give both readings the same row ids. |
+| `N groups. The limit is 2.` or `group ... comes again after` | Use two groups at most, and keep the rows of a group together. |
 | `is only N px long, so its arrow is hard to see` | Put the two nodes 3 rows or 3 columns apart. |
 | `a second link between "a" and "b"` | Delete the second link. Set `"arrow": "both"` on the first one. |
 
@@ -312,6 +577,7 @@ Each FAIL line names the frame, such as `390x844-dark step03-p1`, and the text i
 | `framed nodes are outside the stage` | Set a smaller `focus` on that step. |
 | `the overview does not fit` or `the wrap-up does not fit` | Report an engine fault. |
 | `console error` | Read the message. It is an engine fault if your JSON built cleanly. |
+| `the bars stage does not fit` or `does not fit its stage` | Remove a row or shorten the texts. For `pull`, also drop some `ticks`. If the limits are met, report an engine fault. |
 | `this is an engine fault` | Report it with the JSON file. |
 
 ## Notes

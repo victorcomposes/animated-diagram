@@ -1,0 +1,158 @@
+{
+  "title": "Hole stress: every limit at once",
+  "subtitle": "2 spots, longest texts, a 1 to 1000 depth ratio, a long thought, 6 chips",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": [
+    "Stress"
+  ],
+  "metrics": [
+    {
+      "id": "spent",
+      "label": "Spent"
+    },
+    {
+      "id": "neta",
+      "label": "Net of A"
+    },
+    {
+      "id": "netb",
+      "label": "Net of B"
+    },
+    {
+      "id": "choice",
+      "label": "Choice"
+    },
+    {
+      "id": "risk",
+      "label": "Risk"
+    },
+    {
+      "id": "date",
+      "label": "Date"
+    }
+  ],
+  "steps": [
+    {
+      "title": "Two spots",
+      "short": "Two spots",
+      "tag": "Hole",
+      "body": "Two spots with the longest text the scene allows and a depth ratio of 1 to 1000. The digger thinks aloud.",
+      "stage": {
+        "type": "dig",
+        "dugLabel": "dug so far, deep",
+        "thought": "Incontrovertibly we must continue, regardless of misuse.",
+        "spots": [
+          {
+            "id": "a",
+            "label": "A: Finish The In-house V",
+            "dug": 700,
+            "dugText": "$700,000,000,000",
+            "left": 300,
+            "leftText": "$300,000,000,000",
+            "prize": "Treasure of $400k worth",
+            "digger": true
+          },
+          {
+            "id": "b",
+            "label": "B: A Fresh Vendor Option",
+            "dug": 0,
+            "dugText": "$0",
+            "left": 1,
+            "leftText": "$1,000,000,000",
+            "prize": "Treasure of $400k worth",
+            "digger": false
+          }
+        ]
+      },
+      "metrics": {
+        "spent": "$650k",
+        "neta": "+$100k",
+        "netb": "+$250k",
+        "choice": "B",
+        "risk": "high",
+        "date": "Q3"
+      },
+      "changed": [
+        "Longest texts"
+      ]
+    },
+    {
+      "title": "Deeper",
+      "short": "Deeper",
+      "tag": "Hole",
+      "body": "The pit of A deepens. The dashed line and the chest stay.",
+      "stage": {
+        "type": "dig",
+        "dugLabel": "dug so far, deep",
+        "thought": "Incontrovertibly we must continue, regardless of misuse.",
+        "spots": [
+          {
+            "id": "a",
+            "label": "A: Finish The In-house V",
+            "dug": 950,
+            "dugText": "$950,000,000,000",
+            "left": 50,
+            "leftText": "$50,000,000,000",
+            "prize": "Treasure of $400k worth",
+            "digger": true
+          },
+          {
+            "id": "b",
+            "label": "B: A Fresh Vendor Option",
+            "dug": 0,
+            "dugText": "$0",
+            "left": 1,
+            "leftText": "$1,000,000,000",
+            "prize": "Treasure of $400k worth",
+            "digger": false
+          }
+        ]
+      },
+      "metrics": {
+        "spent": "$650k",
+        "neta": "+$100k",
+        "netb": "+$250k",
+        "choice": "B",
+        "risk": "high",
+        "date": "Q3"
+      },
+      "changed": [
+        "Deeper"
+      ]
+    },
+    {
+      "title": "One spot",
+      "short": "One spot",
+      "tag": "Hole",
+      "body": "Only the fresh spot remains, with the digger.",
+      "stage": {
+        "type": "dig",
+        "dugLabel": "dug so far, deep",
+        "spots": [
+          {
+            "id": "b",
+            "label": "B: A Fresh Vendor Option",
+            "dug": 1,
+            "dugText": "$1,000,000,000",
+            "left": 1,
+            "leftText": "$1,000,000,000",
+            "prize": "Treasure of $400k worth",
+            "digger": true
+          }
+        ]
+      },
+      "metrics": {
+        "spent": "$650k",
+        "neta": "+$100k",
+        "netb": "+$250k",
+        "choice": "B",
+        "risk": "high",
+        "date": "Q3"
+      },
+      "changed": [
+        "One spot"
+      ]
+    }
+  ]
+}

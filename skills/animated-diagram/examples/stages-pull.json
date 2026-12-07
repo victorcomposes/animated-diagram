@@ -1,0 +1,49 @@
+{
+  "title": "Pulled toward a number",
+  "subtitle": "A lesson that uses the pull stage",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": ["Pull stage", "Beginner"],
+  "steps": [
+    {
+      "title": "A wheel proves it",
+      "tag": "Evidence",
+      "body": "A rigged wheel stopped at **10** for one group and at **65** for another. Then both groups guessed the same percent.",
+      "stage": {
+        "type": "pull", "unit": "%", "min": 0, "max": 100, "ticks": [0, 50, 100],
+        "rows": [
+          { "id": "low", "label": "Wheel at 10", "anchor": { "value": 10, "text": "10" }, "guess": { "value": 25, "text": "guess 25" } },
+          { "id": "high", "label": "Wheel at 65", "anchor": { "value": 65, "text": "65" }, "guess": { "value": 45, "text": "guess 45" } }
+        ],
+        "gap": { "from": "low", "to": "high", "text": "20 points from a random wheel" },
+        "caption": "Same question for both groups. Only the wheel differed."
+      }
+    },
+    {
+      "title": "A third group",
+      "tag": "Same scale",
+      "body": "A third wheel stopped at **90**. Rows with the same id keep their place and move to the new values.",
+      "stage": {
+        "type": "pull", "unit": "%", "min": 0, "max": 100, "ticks": [0, 25, 50, 75, 100],
+        "rows": [
+          { "id": "low", "label": "Wheel at 10", "anchor": { "value": 10 }, "guess": { "value": 25 } },
+          { "id": "high", "label": "Wheel at 65", "anchor": { "value": 65 }, "guess": { "value": 45 } },
+          { "id": "top", "label": "Wheel at 90", "anchor": { "value": 90, "text": "90" }, "guess": { "value": 70, "text": "guess 70", "tone": "ok" } }
+        ],
+        "gap": { "from": "high", "to": "top", "text": "25 points" }
+      }
+    },
+    {
+      "title": "A different scale",
+      "tag": "New run",
+      "body": "A step with another unit starts a new run. The old drawing fades and the new one plays.",
+      "stage": {
+        "type": "pull", "unit": "days", "min": 0, "max": 10, "ticks": [0, 5, 10],
+        "rows": [
+          { "id": "ask", "label": "Manager says 2", "anchor": { "value": 2, "text": "2 days" }, "guess": { "value": 4, "text": "estimate 4" } }
+        ],
+        "caption": "The estimate starts at the number you heard."
+      }
+    }
+  ]
+}

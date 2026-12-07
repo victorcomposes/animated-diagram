@@ -1,0 +1,626 @@
+#!/usr/bin/env node
+// animated-diagram layout self-test for the flat stages. It needs no browser and runs in under a second.
+// Usage: node selftest.mjs [lesson.json ...]    (default: examples/stages-bars-stress.json and examples/stages-mixed.json)
+// For each stage run it lays out every step on a desktop, a short desktop, and two phone widths, with estimated text widths.
+// It asserts that the layout reports fits, that every box lies inside the stage, and that no two boxes overlap.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const require = createRequire(import.meta.url);
+const CORE = require(path.join(here, 'engine', 'core.js'));
+const STAGES = require(path.join(here, 'engine', 'stages.js'));
+const files = process.argv.length > 2 ? process.argv.slice(2) : ['stages-bars-stress', 'stages-bars-stress-2', 'stages-mixed', 'stages-bars-worlds', 'stages-bars-lens', 'sunk-cost', 'stages-panels', 'stages-panels-stress', 'stages-line', 'stages-line-stress', 'stages-path', 'stages-path-stress', 'stages-dig', 'stages-dig-stress', 'stages-scales', 'stages-scales-stress', 'stages-pull', 'stages-pull-stress'].map((f) => path.join(here, 'examples', f + '.json'));
+
+// style 'paper' or 'blueprint' changes the estimated width a little, so both run
+const GEOMS = [
+  ['desktop 1050x640', { W: 1050, H: 640, top: 84, bottom: 12, screen: 'desk' }],
+  ['short 1004x507 (190 px taken at the top)', { W: 1004, H: 507, top: 190, bottom: 12, screen: 'desk' }],
+  ['phone 368', { W: 368, top: 150, bottom: 12, screen: 'phone', grow: true }],
+  ['phone 300', { W: 300, top: 150, bottom: 12, screen: 'phone', grow: true }]
+];
+let bad = 0, checked = 0;
+const hit = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+function check(name, L, area) {
+  const fails = [];
+  if (!L.fits) fails.push('fits is false: ' + (L.problems || []).join('; '));
+  const inside = (b, what) => { if (b.x0 < area.x0 - 0.5 || b.x1 > area.x1 + 0.5 || b.y0 < area.y0 - 0.5 || b.y1 > area.y1 + 0.5) fails.push(what + ' is outside the stage'); };
+  L.texts.forEach((t) => inside(t.box, '"' + t.text + '"'));
+  L.bars.forEach((b) => inside(b, 'bar ' + b.id));
+  for (let i = 0; i < L.texts.length; i++) {
+    for (let j = i + 1; j < L.texts.length; j++) if (hit(L.texts[i].box, L.texts[j].box)) fails.push('"' + L.texts[i].text + '" overlaps "' + L.texts[j].text + '"');
+    L.bars.forEach((b) => { if (hit(L.texts[i].box, b)) fails.push('"' + L.texts[i].text + '" overlaps bar ' + b.id); });
+  }
+  for (let i = 0; i < L.bars.length; i++) for (let j = i + 1; j < L.bars.length; j++) if (hit(L.bars[i], L.bars[j])) fails.push('bar ' + L.bars[i].id + ' overlaps bar ' + L.bars[j].id);
+  L.bars.forEach((b) => { if (b.value > 0 && b.x1 - b.x0 < STAGES.MIN_BAR - 1e-6) fails.push('bar ' + b.id + ' is thinner than ' + STAGES.MIN_BAR + ' px'); });
+  // one scale and one zero line over every group: equal values on one side have equal lengths, and every bar starts at the same line
+  const zl = new Set(L.bars.map((b) => (b.side === 'l' ? b.x1 : b.x0).toFixed(3)));
+  if (zl.size > 1) fails.push('bars start at ' + zl.size + ' different zero lines');
+  L.bars.forEach((a) => L.bars.forEach((b) => { if (a.value === b.value && a.value > 0 && Math.abs((a.x1 - a.x0) - (b.x1 - b.x0)) > 1e-6) fails.push('bars ' + a.id + ' and ' + b.id + ' have the same value and different lengths'); }));
+  checked++;
+  if (fails.length) { bad++; console.log('FAIL ' + name + ': ' + fails.slice(0, 4).join('; ')); }
+}
+for (const f of files) {
+  const data = JSON.parse(fs.readFileSync(f, 'utf8'));
+  const errs = CORE.validate(data);
+  if (errs.length) { console.log('FAIL ' + f + ' does not validate: ' + errs[0]); bad++; continue; }
+  for (const style of ['paper', 'blueprint']) {
+    const M = CORE.buildModel(Object.assign({}, data, { style }));
+    for (const [gn, g] of GEOMS) {
+      let si = 0;
+      while (si < M.steps.length) {
+        if (!M.steps[si].flat) { si++; continue; }
+        const run = STAGES.runOf(M, si), o = Object.assign({ style }, g);
+        o.H = g.H || STAGES.need(M, run, o, 640);
+        const r = STAGES.layoutRun(M, run, o);
+        for (let s = run.from; s <= run.to; s++) {
+          const L = r.layouts[s], nm = `${path.basename(f)} ${style} ${gn} step ${s + 1} (${r.mode}, ${L.size})`;
+          check(nm, L, L.area);
+          if (L.first) { // the first reading of a lens: its own checks, and one scale with the end state
+            check(nm + ' reading 1', L.first, L.area);
+            L.first.bars.forEach((a) => L.bars.forEach((b) => { if (a.value === b.value && a.value > 0 && Math.abs((a.x1 - a.x0) - (b.x1 - b.x0)) > 1e-6) { bad++; console.log('FAIL ' + nm + ': the two readings use two scales for ' + a.id + ' and ' + b.id); } }));
+          }
+        }
+        si = run.to + 1;
+      }
+    }
+  }
+}
+
+/* ---------- cases for known faults: each one failed before its fix ---------- */
+const base = () => ({ title: 'T', layout: 'lesson', style: 'paper', steps: [{ title: 'S', body: 'b', stage: { type: 'bars', rows: [{ id: 'a', label: 'A', right: { value: 1, text: '1' } }] } }] });
+const mixedRows = (rows, extra) => { const d = base(); Object.assign(d.steps[0].stage, extra || {}); d.steps[0].stage.rows = rows; return d; };
+function expect(name, ok, detail) { checked++; if (!ok) { bad++; console.log('FAIL case ' + name + (detail ? ': ' + detail : '')); } }
+const long = 'A fairly long row label', five = { value: 5, text: 'five sixteen chr' }, note = 'a note of some length here';
+function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0), oo = Object.assign({ style: 'paper' }, o); oo.H = o.H || STAGES.need(M, run, oo, 640); return { M, r: STAGES.layoutRun(M, run, oo) }; }
+{
+  // R1-01 an id that is a name on Object.prototype: validation passes, and the interpolation and the maps must cope
+  const d = mixedRows([{ id: 'constructor', label: 'C', left: { id: 'toString', value: 2, text: '2' }, right: { id: 'valueOf', value: 3, text: '3' } }, { id: 'proto', label: 'P', right: { id: 'hasOwnProperty', value: 1, text: '1' } }]);
+  expect('R1-01 validates', CORE.validate(d).length === 0, CORE.validate(d)[0]);
+  const { r } = layoutsOf(d, { W: 1050, H: 640, top: 84, bottom: 12, screen: 'desk' });
+  const L = r.layouts[0], f = STAGES.interp(null, L, 0.5, 0.5), g = STAGES.interp(L, L, 0.5, 0.5);
+  expect('R1-01 moves', f.bars.length === L.bars.length && g.bars.length === L.bars.length, f.bars.length + ' ' + g.bars.length);
+}
+{
+  // R1-02 a 0 on a side whose largest value is 0 keeps a stub inside the stage. Long labels, texts and notes force the stacked rows at 368 and 300 wide.
+  const zeros = {
+    'left zero only': [{ id: 'a', label: long, left: { value: 0, text: 'zero sixteen ch.' }, right: five, note }],
+    'right zero only': [{ id: 'a', label: long, left: five, right: { value: 0, text: 'zero sixteen ch.' }, note }],
+    'both zero': [{ id: 'a', label: long, left: { value: 0, text: '0' }, right: { value: 0, text: '0' } }, { id: 'b', label: long + 'x', right: { value: 1, text: 'one sixteen char' }, note }]
+  };
+  for (const [name, rows] of Object.entries(zeros)) for (const W of [368, 300]) {
+    const { r } = layoutsOf(mixedRows(rows), { W, H: 700, top: 150, bottom: 12, screen: 'phone' });
+    const L = r.layouts[0]; expect('R1-02 stacked rows ' + name + ' ' + W, r.mode === 'stacked', r.mode); check('R1-02 zero stub ' + name + ' ' + W, L, L.area);
+  }
+  { const d = mixedRows([{ id: 'z', label: 'zero', left: { value: 0, text: '0' }, right: { value: 0, text: '0' } }, { id: 'o', label: 'one', right: { value: 1, text: '1' } }]);
+    const { r } = layoutsOf(d, { W: 1050, top: 84, bottom: 12, screen: 'desk', H: 640 }); check('R1-02 zero stub wide', r.layouts[0], r.layouts[0].area); }
+}
+{
+  // R1-05 an explicit id equal to another bar's default id is an error, whichever comes first
+  const d = mixedRows([{ id: 'r1', label: 'A', right: { value: 1 } }, { id: 'r2', label: 'B', left: { value: 1 }, right: { id: 'r1.right', value: 2 } }]);
+  expect('R1-05 default id first', CORE.validate(d).some((e) => /duplicate id "r1.right"/.test(e)), CORE.validate(d).join(' | '));
+  const d2 = mixedRows([{ id: 'r1', label: 'A', right: { id: 'r2.right', value: 1 } }, { id: 'r2', label: 'B', left: { value: 1 }, right: { value: 2 } }]);
+  expect('R1-05 explicit id first', CORE.validate(d2).some((e) => /duplicate id "r2.right"/.test(e)), CORE.validate(d2).join(' | '));
+}
+{
+  // R1-13 Infinity and a blank label
+  const d = mixedRows([{ id: 'a', label: '   ', right: { value: 1e999 } }]);
+  const e = CORE.validate(d).join(' | ');
+  expect('R1-13 finite number', /must be a finite number, got Infinity/.test(e), e);
+  expect('R1-13 blank label', /"label" is blank/.test(e), e);
+}
+{
+  // R1-11 one row pitch over the run: a row without bars or a note in one step does not move the rows below it. Long texts force the stacked rows at 368 and 300.
+  const rowsB = { id: 'b', label: long + 'x', left: { value: 3, text: 'three sixteen ch' }, right: { value: 4, text: 'four' } };
+  const d = base(); d.steps = [[{ id: 'a', label: long, right: five, note }, rowsB], [{ id: 'a', label: long }, rowsB]].map((rows, i) => ({ title: 'S' + i, body: 'b', stage: { type: 'bars', rows } }));
+  for (const W of [368, 300]) {
+    const { r } = layoutsOf(d, { W, H: 900, top: 150, bottom: 12, screen: 'phone' });
+    const yOf = (L) => L.texts.find((t) => t.key === 'l:b').cy;
+    expect('R1-11 stacked rows ' + W, r.mode === 'stacked', r.mode);
+    expect('R1-11 same row pitch ' + W, yOf(r.layouts[0]) === yOf(r.layouts[1]), yOf(r.layouts[0]) + ' vs ' + yOf(r.layouts[1]));
+  }
+}
+{
+  // R1-10 a tall stage grows the bars, one size for the whole run, and the stage height need() asks for is the full size
+  const d = mixedRows([{ id: 'a', label: 'A', right: { value: 1, text: '1' } }, { id: 'b', label: 'B', right: { value: 2, text: '2' } }, { id: 'c', label: 'C', right: { value: 3, text: '3' } }]);
+  const { r } = layoutsOf(d, { W: 1440, H: 900, top: 84, bottom: 12, screen: 'desk' });
+  const L = r.layouts[0], hs = L.bars.map((b) => b.y1 - b.y0);
+  expect('R1-10 bars grow with the stage', hs[0] >= 40, 'bar ' + hs[0] + ' px, size ' + L.size);
+  expect('R1-10 one bar size', hs.every((h) => h === hs[0]));
+  const M = CORE.buildModel(d), n = STAGES.need(M, STAGES.runOf(M, 0), { W: 1440, top: 84, bottom: 12, screen: 'desk', style: 'paper' }, 640);
+  expect('R1-10 need is the full size', n < 300, 'need ' + n);
+}
+// panels (stage-panels.js): from outside, no panel leaves the stage or touches another, speech stays in its bubble, a name is never under its figure or its bubble tail, a panel keeps its row between steps
+{
+  const hitB = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+  for (const f of ['stages-panels', 'stages-panels-stress']) {
+    const d = JSON.parse(fs.readFileSync(path.join(here, 'examples', f + '.json'), 'utf8'));
+    for (const style of ['paper', 'blueprint']) {
+      const M = CORE.buildModel(Object.assign({}, d, { style }));
+      for (const [gn, g] of GEOMS) {
+        let si = 0;
+        while (si < M.steps.length) {
+          if (!M.steps[si].flat) { si++; continue; }
+          const run = STAGES.runOf(M, si), o = Object.assign({ style }, g);
+          o.H = g.H || STAGES.need(M, run, o, 640);
+          const r = STAGES.layoutRun(M, run, o), seen = {};
+          for (let s2 = run.from; s2 <= run.to; s2++) {
+            const L = r.layouts[s2], fails = [], A = L.area;
+            const pb = L.panels.map((p) => ({ id: p.id, f: { x0: p.x, x1: p.x + p.w, y0: p.y, y1: p.y + p.h }, bub: { x0: p.bx, x1: p.bx + p.bw, y0: p.by, y1: p.by + p.bh }, tail: { x0: p.tx - 8, x1: p.tx + 8, y0: p.by + p.bh, y1: p.tip }, fig: { x0: p.fx - 0.25 * p.fh, x1: p.fx + 0.25 * p.fh, y0: p.fy - p.fh, y1: p.fy } }));
+            pb.forEach((b, i) => {
+              if (b.f.x0 < A.x0 - 0.5 || b.f.x1 > A.x1 + 0.5 || b.f.y0 < A.y0 - 0.5 || b.f.y1 > A.y1 + 0.5) fails.push('panel ' + b.id + ' is outside the stage');
+              pb.slice(i + 1).forEach((c) => { if (hitB(b.f, c.f)) fails.push('panels ' + b.id + ' and ' + c.id + ' overlap'); });
+              if (b.tail.y1 > b.fig.y0) fails.push('the tail of ' + b.id + ' reaches its figure');
+            });
+            L.texts.forEach((t) => {
+              const b = pb.find((q) => q.id === t.own); if (!b) { fails.push('"' + t.text + '" has no panel'); return; }
+              const ins = (x, y) => x.x0 >= y.x0 - 0.5 && x.x1 <= y.x1 + 0.5 && x.y0 >= y.y0 - 0.5 && x.y1 <= y.y1 + 0.5;
+              if (/^p[su]$/.test(t.cls) && !ins(t.box, b.bub)) fails.push('"' + t.text + '" leaves its bubble');
+              if (t.cls === 'pw') { if (!ins(t.box, b.f)) fails.push('the name "' + t.text + '" leaves its panel'); ['tail', 'fig', 'bub'].forEach((k) => { if (hitB(t.box, b[k])) fails.push('the name "' + t.text + '" is covered by ' + k); }); }
+            });
+            // a wide stage in one row: the block of panels of the step is centred between the stage edges, and no panel changes its row
+            if (!/^phone/.test(gn) && L.panels.length && L.panels.every((p) => p.y === L.panels[0].y)) { const l = Math.min(...L.panels.map((p) => p.x)) - A.x0, r = A.x1 - Math.max(...L.panels.map((p) => p.x + p.w)); if (Math.abs(l - r) > 1.5) fails.push('the block of panels is off centre: ' + Math.round(l) + ' px left, ' + Math.round(r) + ' px right'); }
+            L.panels.forEach((p) => { if (seen[p.id] && Math.abs(seen[p.id].y - p.y) > 0.01) fails.push('panel ' + p.id + ' changed its row inside the run'); seen[p.id] = p; });
+            expect(`panels ${f} ${style} ${gn} step ${s2 + 1}`, !fails.length, fails.slice(0, 3).join('; '));
+          }
+          si = run.to + 1;
+        }
+      }
+    }
+  }
+}
+// panels: every validation message once, and no crash on malformed input
+{
+  const mk = (stage) => ({ title: 'T', layout: 'lesson', style: 'paper', steps: [{ title: 'S', body: 'b', stage }] });
+  const P = (o) => Object.assign({ who: 'A', says: 'hi' }, o);
+  const msg = (stage) => { try { return CORE.validate(mk(stage)).join(' | '); } catch (e) { return 'THROW ' + e.message; } };
+  const cases = [
+    ['no panels', { type: 'panels' }, /missing required field "panels"/], ['empty panels', { type: 'panels', panels: [] }, /must be an array of 1 to 4/],
+    ['5 panels', { type: 'panels', panels: [P(), P({ who: 'B' }), P({ who: 'C' }), P({ who: 'D' }), P({ who: 'E' })] }, /has 5 panels. The limit is 4/],
+    ['no who', { type: 'panels', panels: [{ says: 'hi' }] }, /missing required field "who"/], ['no says', { type: 'panels', panels: [{ who: 'A' }] }, /missing required field "says"/],
+    ['long who', { type: 'panels', panels: [P({ who: 'x'.repeat(25) })] }, /"who" is 25 characters, the limit is 24/], ['long says', { type: 'panels', panels: [P({ says: 'a '.repeat(41) })] }, /"says" is 82 characters, the limit is 80/],
+    ['long word', { type: 'panels', panels: [P({ says: 'Incontrovertibles ok' })] }, /has the word "Incontrovertibles" \(17 characters\)/], ['bad tone', { type: 'panels', panels: [P({ tone: 'orang' })] }, /Did you mean "orange"/],
+    ['typo key', { type: 'panels', panels: [P({ sayss: 'x' })] }, /unknown field "sayss". Did you mean "says"/], ['alias key', { type: 'panels', panels: [{ name: 'A', says: 'hi' }] }, /Rename it to "who"/],
+    ['duplicate', { type: 'panels', panels: [P(), P()] }, /duplicate id "A"/], ['lit high', { type: 'panels', lit: 3, panels: [P()] }, /"lit" is 3, but there is 1 panel/],
+    ['lit text', { type: 'panels', lit: 'two', panels: [P()] }, /"lit" must be a whole number/], ['blank who', { type: 'panels', panels: [P({ who: '  ' })] }, /"who" is blank/],
+    ['blank unit', { type: 'panels', unit: ' ', panels: [P()] }, /"unit" is blank/]
+  ];
+  for (const [name, stage, re] of cases) { const m = msg(stage); expect('panels message: ' + name, re.test(m), m.slice(0, 200)); }
+  expect('panels valid', msg({ type: 'panels', lit: 1, panels: [P()] }) === '');
+  for (const bad of [null, [], 5, { type: 'panels', panels: null }, { type: 'panels', panels: [null, 5, [], {}] }, { type: 'panels', panels: 'x' }, { type: 'panels', lit: NaN, panels: [P()] }, { type: 'panels', lit: Infinity, panels: [P()] }, { type: 'panels', panels: [P({ says: 'x'.repeat(5000) })] }]) { const m = msg(bad); expect('panels no crash ' + JSON.stringify(bad).slice(0, 40), !/^THROW/.test(m), m.slice(0, 100)); }
+  // a panel id that is a name on Object.prototype, in the layout and the motion
+  { const d = mk({ type: 'panels', panels: [P({ who: 'constructor' }), P({ who: 'toString' })] }); expect('panels prototype ids validate', CORE.validate(d).length === 0, CORE.validate(d)[0]);
+    const M = CORE.buildModel(d), run = STAGES.runOf(M, 0), r = STAGES.layoutRun(M, run, { W: 1050, H: 640, top: 84, bottom: 12, screen: 'desk', style: 'paper' }), L = r.layouts[0], f = STAGES.interp(null, L, 0.5, 0.5);
+    expect('panels prototype ids move', f.panels.length === 2 && f.texts.length >= 2, f.panels.length + ' panels'); }
+}
+// dig (stage-dig.js): from outside, on both examples, boxes rebuilt from the spot geometry: every shape and text inside the stage, no text over a shape or another text, the bubble apart from the pits and chests,
+// the chest below the pit floor, a spot keeps its column or row, and the ground and the chests of one scale stay in place from step to step
+{
+  const hitB = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+  for (const f of ['stages-dig', 'stages-dig-stress']) {
+    const d = JSON.parse(fs.readFileSync(path.join(here, 'examples', f + '.json'), 'utf8'));
+    for (const style of ['paper', 'blueprint']) {
+      const M = CORE.buildModel(Object.assign({}, d, { style }));
+      for (const [gn, g] of GEOMS) {
+        let si = 0;
+        while (si < M.steps.length) {
+          if (!M.steps[si].flat) { si++; continue; }
+          const run = STAGES.runOf(M, si), o = Object.assign({ style }, g);
+          o.H = g.H || STAGES.need(M, run, o, 640);
+          const r = STAGES.layoutRun(M, run, o), seen = {};
+          for (let s2 = run.from; s2 <= run.to; s2++) {
+            const L = r.layouts[s2], fails = [], A = L.area, boxes = [];
+            L.dig.spots.forEach((p) => {
+              if (p.floor > p.gy) boxes.push({ k: 'pit', id: p.id, b: { x0: p.pc - p.pw / 2, x1: p.pc + p.pw / 2, y0: p.gy, y1: p.floor } });
+              boxes.push({ k: 'chest', id: p.id, b: { x0: p.pc - p.cw / 2, x1: p.pc + p.cw / 2, y0: p.cTop, y1: p.cTop + p.ch } });
+              if (p.th) boxes.push({ k: 'bubble', id: p.id, b: { x0: p.bx, x1: p.bx + p.bw, y0: p.by, y1: p.by + p.bh } });
+              if (p.cTop < p.floor - 0.01) fails.push('the chest of ' + p.id + ' is above its pit floor');
+              if (seen[p.id] && (Math.abs(seen[p.id].pc - p.pc) > 0.01 || Math.abs(seen[p.id].gy - p.gy) > 0.01)) fails.push('spot ' + p.id + ' left its place inside the run');
+              seen[p.id] = p;
+            });
+            boxes.forEach((q, i) => {
+              if (q.b.x0 < A.x0 - 0.5 || q.b.x1 > A.x1 + 0.5 || q.b.y0 < A.y0 - 0.5 || q.b.y1 > A.y1 + 0.5) fails.push(q.k + ' of ' + q.id + ' is outside the stage');
+              boxes.slice(i + 1).forEach((c) => { if (hitB(q.b, c.b)) fails.push(q.k + ' of ' + q.id + ' overlaps ' + c.k + ' of ' + c.id); });
+            });
+            L.texts.forEach((t) => boxes.forEach((q) => { if (hitB(t.box, q.b) && !(t.cls === 'dt' && q.k === 'bubble')) fails.push('"' + t.text + '" overlaps the ' + q.k + ' of ' + q.id); }));
+            expect(`dig ${f} ${style} ${gn} step ${s2 + 1}`, !fails.length, fails.slice(0, 3).join('; '));
+          }
+          si = run.to + 1;
+        }
+      }
+    }
+  }
+  // the chest of a spot whose total depth does not change stays where it is while the pit deepens (one scale for the run)
+  const dd = JSON.parse(fs.readFileSync(path.join(here, 'examples', 'stages-dig.json'), 'utf8')), M = CORE.buildModel(dd), r = STAGES.layoutRun(M, STAGES.runOf(M, 1), { W: 1050, H: 640, top: 84, bottom: 12, screen: 'desk', style: 'paper' });
+  const c1 = r.layouts[1].dig.spots.find((p) => p.id === 'b').cTop, c2 = r.layouts[2].dig.spots.find((p) => p.id === 'b').cTop;
+  expect('dig a chest that is not moved stays', Math.abs(c1 - c2) < 0.01, c1 + ' vs ' + c2);
+  { // stress spot A, dug 700 / left 300 then 950 / 50: the total is equal, so the chest stays on a phone, though the dashed line is at its minimum
+    const sd = CORE.buildModel(JSON.parse(fs.readFileSync(path.join(here, 'examples', 'stages-dig-stress.json'), 'utf8'))), sr = STAGES.runOf(sd, 0), so = { W: 368, top: 150, bottom: 12, screen: 'phone', style: 'paper', grow: true };
+    so.H = STAGES.need(sd, sr, so, 640);
+    const sl = STAGES.layoutRun(sd, sr, so), t1 = sl.layouts[0].dig.spots.find((p) => p.id === 'a').cTop, t2 = sl.layouts[1].dig.spots.find((p) => p.id === 'a').cTop;
+    expect('dig the chest stays while dug + left stays equal (stress A, phone)', Math.abs(t1 - t2) < 0.01, t1 + ' vs ' + t2); }
+  expect('dig the pit of A deepens in step 4', r.layouts[3].dig.spots.find((p) => p.id === 'a').floor > r.layouts[2].dig.spots.find((p) => p.id === 'a').floor);
+  for (const [W, H] of [[1050, 680], [1002, 505]]) { // the scene fills a wide stage: about half of its height or width at least, and a text of 14 px or more
+    const rw = STAGES.layoutRun(M, STAGES.runOf(M, 1), { W, H, top: 84, bottom: 12, screen: 'desk', style: 'paper' }), L2 = rw.layouts[3], xs = L2.dig.spots.map((p) => p.pc), fill = Math.max(L2.used / (H - 84 - 12), (Math.max(...xs) - Math.min(...xs)) / (W - 36));
+    expect(`dig fills a ${W} px stage`, fill >= 0.5 && L2.texts.every((t) => t.px >= 14), `fill ${fill.toFixed(2)}, smallest text ${Math.min(...L2.texts.map((t) => t.px))}`);
+  }
+}
+// dig describe (R4-06): no false words for a spot with nothing dug, an empty text or a digger on dry ground
+{
+  const ds = (spots) => STAGES.describe(CORE.buildModel({ title: 'T', layout: 'lesson', style: 'paper', steps: [{ title: 'S', body: 'b', stage: { type: 'dig', spots } }] }).steps[0].sn);
+  const z = ds([{ label: 'A', dug: 0, left: 0 }, { label: 'B', dug: 0, left: 5, digger: true }, { label: 'C', dug: 3, dugText: '', left: 2, leftText: '' }]);
+  expect('dig describe: nothing dug is not "reached"', !/Nothing dug yet\. The treasure is reached/.test(z) && !z.includes('digger in the pit'), z);
+  expect('dig describe: an empty text falls back to the number', z.includes('Dug: 3.') && z.includes('Still to dig: 2.'), z);
+  expect('dig describe: a dug spot with nothing left is reached', ds([{ label: 'A', dug: 4, left: 0 }]).includes('The treasure is reached.'));
+}
+// dig: every validation message once, and no crash on malformed input
+{
+  const mk = (stage) => ({ title: 'T', layout: 'lesson', style: 'paper', steps: [{ title: 'S', body: 'b', stage }] });
+  const P = (o) => Object.assign({ label: 'A', dug: 4, left: 3 }, o);
+  const msg = (stage) => { try { return CORE.validate(mk(stage)).join(' | '); } catch (e) { return 'THROW ' + e.message; } };
+  const cases = [
+    ['no spots', { type: 'dig' }, /missing required field "spots"/], ['empty spots', { type: 'dig', spots: [] }, /must be an array of 1 to 2/],
+    ['3 spots', { type: 'dig', spots: [P(), P({ label: 'B' }), P({ label: 'C' })] }, /has 3 spots. The limit is 2/],
+    ['no label', { type: 'dig', spots: [{ dug: 1 }] }, /missing required field "label"/], ['long label', { type: 'dig', spots: [P({ label: 'x'.repeat(25) })] }, /"label" is 25 characters, the limit is 24/],
+    ['text depth', { type: 'dig', spots: [P({ dug: '$400k' })] }, /"dug" must be a number, got the string "\$400k". Put the number in "dug" and the text in "dugText"/],
+    ['negative', { type: 'dig', spots: [P({ left: -1 })] }, /"left" is -1. Use 0 or more/], ['infinite', { type: 'dig', spots: [P({ dug: Infinity })] }, /must be a finite number/],
+    ['too big', { type: 'dig', spots: [P({ dug: 2e12 })] }, /The limit is 1e12/], ['all zero', { type: 'dig', spots: [P({ dug: 0, left: 0 })] }, /nothing can be drawn/],
+    ['long dugText', { type: 'dig', spots: [P({ dugText: 'x'.repeat(17) })] }, /"dugText" is 17 characters, the limit is 16/], ['long prize', { type: 'dig', spots: [P({ prize: 'x'.repeat(25) })] }, /"prize" is 25 characters, the limit is 24/],
+    ['long dugLabel', { type: 'dig', dugLabel: 'x'.repeat(17), spots: [P()] }, /"dugLabel" is 17 characters, the limit is 16/], ['long thought', { type: 'dig', thought: 'a '.repeat(30) + 'a', spots: [P({ digger: true })] }, /"thought" is 61 characters, the limit is 60/],
+    ['long word', { type: 'dig', thought: 'Incontrovertibles ok', spots: [P({ digger: true })] }, /has the word "Incontrovertibles" \(17 characters\)/],
+    ['two diggers', { type: 'dig', spots: [P({ digger: true }), P({ label: 'B', digger: true })] }, /spot 2 has "digger": true, but spot 1 already has the digger/],
+    ['digger text', { type: 'dig', spots: [P({ digger: 'yes' })] }, /"digger" must be true or false/], ['thought no digger', { type: 'dig', thought: 'hm', spots: [P()] }, /"thought" needs a spot with "digger": true/],
+    ['duplicate', { type: 'dig', spots: [P(), P()] }, /duplicate id "A"/], ['typo key', { type: 'dig', spots: [P({ lefft: 1 })] }, /unknown field "lefft". Did you mean "left"/],
+    ['alias key', { type: 'dig', spots: [{ name: 'A', dug: 1 }] }, /Rename it to "label"/], ['alias stage', { type: 'hole', spots: [P()] }, /Use "dig"/], ['blank label', { type: 'dig', spots: [P({ label: '  ' })] }, /"label" is blank/],
+    ['blank unit', { type: 'dig', unit: ' ', spots: [P()] }, /"unit" is blank/]
+  ];
+  for (const [name, stage, re] of cases) { const m = msg(stage); expect('dig message: ' + name, re.test(m), m.slice(0, 200)); }
+  expect('dig valid', msg({ type: 'dig', dugLabel: 'dug', thought: 'hm', spots: [P({ digger: true }), P({ label: 'B', dug: 0 })] }) === '');
+  for (const bad of [null, [], 5, { type: 'dig', spots: null }, { type: 'dig', spots: [null, 5, [], {}] }, { type: 'dig', spots: 'x' }, { type: 'dig', spots: [P({ dug: NaN })] }, { type: 'dig', spots: [P({ label: 'x'.repeat(5000) })] }, { type: 'dig', thought: 7, spots: [P()] }, { type: 'dig', spots: [P({ label: '<img src=x>' })] }]) { const m = msg(bad); expect('dig malformed input does not crash: ' + JSON.stringify(bad).slice(0, 40), !/^THROW/.test(m), m.slice(0, 100)); }
+  // a spot id that is a name on Object.prototype, in the layout and the motion
+  { const d = mk({ type: 'dig', spots: [P({ label: 'constructor', digger: true }), P({ label: 'toString' })] }); expect('dig prototype ids validate', CORE.validate(d).length === 0, CORE.validate(d)[0]);
+    const M = CORE.buildModel(d), run = STAGES.runOf(M, 0), r = STAGES.layoutRun(M, run, { W: 1050, H: 640, top: 84, bottom: 12, screen: 'desk', style: 'paper' }), L = r.layouts[0], f = STAGES.interp(null, L, 0.5, 0.5);
+    expect('dig prototype ids move', f.dig.spots.length === 2 && f.texts.length >= 2, f.dig.spots.length + ' spots'); }
+}
+/* ---------- line: cases that need no example file ---------- */
+{
+  const ln = (series, extra) => ({ title: 'T', layout: 'lesson', style: 'paper', steps: [{ title: 'S', body: 'b', stage: Object.assign({ type: 'line', series }, extra || {}) }] });
+  const s1 = (id, pts, tone) => ({ id, label: id, points: pts, text: id + ' text', tone });
+  // from outside: on both examples, every dot lies in the stage and under no text
+  for (const f of ['stages-line', 'stages-line-stress']) for (const style of ['paper', 'blueprint']) for (const [gn, g] of GEOMS) {
+    const M = CORE.buildModel(Object.assign(JSON.parse(fs.readFileSync(path.join(here, 'examples', f + '.json'), 'utf8')), { style }));
+    for (let si = 0; si < M.steps.length; si++) {
+      if (!M.steps[si].flat || M.steps[si].sn.type !== 'line') continue;
+      const run = STAGES.runOf(M, si), o = Object.assign({ style }, g); o.H = g.H || STAGES.need(M, run, o, 640);
+      const L = STAGES.layoutRun(M, run, o).layouts[si];
+      const bad = L.dots.filter((d) => d.x - d.r < L.area.x0 || d.x + d.r > L.area.x1 || d.y - d.r < L.area.y0 || d.y + d.r > L.area.y1 || L.texts.some((t) => hit({ x0: d.x - d.r, x1: d.x + d.r, y0: d.y - d.r, y1: d.y + d.r }, t.box)));
+      expect('line dots ' + f + ' ' + style + ' ' + gn + ' step ' + (si + 1), !bad.length, bad.map((d) => d.id).join());
+    }
+  }
+  // negative values: the zero line lies between the lines, every dot and text stays inside the stage
+  const neg = ln([s1('up', [[0, -40], [5, 60]]), s1('down', [[0, 30], [5, -90]])], { marks: [{ at: 2, text: 'a mark' }] });
+  expect('line negative validates', CORE.validate(neg).length === 0, CORE.validate(neg)[0]);
+  for (const W of [1050, 368, 300]) {
+    const { r } = layoutsOf(neg, { W, H: W > 400 ? 640 : undefined, top: W > 400 ? 84 : 150, bottom: 12, screen: W > 400 ? 'desk' : 'phone' }), L = r.layouts[0], z = L.axes.find((a) => a.key === 'zero').y0;
+    check('line negative ' + W, L, L.area);
+    expect('line negative ' + W + ' zero line between the dots', L.dotsAll.some((d) => d.y < z) && L.dotsAll.some((d) => d.y > z), z + '');
+  }
+  // a point of value 0 sits on the bottom of the plot: its dot stays inside the stage, with and without marks, on a phone and on a desktop (R3-02)
+  for (const pts of [[[0, 0], [1, 1]], [[0, 0], [1, 0]], [[0, 5], [1, 0]]]) for (const W of [1050, 390, 300]) {
+    const z = ln([s1('a', pts)]), { r } = layoutsOf(z, { W, H: W > 400 ? 640 : undefined, top: W > 400 ? 84 : 150, bottom: 12, screen: W > 400 ? 'desk' : 'phone' }), L = r.layouts[0];
+    expect('line zero value fits ' + JSON.stringify(pts) + ' ' + W, L.fits, L.problems.join('; '));
+    expect('line zero value dots inside ' + JSON.stringify(pts) + ' ' + W, L.dots.every((d) => d.y + d.r <= L.area.y1 && d.y - d.r >= L.area.y0), L.dots.map((d) => d.y + d.r) + ' of ' + L.area.y1);
+  }
+  // two steps of a run share the scales: the points of step 1 are at the same pixels in step 2
+  { const d = ln([s1('a', [[0, 0], [8, 400], [14, 650]])], { upTo: 8 }); d.steps.push({ title: 'S2', body: 'b', stage: { type: 'line', series: [s1('a', [[0, 0], [8, 400], [14, 650]])] } });
+    const M = CORE.buildModel(d), run = STAGES.runOf(M, 0), r = STAGES.layoutRun(M, run, { style: 'paper', W: 1050, H: 640, top: 84, bottom: 12, screen: 'desk' }), a = r.layouts[0], b = r.layouts[1];
+    expect('line run is one run', run.from === 0 && run.to === 1);
+    expect('line scales are shared', a.dotsAll.every((d1, i) => d1.x === b.dotsAll[i].x && d1.y === b.dotsAll[i].y));
+    expect('line upTo draws part of the line', a.ux < b.ux && a.dots.length === 2 && b.dots.length === 3, a.dots.length + ' ' + b.dots.length);
+    const half = STAGES.interp(a, b, 0.5, 0.5), p = half.line.paths[0], end = p.pts[p.pts.length - 1][0];
+    expect('line halfway frame is partly drawn', end > a.ux + 1 && end < b.ux - 1, a.ux + ' ' + end + ' ' + b.ux);
+    expect('line end labels fade at the end', half.texts.every((t) => t.kind !== 'end' || t.op < 0.01) && STAGES.interp(a, b, 1, 1).texts.some((t) => t.kind === 'end' && t.op === 1));
+    expect('line entry draws from the first point', STAGES.interp(null, a, 0, 0).line.paths.length === 0 && STAGES.interp(null, a, 0.5, 0.5).line.paths.length === 1); }
+  // close ends stack inside the plot, and a key takes over when they cannot
+  { const d = ln([1, 2, 3, 4].map((k) => s1('s' + k, [[0, 0], [10, 100 + k]])));
+    const { r } = layoutsOf(d, { W: 1050, H: 640, top: 84, bottom: 12, screen: 'desk' }); check('line stacked ends', r.layouts[0], r.layouts[0].area); expect('line stacked ends use the column', r.mode === 'column', r.mode);
+    const p = layoutsOf(d, { W: 300, top: 150, bottom: 12, screen: 'phone' }); expect('line narrow phone uses the key', p.r.mode === 'key', p.r.mode); check('line key at 300', p.r.layouts[0], p.r.layouts[0].area); }
+  // malformed input never throws
+  for (const bad of [null, [], 7, 'x', {}, { type: 'line' }, { type: 'line', series: null }, { type: 'line', series: [null, 3, {}, { label: 'a', points: null }, { label: 'a', points: [[1, NaN], [Infinity, 2], 'x', [1]] }], marks: [null, { at: 'x' }], upTo: NaN, x: 5 }, { type: 'line', series: [s1('a', [[0, 0], [1, 1]])], marks: 'x', upTo: {} }]) {
+    let out; try { const d = ln([]); d.steps[0].stage = bad; out = CORE.validate(d); } catch (e) { out = null; }
+    expect('line malformed input does not throw: ' + JSON.stringify(bad), Array.isArray(out) && (bad && bad.type === 'line' && bad.series && bad.series.length === 1 && bad.marks === undefined ? true : out.length > 0), String(out));
+  }
+  // each message is reached once
+  const msg = (stage) => { const d = ln([]); d.steps[0].stage = stage; return CORE.validate(d).join(' | '); };
+  const good = [s1('a', [[0, 0], [8, 400]])];
+  const cases = [
+    ['no series', { type: 'line' }, /missing required field "series"/], ['too many series', { type: 'line', series: [1, 2, 3, 4, 5].map((k) => s1('s' + k, [[0, 0], [1, 1]])) }, /has 5 lines\. The limit is 4/],
+    ['text point', { type: 'line', series: [s1('a', [[0, 0], [8, '300']])] }, /Write each point as \[x, y\] with two numbers/], ['x must rise', { type: 'line', series: [s1('a', [[0, 0], [8, 1], [8, 2]])] }, /x values must rise/],
+    ['one point', { type: 'line', series: [s1('a', [[0, 0]])] }, /needs at least 2/], ['13 points', { type: 'line', series: [s1('a', Array.from({ length: 13 }, (_, i) => [i, i]))] }, /limit is 12/],
+    ['upTo above', { type: 'line', series: good, upTo: 20 }, /"upTo" is 20, but the series end at x 8/], ['upTo below', { type: 'line', series: good, upTo: -1 }, /before every point/],
+    ['4 marks', { type: 'line', series: good, marks: [1, 2, 3, 4].map((k) => ({ at: k, text: 'm' + k })) }, /limit is 3/], ['mark outside', { type: 'line', series: good, marks: [{ at: 20, text: 'm' }] }, /outside the points/],
+    ['mark twice', { type: 'line', series: good, marks: [{ at: 1, text: 'm' }, { at: 1, text: 'n' }] }, /same x as an earlier mark/], ['long label', { type: 'line', series: [Object.assign(s1('a', [[0, 0], [1, 1]]), { label: 'x'.repeat(21) })] }, /limit is 20/],
+    ['huge', { type: 'line', series: [s1('a', [[0, 0], [1, 5e13]])] }, /limit for x and y is 1e12/], ['tone', { type: 'line', series: [s1('a', [[0, 0], [1, 1]], 'grey')] }, /Use "muted"/],
+    ['type alias', { type: 'graph', series: good }, /Use "line"/], ['field alias', { type: 'line', series: good, upto: 3 }, /Rename it to "upTo"/], ['field typo', { type: 'line', series: good, mark: [] }, /Did you mean "marks"/]
+  ];
+  for (const [name, stage, re] of cases) expect('line message: ' + name, re.test(msg(stage)), msg(stage));
+}
+/* ---------- path stage (stage-path.js): shared helpers, validation messages, geometry checked from outside ---------- */
+{
+  const PATH = require(path.join(here, 'engine', 'stage-path.js'));
+  // fitSlots: priority wins an overlap, text wraps at spaces and is never cut, a text that cannot fit is dropped, a text is moved inside the area
+  const area = { x0: 0, x1: 200, y0: 0, y1: 100 }, meas = (t, s) => t.length * 6, slot = (id, text, x, y, pr, extra) => Object.assign({ id, text, x, y, align: 'start', maxW: 120, lines: 2, priority: pr, px: 10, font: 'mono' }, extra || {});
+  let fs1 = PATH.fitSlots([slot('lo', 'low priority', 10, 20, 1), slot('hi', 'high priority', 10, 20, 9)], area, meas);
+  expect('path fitSlots priority', fs1.placed.length === 1 && fs1.placed[0].id === 'hi' && fs1.dropped.join() === 'lo', JSON.stringify(fs1.dropped));
+  fs1 = PATH.fitSlots([slot('w', 'one two three four five six seven', 10, 50, 1, { lines: 3 })], area, meas);
+  expect('path fitSlots wraps at spaces', fs1.placed[0] && fs1.placed[0].lines.join('|') === 'one two three four|five six seven', JSON.stringify(fs1.placed[0] && fs1.placed[0].lines));
+  fs1 = PATH.fitSlots([slot('x', 'unbreakable-word-too-long-here', 10, 50, 1)], area, meas);
+  expect('path fitSlots never cuts a word', fs1.dropped.join() === 'x', JSON.stringify(fs1));
+  fs1 = PATH.fitSlots([slot('e', 'edge text', 190, 50, 1, { align: 'end' }), slot('r', 'right edge', 195, 80, 1)], area, meas);
+  expect('path fitSlots stays inside', fs1.placed.every((p) => p.box.x0 >= 0 && p.box.x1 <= 200), JSON.stringify(fs1.placed.map((p) => p.box)));
+  const fg = STAGES.figure(50, 100, 40, 'info'), fgb = fg[1];
+  expect('path figure: feet at y, h tall', Math.abs((100 - (fgb.cy - fgb.r)) - 40) < 0.5 && fg[0].d.indexOf('M') === 0, JSON.stringify(fg));
+  // each message of the validator, from a broken stage
+  const brk = (st) => CORE.validate({ title: 'T', layout: 'lesson', steps: [{ title: 'S', body: 'b', stage: Object.assign({ type: 'path', past: { label: 'behind', marks: ['a'] }, now: 'Today' }, st) }] }).join(' | ');
+  const msgs = [
+    ['missing past', { past: undefined }, /missing required field "past"/], ['past text', { past: 'x' }, /"past" must be an object/], ['past label', { past: { marks: [] } }, /past: missing required field "label"/],
+    ['marks 7', { past: { label: 'b', marks: ['1', '2', '3', '4', '5', '6', '7'] } }, /"marks" has 7 items. The limit is 6/], ['mark long', { past: { label: 'b', marks: ['12345678901'] } }, /mark 1 is 11 characters, the limit is 10/],
+    ['mark number', { past: { label: 'b', marks: [5] } }, /mark 1 must be a string/], ['now missing', { now: undefined }, /missing required field "now"/], ['now long', { now: 'x'.repeat(13) }, /"now" is 13 characters, the limit is 12/],
+    ['ahead 4', { ahead: [1, 2, 3, 4].map((i) => ({ id: 'a' + i, label: 'L' })) }, /"ahead" has 4 branches. The limit is 3/], ['ahead id', { ahead: [{ label: 'L' }] }, /missing required field "id"/],
+    ['ahead dup', { ahead: [{ id: 'a', label: 'L' }, { id: 'a', label: 'M' }] }, /duplicate id "a"/], ['ahead tone', { ahead: [{ id: 'a', label: 'L', tone: 'sucess' }] }, /Did you mean "ok"|not allowed/],
+    ['sub long', { ahead: [{ id: 'a', label: 'L', sub: 'x'.repeat(35) }] }, /"sub" is 35 characters, the limit is 34/], ['label long', { ahead: [{ id: 'a', label: 'x'.repeat(25) }] }, /"label" is 25 characters, the limit is 24/],
+    ['pull no ahead', { pull: { to: 'a', text: 't' } }, /the stage has no "ahead"/], ['pull to', { ahead: [{ id: 'a', label: 'L' }], pull: { to: 'b', text: 't' } }, /Use an "ahead" id: "a"/], ['pull text', { ahead: [{ id: 'a', label: 'L' }], pull: { to: 'a', text: 'x'.repeat(21) } }, /"text" is 21 characters, the limit is 20/],
+    ['walker', { ahead: [{ id: 'ab', label: 'L' }], walker: 'abb' }, /"walker" is "abb". Use "start", "now", or an "ahead" id: "ab"\. Did you mean "ab"\?/], ['walker case', { walker: 'Now' }, /Write it in lower case: "now"/], ['unknown key', { colour: 'red' }, /unknown field "colour"/], ['alias', { now: undefined, today: 'x' }, /Rename it to "now"/]
+  ];
+  for (const [name, st, re] of msgs) { const e = brk(st); expect('path message: ' + name, re.test(e), e.slice(0, 200)); }
+  expect('path valid stage', brk({ ahead: [{ id: 'a', label: 'A', sub: 's' }], pull: { to: 'a', text: 't' }, walker: 'a' }) === '');
+  // malformed input: no crash
+  for (const v of [null, [], 5, 'x', NaN, Infinity, { past: null }, { past: { label: {}, marks: [null] } }, { ahead: [null, 7, []] }, { ahead: 'x', pull: 3, walker: {} }, { now: 'x'.repeat(5000), past: { label: '<b>x</b>'.repeat(50) } }]) {
+    let ok = true; try { CORE.validate({ title: 'T', layout: 'lesson', steps: [{ title: 'S', body: 'b', stage: v === null || typeof v !== 'object' || Array.isArray(v) ? v : Object.assign({ type: 'path' }, v) }] }); } catch (e) { ok = false; }
+    expect('path malformed input does not crash: ' + JSON.stringify(v).slice(0, 40), ok);
+  }
+  // geometry, from outside the layout: no overlap, the pull arrow off every text and signpost, the walker on the drawn road, six marks thinned before they overlap
+  const hit2 = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1, inB = (p, b, g) => p[0] > b.x0 - g && p[0] < b.x1 + g && p[1] > b.y0 - g && p[1] < b.y1 + g;
+  const near = (L, x, y) => { const chains = [L.G.trunk].concat(Object.keys(L.G.branches).map((k) => L.G.branches[k])); let best = 1e9; chains.forEach((c) => c.pts.forEach((p, i) => { if (!i) return; const q = c.pts[i - 1], dx = p[0] - q[0], dy = p[1] - q[1], u = Math.max(0, Math.min(1, ((x - q[0]) * dx + (y - q[1]) * dy) / (dx * dx + dy * dy || 1))); best = Math.min(best, Math.hypot(q[0] + u * dx - x, q[1] + u * dy - y)); })); return best; }; // the distance to the drawn road (its segments)
+  const geoms = GEOMS.concat([['wide 600', { W: 600, H: 560, top: 84, bottom: 12, screen: 'desk' }]]);
+  for (const f of ['stages-path', 'stages-path-stress']) {
+    const data = JSON.parse(fs.readFileSync(path.join(here, 'examples', f + '.json'), 'utf8'));
+    for (const style of ['paper', 'blueprint']) {
+      const M = CORE.buildModel(Object.assign({}, data, { style }));
+      for (const [gn, g] of geoms) {
+        let si = 0;
+        while (si < M.steps.length) {
+          if (!M.steps[si].flat) { si++; continue; }
+          const run = STAGES.runOf(M, si), o = Object.assign({ style }, g); o.H = g.H || STAGES.need(M, run, o, 640);
+          const r = STAGES.layoutRun(M, run, o);
+          for (let s = run.from; s <= run.to; s++) {
+            const L = r.layouts[s], nm = `${f} ${style} ${gn} step ${s + 1}`, fails = [];
+            if (r.mode !== (g.screen === 'phone' ? 'tall' : 'wide')) fails.push('mode ' + r.mode);
+            if (L.pull) L.pull.chain.pts.forEach((p) => { L.texts.forEach((t) => { if (t.key !== 'pull' && inB(p, t.box, 0.5)) fails.push('pull crosses "' + t.text + '"'); }); L.plates.forEach((q) => { if (q.kind !== 'pull' && inB(p, q, 0.5)) fails.push('pull crosses the ' + q.kind + ' plate'); }); });
+            L.plates.forEach((a) => L.plates.forEach((b) => { if (a.key < b.key && hit2(a, b)) fails.push('plates ' + a.key + ' and ' + b.key + ' overlap'); }));
+            if (near(L, L.walker.x, L.walker.y) > 1.5) fails.push('the walker is off the road by ' + near(L, L.walker.x, L.walker.y).toFixed(1));
+            if (L.walker.y > L.area.y1 || L.walker.y - L.walker.h < L.area.y0) fails.push('the walker is outside the stage');
+            const marks = L.texts.filter((t) => t.key.indexOf('m:') === 0); marks.forEach((a) => marks.forEach((b) => { if (a.key < b.key && hit2(a.box, b.box)) fails.push('marks overlap'); }));
+            // the halfway frame: the walker is on the road
+            if (s > run.from) {
+              const fr = STAGES.interp(r.layouts[s - 1], L, 0.5, 0.5), w = fr.walker; if (near(L, w.x, w.y) > 1.5 && !(L.walker.spot === r.layouts[s - 1].walker.spot)) fails.push('the halfway walker is off the road');
+            }
+            checked++; if (fails.length) { bad++; console.log('FAIL ' + nm + ': ' + fails.slice(0, 3).join('; ')); }
+          }
+          si = run.to + 1;
+        }
+      }
+    }
+  }
+  // thinning: six marks on a narrow wide stage lose marks, never overlap
+  { const d = JSON.parse(fs.readFileSync(path.join(here, 'examples', 'stages-path-stress.json'), 'utf8')); const M = CORE.buildModel(Object.assign({}, d, { style: 'paper' })), run = STAGES.runOf(M, 0), r = STAGES.layoutRun(M, run, { W: 600, H: 560, top: 84, bottom: 12, screen: 'desk', style: 'paper' });
+    const n = r.layouts[0].texts.filter((t) => t.key.indexOf('m:') === 0).length; expect('path thins six marks at 600 wide', n > 0 && n < 6, 'kept ' + n); }
+}
+// path on a phone: the first mark sits at the start of the road and the last just above "now", as on a wide stage (R3-01)
+{
+  const M = CORE.buildModel(Object.assign(JSON.parse(fs.readFileSync(path.join(here, 'examples', 'stages-path.json'), 'utf8')), { style: 'paper' }));
+  const L = STAGES.layoutRun(M, STAGES.runOf(M, 0), { W: 390, H: 1e6, top: 150, bottom: 12, screen: 'phone', style: 'paper' }).layouts[0];
+  const ms = L.texts.filter((t) => t.key.indexOf('m:') === 0).sort((a, b) => b.cy - a.cy), now = L.texts.find((t) => t.key === 'now');
+  expect('path phone marks reach from the start to "now"', ms.length === 2 && L.G.startY - ms[0].cy <= 30 && ms[ms.length - 1].cy - now.cy <= 50, ms.map((t) => t.cy) + ' now ' + now.cy + ' start ' + L.G.startY);
+}
+// path: the longest "now" label and three branches, with text wider than the estimate (a real font): no road runs under it on a wide stage (R3-07)
+{
+  const d = JSON.parse(fs.readFileSync(path.join(here, 'examples', 'stages-path-stress.json'), 'utf8')); d.steps.forEach((st) => { if (st.stage && st.stage.type === 'path') st.stage.now = 'W'.repeat(12); });
+  const M = CORE.buildModel(Object.assign(d, { style: 'paper' })); let si = 0; while (!(M.steps[si].flat && M.steps[si].sn.type === 'path')) si++;
+  for (const [W, H, top] of [[1050, 680, 84], [1002, 505, 84], [1050, 640, 190]]) for (const k of [0.6, 0.66, 0.72]) {
+    const r = STAGES.layoutRun(M, STAGES.runOf(M, si), { W, H, top, bottom: 12, screen: 'desk', style: 'paper', measure: (t, px) => t.length * px * k });
+    for (const L of Object.values(r.layouts)) expect('path longest now label ' + W + 'x' + H + ' top ' + top + ' glyph ' + k + ' step ' + (L.step + 1), L.fits, L.problems.join('; '));
+  }
+}
+// panels and path grow with a large wide stage (one size per run), keep the phone as it was, and the path branches part within three road widths of the fork
+{
+  const lay = (file, W, H, top, screen) => { const M = CORE.buildModel(Object.assign(JSON.parse(fs.readFileSync(path.join(here, 'examples', file + '.json'), 'utf8')), { style: 'paper' })); let si = 0; while (!M.steps[si].flat || M.steps[si].sn.type !== file.replace('stages-', '')) si++; const run = STAGES.runOf(M, si); return STAGES.layoutRun(M, run, { W, H, top, bottom: 12, screen, style: 'paper' }); };
+  const big = lay('stages-panels', 1050, 680, 84, 'desk'), small = lay('stages-panels', 1004, 507, 190, 'desk'), ph = lay('stages-panels', 368, 1200, 150, 'phone');
+  const L0 = big.layouts[Object.keys(big.layouts)[0]];
+  expect('panels grow on a large stage', ['grand', 'large'].includes(L0.size) && L0.panels[0].fh >= 120, L0.size);
+  expect('panels on a phone are roomy or compact', ['roomy', 'compact'].includes(ph.layouts[Object.keys(ph.layouts)[0]].size));
+  for (const [W, H, top] of [[1050, 680, 84], [1440, 780, 84], [1004, 507, 190]]) {
+    const r = lay('stages-path', W, H, top, 'desk');
+    for (const L of Object.values(r.layouts)) {
+      expect('path fits ' + W + 'x' + H + ' step ' + (L.step + 1), L.fits, L.problems.join('; '));
+      const br = L.road.branches; let worst = 0;
+      for (let a = 0; a < br.length; a++) for (let b = a + 1; b < br.length; b++) br[a].chain.pts.forEach((p, i) => { if (br[b].chain.pts.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 2 * L.hw)) worst = Math.max(worst, br[a].chain.cum[i]); });
+      expect('path branches part cleanly ' + W + 'x' + H + ' step ' + (L.step + 1), worst <= 3 * L.hw, worst + ' px of overlap, road width ' + 2 * L.hw);
+    }
+    expect('path grows on ' + W + 'x' + H, W === 1004 || r.layouts[Object.keys(r.layouts)[0]].hw >= 14, 'hw ' + r.layouts[Object.keys(r.layouts)[0]].hw);
+  }
+}
+/* ---------- scales stage (stage-scales.js): validation messages, geometry checked from outside ---------- */
+{
+  const pan = (l, ws) => ({ label: l, weights: ws || [] });
+  const brk = (st) => CORE.validate({ title: 'T', layout: 'lesson', steps: [{ title: 'S', body: 'b', stage: Object.assign({ type: 'scales', left: pan('A', [{ text: '+1' }]), right: pan('B'), tips: 'level' }, st) }] }).join(' | ');
+  const w4 = [1, 2, 3, 4].map((i) => ({ text: 'w' + i }));
+  const msgs = [
+    ['missing left', { left: undefined }, /missing required field "left"/], ['pan text', { right: 'x' }, /"right" must be an object/], ['pan label', { left: { weights: [] } }, /left: missing required field "label"/],
+    ['label long', { left: pan('x'.repeat(5) + ' ' + 'y'.repeat(25)) }, /"label" is 31 characters, the limit is 24/], ['label word', { left: pan('x'.repeat(10)) }, /the word "x{10}" \(10 characters\).*limit is 9 per word/],
+    ['label blank', { left: pan('  ') }, /"label" is blank/], ['weights text', { left: { label: 'A', weights: 'x' } }, /"weights" must be an array/], ['weights 4', { left: pan('A', w4) }, /"weights" has 4 items. The limit is 3/],
+    ['weight object', { left: pan('A', [5]) }, /weight 1 must be an object/], ['weight text missing', { left: pan('A', [{}]) }, /weight 1: missing required field "text"/], ['weight text long', { left: pan('A', [{ text: 'x y'.repeat(6) }]) }, /"text" is 18 characters, the limit is 16/],
+    ['weight word', { left: pan('A', [{ text: 'x'.repeat(12) }]) }, /the word "x{12}" \(12 characters\).*limit is 11 per word/], ['weight number', { left: pan('A', [{ text: 5 }]) }, /"text" must be a string, got number. Write it in quotes/],
+    ['weight id', { left: pan('A', [{ id: '1a', text: 'x' }]) }, /"id" must be a short word/], ['weight dup id', { left: pan('A', [{ id: 'a', text: 'x' }]), right: pan('B', [{ id: 'a', text: 'y' }]) }, /duplicate id "a"/],
+    ['weight tone', { left: pan('A', [{ text: 'x', tone: 'sucess' }]) }, /Did you mean "ok"|not allowed/], ['weight look', { left: pan('A', [{ text: 'x', look: 'striped' }]) }, /Use "hatched"/],
+    ['tips missing', { tips: undefined }, /missing required field "tips"/], ['tips typo', { tips: 'lefft' }, /Did you mean "left"/], ['tips alias', { tips: 'balanced' }, /Use "level"/], ['tips case', { tips: 'Left' }, /Write it in lower case: "left"/],
+    ['tips field alias', { tips: undefined, heavier: 'left' }, /Rename it to "tips"/], ['caption long', { caption: 'x '.repeat(46) }, /"caption" is 92 characters, the limit is 90/], ['caption word', { caption: 'x'.repeat(31) }, /limit is 30 per word/],
+    ['type alias', { type: 'balance' }, /Use "scales"/], ['unknown key', { colour: 'red' }, /unknown field "colour"/], ['unit blank', { unit: ' ' }, /"unit" is blank/], ['pan key typo', { left: { label: 'A', weight: [] } }, /Rename it to "weights"/]
+  ];
+  for (const [name, st, re] of msgs) { const e = brk(st); expect('scales message: ' + name, re.test(e), e.slice(0, 220)); }
+  expect('scales message: weight id long', /"id" must be a short word.*24 characters or fewer/.test(brk({ left: pan('A', [{ id: 'a'.repeat(25), text: 'x' }]) })), brk({ left: pan('A', [{ id: 'a'.repeat(25), text: 'x' }]) }));
+  expect('scales message: weight id of 24 characters is valid', brk({ left: pan('A', [{ id: 'a'.repeat(24), text: 'x' }]) }) === '');
+  { // R4-11 the text alternative of a weight that does not count, R4-10 the build note names weights
+    const sn = CORE.buildModel({ title: 'T', layout: 'lesson', style: 'paper', steps: [{ title: 'S', body: 'b', stage: { type: 'scales', left: pan('A', [{ text: '$4', look: 'hatched' }, { text: '$5', look: 'outline' }]), right: pan('B'), tips: 'level' } }] });
+    const d = STAGES.describe(sn.steps[0].sn), n = STAGES.notes(sn, [{ o: { W: 1050, H: 120, top: 84, bottom: 12, screen: 'desk' } }]).join(' ');
+    expect('scales describe: a hatched and an outline weight do not count', d.includes('$4 (shown, does not count), $5 (shown, does not count)'), d);
+    expect('scales note: a stage that does not fit names weights, not rows', /Remove a weight or shorten the weight texts/.test(n) && !/Remove a row/.test(n), n); }
+  expect('scales valid stage', brk({ left: pan('A', w4.slice(0, 3)), caption: 'ok' }) === '');
+  for (const v of [null, [], 5, 'x', NaN, Infinity, { left: null, right: [] }, { left: { label: {}, weights: [null, 7, []] } }, { left: { label: '<b>x</b>'.repeat(50), weights: [{ text: { a: 1 }, id: [] }] }, tips: {} }, { tips: 'x'.repeat(5000), caption: 7 }]) {
+    let ok = true; try { CORE.validate({ title: 'T', layout: 'lesson', steps: [{ title: 'S', body: 'b', stage: v === null || typeof v !== 'object' || Array.isArray(v) ? v : Object.assign({ type: 'scales' }, v) }] }); } catch (e) { ok = false; }
+    expect('scales malformed input does not crash: ' + JSON.stringify(v).slice(0, 40), ok);
+  }
+  // geometry, from outside the layout: every weight stands on its pan inside the strings' reach, the pans clear each other and the stand, one geometry over a run
+  const hit2 = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+  const geoms = GEOMS.concat([['wide 600', { W: 600, H: 560, top: 84, bottom: 12, screen: 'desk' }], ['phone 320', { W: 320, top: 150, bottom: 12, screen: 'phone', grow: true }]]);
+  for (const f of ['stages-scales', 'stages-scales-stress']) {
+    const data = JSON.parse(fs.readFileSync(path.join(here, 'examples', f + '.json'), 'utf8'));
+    for (const style of ['paper', 'blueprint']) {
+      const M = CORE.buildModel(Object.assign({}, data, { style }));
+      for (const [gn, g] of geoms) {
+        let si = 0;
+        while (si < M.steps.length) {
+          if (!M.steps[si].flat) { si++; continue; }
+          const run = STAGES.runOf(M, si), o = Object.assign({ style }, g); o.H = g.H || STAGES.need(M, run, o, 640);
+          const r = STAGES.layoutRun(M, run, o);
+          for (let s = run.from; s <= run.to; s++) {
+            const L = r.layouts[s], nm = `${f} ${style} ${gn} step ${s + 1}`, fails = [], G = L.G;
+            L.weights.forEach((a) => L.weights.forEach((b) => { if (a.key < b.key && hit2(a.box, b.box)) fails.push('weights ' + a.key + ' and ' + b.key + ' overlap'); }));
+            { const fr = STAGES.frameOf(L).g; // a stack: the lowest weight sits just above its pan, each next one just above the weight under it
+              for (const sd of ['l', 'r']) { const pn = fr.pans.find((q) => q.key === sd); let under = pn.y0;
+                L.weights.filter((w) => w.side === sd).sort((x, y) => y.box.y1 - x.box.y1).forEach((w) => { if (w.box.y1 > under + 0.5 || w.box.y1 < under - G.g - 4) fails.push('weight ' + w.key + ' does not stand on ' + (under === pn.y0 ? 'its pan' : 'the weight under it')); under = w.box.y0; }); } }
+            L.weights.forEach((w) => { if (w.box.x0 < L.area.x0 - 0.5 || w.box.x1 > L.area.x1 + 0.5 || w.box.y0 < L.area.y0 - 0.5 || w.box.y1 > L.area.y1 + 0.5) fails.push('weight ' + w.key + ' is outside the stage'); });
+            if (2 * G.Lb - G.pw < 24) fails.push('the pans are ' + (2 * G.Lb - G.pw) + ' px apart');
+            if (L.G.Lb !== r.layouts[run.from].G.Lb || L.G.py !== r.layouts[run.from].G.py) fails.push('the geometry changes inside a run');
+            L.texts.filter((t) => t.key.indexOf('t:') === 0).forEach((t) => { const w = L.weights.find((q) => q.key === t.own); if (!w || t.box.x0 < w.box.x0 || t.box.x1 > w.box.x1) fails.push('the text "' + t.text + '" leaves its weight'); });
+            if (s > run.from) { // the halfway frame: weights that stay ride their pan, and no weight leaves the stage
+              const fr = STAGES.interp(r.layouts[s - 1], L, 0.5, 0.5);
+              fr.g.weights.forEach((w) => { if (w.y1 < L.area.y0 - 0.5 || w.y0 > L.area.y1 + 0.5) fails.push('a weight is outside the stage at halfway'); });
+              if (fr.texts.some((t) => t.op > 0.05 && t.key.indexOf('t:') === 0)) fails.push('a weight text shows at halfway');
+            }
+            checked++; if (fails.length) { bad++; console.log('FAIL ' + nm + ': ' + fails.slice(0, 3).join('; ')); }
+          }
+          si = run.to + 1;
+        }
+      }
+    }
+  }
+  // a run needs no more than the stage cap when a smaller size fits (the stress run at 700 px needed 822 px at the largest size)
+  { const M = CORE.buildModel(Object.assign(JSON.parse(fs.readFileSync(path.join(here, 'examples', 'stages-scales-stress.json'), 'utf8')), { style: 'paper' })), o = { W: 700, top: 84, bottom: 12, screen: 'desk', style: 'paper' };
+    const big = STAGES.need(M, STAGES.runOf(M, 0), o), capped = STAGES.need(M, STAGES.runOf(M, 0), o, 640);
+    expect('scales need stays within the cap when a smaller size fits', capped <= 640 && big > 640, big + ' uncapped, ' + capped + ' capped'); }
+  // the tilt follows "tips": the heavier end is down; the caption moves to the step panel on a stage with no room, never a pan label
+  { const M = CORE.buildModel(Object.assign(JSON.parse(fs.readFileSync(path.join(here, 'examples', 'stages-scales.json'), 'utf8')), { style: 'paper' }));
+    const r = STAGES.layoutRun(M, STAGES.runOf(M, 0), { W: 1050, H: 640, top: 84, bottom: 12, screen: 'desk', style: 'paper' });
+    expect('scales tips right: right end down', r.layouts[0].ang === -1 && STAGES.frameOf(r.layouts[0]).g.beam.y1 > STAGES.frameOf(r.layouts[0]).g.beam.y0);
+    expect('scales tips left: left end down', r.layouts[1].ang === 1 && STAGES.frameOf(r.layouts[1]).g.beam.y0 > STAGES.frameOf(r.layouts[1]).g.beam.y1);
+    // a weight that enters keeps its shape and its own pan, never rises past its beam end, and the weights never overlap
+    for (const [W, H, screen] of [[1050, 640, 'desk'], [320, 700, 'phone']]) {
+      const rr = STAGES.layoutRun(M, STAGES.runOf(M, 0), { W, H, top: 84, bottom: 12, screen, style: 'paper' }), L3 = rr.layouts[1], bad = []; // step 2 holds a stack of two weights
+      for (const p of [0.1, 0.3, 0.5, 0.8]) {
+        const g = STAGES.interp(null, L3, p, p).g, ws = g.weights;
+        ws.forEach((w, i) => {
+          const end = w.x0 < g.pivot.x ? g.beam.y0 : g.beam.y1;
+          if (Math.abs(w.y1 - w.y0 - L3.G.wh) > 0.01 || Math.abs(w.x1 - w.x0 - L3.G.blk) > 0.01) bad.push('shape p=' + p);
+          if (w.y0 < end + 3) bad.push('past the beam end p=' + p);
+          ws.forEach((v, k) => { if (k > i && w.x0 < v.x1 && v.x0 < w.x1 && w.y0 < v.y1 && v.y0 < w.y1) bad.push('overlap p=' + p); });
+        });
+      }
+      expect(`scales entry keeps its weights apart and whole at ${W} px`, !bad.length, bad.slice(0, 3).join('; '));
+    }
+    const tiny = STAGES.layoutRun(M, STAGES.runOf(M, 0), { W: 1050, H: 200, top: 84, bottom: 12, screen: 'desk', style: 'paper' });
+    expect('scales caption goes to the panel when the stage is short', tiny.layouts[0].dropped.some((d) => d.kind === 'caption') && tiny.layouts[0].texts.every((t) => t.cls !== 'g'), JSON.stringify(tiny.layouts[0].dropped)); }
+}
+/* ---------- pull stage (stage-pull.js): validation messages, geometry and motion checked from outside ---------- */
+{
+  const mk = (id, a, g) => ({ id, label: 'Row ' + id, anchor: { value: a }, guess: { value: g } });
+  const brk = (st) => CORE.validate({ title: 'T', layout: 'lesson', steps: [{ title: 'S', body: 'b', stage: Object.assign({ type: 'pull', min: 0, max: 100, rows: [mk('a', 10, 25), mk('b', 65, 45)] }, st) }] }).join(' | ');
+  const msgs = [
+    ['min missing', { min: undefined }, /missing required field "min"/], ['min text', { min: '0' }, /"min" must be a number.*Remove the quotes/], ['min above max', { min: 100, max: 50 }, /"min" \(100\) must be less than "max" \(50\)/],
+    ['rows missing', { rows: undefined }, /missing required field "rows"/], ['rows 4', { rows: [1, 2, 3, 4].map((i) => mk('r' + i, 1, 2)) }, /"rows" has 4 rows. The limit is 3/], ['row object', { rows: [5] }, /row 1 must be an object/],
+    ['label missing', { rows: [{ anchor: { value: 1 }, guess: { value: 2 } }] }, /row 1: missing required field "label"/], ['label word', { rows: [{ label: 'x'.repeat(15), anchor: { value: 1 }, guess: { value: 2 } }] }, /the word "x{15}" \(15 characters\).*limit is 14 per word/],
+    ['anchor missing', { rows: [{ label: 'A', guess: { value: 2 } }] }, /missing required field "anchor"/], ['guess missing', { rows: [{ label: 'A', anchor: { value: 2 } }] }, /missing required field "guess"/],
+    ['value text', { rows: [{ label: 'A', anchor: { value: '10' }, guess: { value: 2 } }] }, /"value" must be a number.*Remove the quotes/], ['value outside', { rows: [{ label: 'A', anchor: { value: 130 }, guess: { value: 2 } }] }, /"value" is 130, outside min..max \(0 to 100\)/],
+    ['value missing', { rows: [{ label: 'A', anchor: {}, guess: { value: 2 } }] }, /anchor: missing required field "value"/], ['mark key typo', { rows: [{ label: 'A', anchor: { valu: 1 }, guess: { value: 2 } }] }, /Did you mean "value"/],
+    ['mark text long', { rows: [{ label: 'A', anchor: { value: 1, text: 'x '.repeat(9) }, guess: { value: 2 } }] }, /"text" is 18 characters, the limit is 16/], ['mark tone', { rows: [{ label: 'A', anchor: { value: 1, tone: 'sucess' }, guess: { value: 2 } }] }, /Did you mean "ok"|not allowed/],
+    ['row id', { rows: [{ id: '1a', label: 'A', anchor: { value: 1 }, guess: { value: 2 } }] }, /"id" must be a short word/], ['row duplicate', { rows: [mk('a', 1, 2), mk('a', 3, 4)] }, /duplicate row id "a"/],
+    ['gap type', { gap: 'x' }, /gap must be an object/], ['gap text missing', { gap: { from: 'a', to: 'b' } }, /gap: missing required field "text"/], ['gap unknown id', { gap: { from: 'a', to: 'c', text: 'x' } }, /"to" is "c", which is not a row id.*Row ids: "a", "b"/],
+    ['gap id typo', { rows: [mk('low', 1, 2), mk('high', 3, 4)], gap: { from: 'low', to: 'hihg', text: 'x' } }, /Did you mean "high"/], ['gap same', { gap: { from: 'a', to: 'a', text: 'x' } }, /A bracket joins two different rows/],
+    ['gap text long', { gap: { from: 'a', to: 'b', text: 'x '.repeat(21) } }, /"text" is 42 characters, the limit is 40/], ['ticks outside', { ticks: [0, 150] }, /tick 2 \(150\) is outside min..max/], ['ticks order', { ticks: [50, 20] }, /must be greater than the tick before it/],
+    ['ticks type', { ticks: 'x' }, /"ticks" must be an array/], ['ticks 8', { ticks: [0, 1, 2, 3, 4, 5, 6, 7] }, /"ticks" has 8 values. The limit is 7/], ['caption long', { caption: 'x '.repeat(46) }, /"caption" is 92 characters/],
+    ['type alias', { type: 'numberline' }, /Use "pull"/], ['unknown key', { colour: 'red' }, /unknown field "colour"/], ['key alias', { rows: undefined, lanes: [mk('a', 1, 2)] }, /Rename it to "rows"/], ['unit blank', { unit: ' ' }, /"unit" is blank/]
+  ];
+  for (const [name, st, re] of msgs) { const e = brk(st); expect('pull message: ' + name, re.test(e), e.slice(0, 220)); }
+  expect('pull valid stage', brk({ gap: { from: 'a', to: 'b', text: '20 points' }, ticks: [0, 50, 100], caption: 'ok' }) === '');
+  for (const v of [null, [], 5, 'x', NaN, { rows: null, min: {}, max: [] }, { min: 0, max: 1, rows: [{ label: {}, anchor: [], guess: null }], gap: { from: 1, to: [], text: 5 }, ticks: [null, 'a'] }, { min: 0, max: 1, rows: 'x', gap: 3 }, { unit: 'x'.repeat(5000), caption: 7 }]) {
+    let ok = true; try { CORE.validate({ title: 'T', layout: 'lesson', steps: [{ title: 'S', body: 'b', stage: v === null || typeof v !== 'object' || Array.isArray(v) ? v : Object.assign({ type: 'pull' }, v) }] }); } catch (e) { ok = false; }
+    expect('pull malformed input does not crash: ' + JSON.stringify(v).slice(0, 40), ok);
+  }
+  { const sn = CORE.buildModel({ title: 'T', layout: 'lesson', style: 'paper', steps: [{ title: 'S', body: 'b', stage: { type: 'pull', unit: '%', min: 0, max: 100, rows: [{ id: 'low', label: 'Wheel at 10', anchor: { value: 10, text: '10' }, guess: { value: 25, text: 'guess 25' } }, { id: 'high', label: 'Wheel at 65', anchor: { value: 65 }, guess: { value: 45 } }], gap: { from: 'low', to: 'high', text: '20 points' } } }] });
+    const d = STAGES.describe(sn.steps[0].sn);
+    expect('pull describe: a row and the gap', d.includes('Wheel at 10: starts at 10, stops at guess 25.') && d.includes('Wheel at 65: starts at 65, stops at 45.') && d.includes('The gap between Wheel at 10 and Wheel at 65: 20 points.'), d); }
+  // geometry, from outside: every text and shape lies inside the stage, nothing overlaps, one geometry over a run, the end frame shows everything
+  const geoms = GEOMS.concat([['wide 600', { W: 600, H: 560, top: 84, bottom: 12, screen: 'desk' }], ['phone 320', { W: 320, top: 150, bottom: 12, screen: 'phone', grow: true }]]);
+  for (const f of ['stages-pull', 'stages-pull-stress']) {
+    const data = JSON.parse(fs.readFileSync(path.join(here, 'examples', f + '.json'), 'utf8'));
+    for (const style of ['paper', 'blueprint']) {
+      const M = CORE.buildModel(Object.assign({}, data, { style }));
+      for (const [gn, g] of geoms) {
+        let si = 0;
+        while (si < M.steps.length) {
+          if (!M.steps[si].flat) { si++; continue; }
+          const run = STAGES.runOf(M, si), o = Object.assign({ style }, g); o.H = g.H || STAGES.need(M, run, o, 640);
+          const r = STAGES.layoutRun(M, run, o);
+          for (let s = run.from; s <= run.to; s++) {
+            const L = r.layouts[s], nm = `${f} ${style} ${gn} step ${s + 1}`, fails = [], fr = STAGES.frameOf(L), sn = M.steps[s].sn;
+            if (!L.fits) fails.push('does not fit: ' + L.problems.slice(0, 2).join('; '));
+            if (L.G.px0 !== r.layouts[run.from].G.px0 || L.G.ty[0] !== r.layouts[run.from].G.ty[0]) fails.push('the geometry changes inside a run');
+            L.rows.forEach((row) => { const r0 = sn.rows.find((q) => q.id === row.key), want = (v) => L.G.px0 + (v - sn.min) / (sn.max - sn.min) * (L.G.px1 - L.G.px0);
+              if (Math.abs(row.ax - want(r0.anchor.value)) > 1e-6 || Math.abs(row.gx - want(r0.guess.value)) > 1e-6) fails.push('row ' + row.key + ' is off the shared scale'); });
+            if (fr.texts.some((t) => t.op < 0.99)) fails.push('the end frame hides a text');
+            if (sn.caption && !L.dropped.length && !L.texts.some((t) => t.cls === 'g')) fails.push('the caption is neither shown nor listed');
+            // motion: the dot starts hidden, never passes its guess, only moves toward it, and the timeline ends on the end frame
+            if (s === run.from) {
+              L.rows.forEach((row) => { let last = null, ok = true;
+                for (let q = 0; q <= 60; q++) { const t = q / 60, d = STAGES.interp(null, L, t, t).g.rows.find((x) => x.key === row.key), dir = Math.sign(row.gx - row.ax) || 1;
+                  if (d.dot.op > 0.01) { if (last !== null && (d.dot.x - last) * dir < -1e-6) ok = false; if ((d.dot.x - row.gx) * dir > 1e-6) ok = false; last = d.dot.x; } }
+                if (!ok) fails.push('the dot of ' + row.key + ' does not move toward its guess'); });
+              if (STAGES.interp(null, L, 0, 0).g.rows.some((x) => x.pin.op > 0.01 || x.dot.op > 0.01)) fails.push('a pin or dot shows at the start');
+              const e1 = STAGES.interp(null, L, 1, 1), pick = (f2) => JSON.stringify(f2.g.rows.map((x) => [x.dot.x, x.pin.x, x.pin.y, x.pin.op, x.dot.op]));
+              if (pick(e1) !== pick(fr)) fails.push('the timeline does not end on the end frame');
+            }
+            checked++; if (fails.length) { bad++; console.log('FAIL ' + nm + ': ' + fails.slice(0, 3).join('; ')); }
+          }
+          si = run.to + 1;
+        }
+      }
+    }
+  }
+  // a row that stays in the next step starts where it stood; a row of another run fades in after the old drawing fades out
+  { const M = CORE.buildModel(Object.assign(JSON.parse(fs.readFileSync(path.join(here, 'examples', 'stages-pull.json'), 'utf8')), { style: 'paper' })), o = { W: 1050, H: 640, top: 84, bottom: 12, screen: 'desk', style: 'paper' };
+    const r = STAGES.layoutRun(M, STAGES.runOf(M, 0), o), r3 = STAGES.layoutRun(M, STAGES.runOf(M, 2), o);
+    const f0 = STAGES.interp(r.layouts[0], r.layouts[1], 0, 0), low0 = f0.g.rows.find((x) => x.key === 'low'), lowEnd = STAGES.frameOf(r.layouts[0]).g.rows.find((x) => x.key === 'low');
+    expect('pull a row that stays starts where it stood', Math.abs(low0.dot.x - lowEnd.dot.x) < 1e-6 && low0.dot.op === 1);
+    const fadeOut = STAGES.interp(r.layouts[1], r3.layouts[2], 0.5, 0.1);
+    expect('pull another run fades the old drawing out first', fadeOut.g.op < 1 && fadeOut.g.rows.some((x) => x.key === 'low')); }
+}
+// R1-07 contrast of the flat stage tokens
+{
+  const { checkTokens } = await import('./tokens.mjs'), t = checkTokens();
+  t.notes.forEach((n) => console.log('note: ' + n));
+  expect('R1-07 token contrast', !t.fails.length, t.fails.join('; '));
+}
+console.log(bad ? `selftest: FAILED, ${bad} of ${checked} layouts` : `selftest: ok, ${checked} layouts`);
+process.exit(bad ? 1 : 0);

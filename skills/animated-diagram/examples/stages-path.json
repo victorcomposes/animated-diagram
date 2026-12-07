@@ -1,0 +1,241 @@
+{
+  "title": "Sunk cost fallacy",
+  "subtitle": "A lesson that mixes the diagram and the path stage",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": [
+    "Path stage",
+    "Beginner"
+  ],
+  "kinds": {
+    "sunk": {
+      "label": "already spent",
+      "color": "gray"
+    },
+    "loss": {
+      "label": "growing loss",
+      "color": "rose"
+    }
+  },
+  "metrics": [
+    {
+      "id": "spent",
+      "label": "Spent",
+      "icon": "hourglass"
+    },
+    {
+      "id": "netA",
+      "label": "Net of A",
+      "icon": "gauge"
+    },
+    {
+      "id": "netB",
+      "label": "Net of B",
+      "icon": "gauge"
+    },
+    {
+      "id": "choice",
+      "label": "Choice",
+      "icon": "check"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "spent",
+      "label": "Already spent",
+      "icon": "storage",
+      "tone": "gray",
+      "col": 0,
+      "row": 3
+    },
+    {
+      "id": "decide",
+      "label": "Decision today",
+      "icon": "user",
+      "col": 2,
+      "row": 3
+    },
+    {
+      "id": "finish",
+      "label": "A: finish in-house",
+      "icon": "server",
+      "col": 4,
+      "row": 0
+    }
+  ],
+  "links": [
+    {
+      "from": "spent",
+      "to": "decide",
+      "dashed": true
+    },
+    {
+      "from": "decide",
+      "to": "finish"
+    }
+  ],
+  "steps": [
+    {
+      "title": "The road so far",
+      "short": "What is behind",
+      "tag": "Sunk cost",
+      "body": "An invented example. Your team has spent 8 months and **$400k** on an in-house secrets vault. It is half done.\n\nThat spend is a **sunk cost**: gone whichever option you pick. Arkes and Blumer define the sunk cost effect as a greater tendency to continue once money, effort or time is invested.",
+      "stage": {
+        "type": "path",
+        "past": {
+          "label": "behind you: $400k, cannot change",
+          "marks": [
+            "start",
+            "month 8"
+          ]
+        },
+        "now": "Today",
+        "walker": "now"
+      },
+      "metrics": {
+        "spent": "$400k"
+      },
+      "changed": [
+        "Spent: $400k",
+        "Gone either way"
+      ]
+    },
+    {
+      "title": "Two roads ahead",
+      "short": "The fork",
+      "tag": "Rule",
+      "body": "**A**: finish in-house. It needs **$300k** more for **$400k** of value. **B**: buy a managed vault for **$150k** and get the same **$400k**.\n\nCompare only future cost and value. A nets +$100k and B nets +$250k. The $400k is spent under both, so it cannot change which is better.",
+      "stage": {
+        "type": "path",
+        "past": {
+          "label": "behind you: $400k, cannot change",
+          "marks": [
+            "start",
+            "month 8"
+          ]
+        },
+        "now": "Today",
+        "ahead": [
+          {
+            "id": "a",
+            "label": "A: finish in-house",
+            "sub": "$300k more, then +$100k net"
+          },
+          {
+            "id": "b",
+            "label": "B: buy a vault",
+            "sub": "$150k more, then +$250k net",
+            "tone": "ok"
+          }
+        ],
+        "walker": "now"
+      },
+      "metrics": {
+        "netA": "+$100k",
+        "netB": "+$250k",
+        "choice": "B"
+      },
+      "changed": [
+        "A: +$100k",
+        "B: +$250k"
+      ]
+    },
+    {
+      "title": "The pull of the spend",
+      "short": "The pull",
+      "tag": "Trap",
+      "body": "\"If we buy, the $400k was wasted.\" That charges the spend to B only. B looks like -$150k, and A wins.\n\nWhy: stopping admits the money was wasted (Arkes and Blumer). It makes the spend a certain loss, and losses hurt more than equal gains please (prospect theory). People also justify their own earlier choice (Staw).",
+      "stage": {
+        "type": "path",
+        "past": {
+          "label": "behind you: $400k, cannot change",
+          "marks": [
+            "start",
+            "month 8"
+          ]
+        },
+        "now": "Today",
+        "ahead": [
+          {
+            "id": "a",
+            "label": "A: finish in-house",
+            "sub": "$300k more, then +$100k net"
+          },
+          {
+            "id": "b",
+            "label": "B: buy a vault",
+            "sub": "$150k more, then +$250k net",
+            "tone": "ok"
+          }
+        ],
+        "pull": {
+          "to": "a",
+          "text": "don't waste it"
+        },
+        "walker": "a"
+      },
+      "metrics": {
+        "netB": "-$150k wrong",
+        "choice": "A (trap)"
+      },
+      "changed": [
+        "Spend charged to B",
+        "Choice flips to A"
+      ]
+    },
+    {
+      "title": "The loss grows",
+      "short": "The loss grows",
+      "tag": "Escalation",
+      "body": "The team chose A. Six months on it has spent **$250k** more and still needs **$200k**. Spent is now $650k, and the pull is stronger.\n\nThis is **escalation of commitment**: persisting with a failing course of action.",
+      "show": [
+        "finish"
+      ],
+      "focus": [
+        "spent",
+        "decide",
+        "finish"
+      ],
+      "status": {
+        "finish": "error"
+      },
+      "packets": [
+        {
+          "from": "decide",
+          "to": "finish",
+          "kind": "loss",
+          "label": "$250k more"
+        },
+        {
+          "from": "finish",
+          "to": "decide",
+          "kind": "loss",
+          "label": "needs $200k more"
+        }
+      ],
+      "labels": [
+        {
+          "at": "finish",
+          "text": "over budget again",
+          "tone": "error",
+          "icon": "alert"
+        },
+        {
+          "at": "spent",
+          "text": "$400k + $250k",
+          "tone": "warn"
+        }
+      ],
+      "metrics": {
+        "spent": "$650k",
+        "netA": "re-estimate",
+        "netB": "+$250k",
+        "choice": "A again"
+      },
+      "changed": [
+        "Spent: $650k",
+        "Still needs $200k"
+      ]
+    }
+  ]
+}

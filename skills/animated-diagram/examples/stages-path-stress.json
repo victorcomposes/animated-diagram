@@ -1,0 +1,167 @@
+{
+  "title": "Path stress",
+  "subtitle": "Every limit of the path stage at once",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": [
+    "Stress",
+    "Test"
+  ],
+  "metrics": [
+    {
+      "id": "m1",
+      "label": "Metric 1",
+      "icon": "gauge"
+    },
+    {
+      "id": "m2",
+      "label": "Metric 2",
+      "icon": "gauge"
+    },
+    {
+      "id": "m3",
+      "label": "Metric 3",
+      "icon": "gauge"
+    },
+    {
+      "id": "m4",
+      "label": "Metric 4",
+      "icon": "gauge"
+    },
+    {
+      "id": "m5",
+      "label": "Metric 5",
+      "icon": "gauge"
+    },
+    {
+      "id": "m6",
+      "label": "Metric 6",
+      "icon": "gauge"
+    }
+  ],
+  "steps": [
+    {
+      "title": "Past only",
+      "body": "Stress step. All limits at once.",
+      "stage": {
+        "type": "path",
+        "past": {
+          "label": "behind you: $400k, cannot change",
+          "marks": [
+            "start",
+            "month 2",
+            "month 4",
+            "month 6",
+            "month 8",
+            "month 10"
+          ]
+        },
+        "now": "Today 12345",
+        "walker": "start"
+      },
+      "metrics": {
+        "m1": "1"
+      }
+    },
+    {
+      "title": "Three roads",
+      "body": "Stress step. All limits at once.",
+      "stage": {
+        "type": "path",
+        "past": {
+          "label": "behind you: $400k, cannot change",
+          "marks": [
+            "start",
+            "month 2",
+            "month 4",
+            "month 6",
+            "month 8",
+            "month 10"
+          ]
+        },
+        "now": "Today 12345",
+        "ahead": [
+          {
+            "id": "a",
+            "label": "A: finish in-house, now!",
+            "sub": "$300k more, then +$100k net now.",
+            "tone": "info"
+          },
+          {
+            "id": "b",
+            "label": "B: buy a managed vault.",
+            "sub": "$150k more, then +$250k net now.",
+            "tone": "ok"
+          },
+          {
+            "id": "c",
+            "label": "C: stop all of the work.",
+            "sub": "$0 more, then -$400k spent so far",
+            "tone": "warn"
+          }
+        ],
+        "pull": {
+          "to": "c",
+          "text": "twenty chars of pull"
+        },
+        "walker": "c"
+      },
+      "metrics": {
+        "m1": "1"
+      }
+    },
+    {
+      "title": "One road",
+      "body": "Stress step. All limits at once.",
+      "stage": {
+        "type": "path",
+        "past": {
+          "label": "behind you: $400k, cannot change",
+          "marks": [
+            "start"
+          ]
+        },
+        "now": "Today 12345",
+        "ahead": [
+          {
+            "id": "a",
+            "label": "A: finish in-house, now!",
+            "sub": "$300k more, then +$100k net now.",
+            "tone": "info"
+          }
+        ],
+        "pull": {
+          "to": "a",
+          "text": "don't waste it"
+        },
+        "walker": "a"
+      },
+      "metrics": {
+        "m1": "1"
+      }
+    },
+    {
+      "title": "Back to now",
+      "body": "Stress step. All limits at once.",
+      "stage": {
+        "type": "path",
+        "past": {
+          "label": "behind you: $400k, cannot change",
+          "marks": [
+            "start",
+            "month 2",
+            "month 4",
+            "month 6",
+            "month 8",
+            "month 10"
+          ]
+        },
+        "now": "Today 12345",
+        "walker": "now"
+      },
+      "metrics": {
+        "m1": "1"
+      }
+    }
+  ]
+}

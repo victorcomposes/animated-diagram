@@ -1,0 +1,115 @@
+{
+  "title": "A lens",
+  "subtitle": "How it feels, then how it is",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": [
+    "Readings"
+  ],
+  "steps": [
+    {
+      "title": "Judge only the future",
+      "short": "The rule",
+      "tag": "Rule",
+      "body": "**A** nets +$100k and **B** nets +$250k. The $400k is spent under both, so it cannot change which is better.",
+      "stage": {
+        "type": "bars",
+        "left": "past",
+        "right": "future",
+        "zero": "Today",
+        "rows": [
+          {
+            "id": "keep",
+            "label": "Keep building",
+            "right": {
+              "value": 100,
+              "text": "+$100k"
+            }
+          },
+          {
+            "id": "stop",
+            "label": "Stop and buy",
+            "right": {
+              "value": 250,
+              "text": "+$250k",
+              "tone": "ok"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "title": "The pull of the spend",
+      "short": "The pull",
+      "tag": "Trap",
+      "body": "\"If we buy, the $400k was wasted.\" That charges the spend to B only. B looks like -$150k, and A wins.",
+      "stage": {
+        "type": "bars",
+        "left": "past",
+        "right": "future",
+        "zero": "Today",
+        "readings": [
+          {
+            "name": "How it feels",
+            "rows": [
+              {
+                "id": "stop",
+                "label": "Stop and buy",
+                "left": {
+                  "value": 400,
+                  "text": "-$400k wasted",
+                  "id": "s0",
+                  "tone": "error"
+                }
+              },
+              {
+                "id": "keep",
+                "label": "Keep building",
+                "left": {
+                  "value": 0,
+                  "text": "nothing lost yet",
+                  "id": "k0",
+                  "look": "outline"
+                }
+              }
+            ]
+          },
+          {
+            "name": "How it is",
+            "rows": [
+              {
+                "id": "stop",
+                "label": "Stop and buy",
+                "left": {
+                  "value": 400,
+                  "text": "$400k gone",
+                  "id": "s0",
+                  "look": "hatched"
+                },
+                "right": {
+                  "value": 250,
+                  "text": "+$250k",
+                  "tone": "ok"
+                }
+              },
+              {
+                "id": "keep",
+                "label": "Keep building",
+                "left": {
+                  "value": 400,
+                  "text": "$400k gone",
+                  "id": "k0",
+                  "look": "hatched"
+                },
+                "right": {
+                  "value": 100,
+                  "text": "+$100k"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

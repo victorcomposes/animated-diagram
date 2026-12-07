@@ -1,0 +1,370 @@
+{
+  "title": "Bars stress two",
+  "subtitle": "Groups and a lens at every limit",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": [
+    "Stress"
+  ],
+  "metrics": [
+    {
+      "id": "a",
+      "label": "Metric chip 1 label",
+      "icon": "gauge"
+    },
+    {
+      "id": "b",
+      "label": "Metric chip 2 label",
+      "icon": "clock"
+    },
+    {
+      "id": "c",
+      "label": "Metric chip 3 label",
+      "icon": "check"
+    },
+    {
+      "id": "d",
+      "label": "Metric chip 4 label",
+      "icon": "info"
+    },
+    {
+      "id": "e",
+      "label": "Metric chip 5 label",
+      "icon": "list"
+    },
+    {
+      "id": "f",
+      "label": "Metric chip 6 label",
+      "icon": "layers"
+    }
+  ],
+  "steps": [
+    {
+      "title": "Six rows in two groups",
+      "short": "Two groups",
+      "tag": "Groups",
+      "body": "Six rows in two groups, each with a heading of 24 characters, labels of 24 characters and texts of 16 characters on both sides.",
+      "metrics": {
+        "a": "1,000,000,000",
+        "b": "1",
+        "c": "0",
+        "d": "42",
+        "e": "2 groups",
+        "f": "6 rows"
+      },
+      "stage": {
+        "type": "bars",
+        "left": "Left caption",
+        "right": "Right capt.",
+        "zero": "Zero marker",
+        "caption": "This caption has ninety characters so that it must wrap on a phone and still fit the stage",
+        "rows": [
+          {
+            "id": "r1",
+            "label": "Row 1: Long label abcdef",
+            "note": "Note 1 holds forty characters of text ab",
+            "left": {
+              "value": 1000000000,
+              "text": "left text 000001",
+              "id": "l1"
+            },
+            "right": {
+              "value": 1,
+              "text": "right text 00001",
+              "id": "rt1"
+            },
+            "group": "First group heading 24ch"
+          },
+          {
+            "id": "r2",
+            "label": "Row 2: Long label abcdef",
+            "note": "Note 2 holds forty characters of text ab",
+            "left": {
+              "value": 500000000,
+              "text": "left text 000002",
+              "id": "l2"
+            },
+            "right": {
+              "value": 3,
+              "text": "right text 00002",
+              "id": "rt2"
+            },
+            "group": "First group heading 24ch"
+          },
+          {
+            "id": "r3",
+            "label": "Row 3: Long label abcdef",
+            "note": "Note 3 holds forty characters of text ab",
+            "left": {
+              "value": 12345,
+              "text": "left text 000003",
+              "id": "l3"
+            },
+            "right": {
+              "value": 700000000,
+              "text": "right text 00003",
+              "id": "rt3"
+            },
+            "group": "First group heading 24ch"
+          },
+          {
+            "id": "r4",
+            "label": "Row 4: Long label abcdef",
+            "note": "Note 4 holds forty characters of text ab",
+            "left": {
+              "value": 1,
+              "text": "left text 000004",
+              "id": "l4"
+            },
+            "right": {
+              "value": 1000000000,
+              "text": "right text 00004",
+              "id": "rt4"
+            },
+            "group": "Second group heading 24c"
+          },
+          {
+            "id": "r5",
+            "label": "Row 5: Long label abcdef",
+            "note": "Note 5 holds forty characters of text ab",
+            "left": {
+              "value": 0,
+              "text": "left text 000005",
+              "id": "l5"
+            },
+            "right": {
+              "value": 250000,
+              "text": "right text 00005",
+              "id": "rt5"
+            },
+            "group": "Second group heading 24c"
+          },
+          {
+            "id": "r6",
+            "label": "Row 6: Long label abcdef",
+            "note": "Note 6 holds forty characters of text ab",
+            "left": {
+              "value": 42,
+              "text": "left text 000006",
+              "id": "l6"
+            },
+            "right": {
+              "value": 42,
+              "text": "right text 00006",
+              "id": "rt6"
+            },
+            "group": "Second group heading 24c"
+          }
+        ]
+      }
+    },
+    {
+      "title": "A lens at every limit",
+      "short": "Lens",
+      "tag": "Readings",
+      "body": "Two readings of the same six rows. Each name has 20 characters. The strip above the rows names both, and the second one is the end state.",
+      "metrics": {
+        "a": "2 readings"
+      },
+      "stage": {
+        "type": "bars",
+        "left": "Left caption",
+        "right": "Right capt.",
+        "zero": "Zero marker",
+        "caption": "This caption has ninety characters so that it must wrap on a phone and still fit the stage",
+        "readings": [
+          {
+            "name": "Reading one 20 chars",
+            "rows": [
+              {
+                "id": "r1",
+                "label": "Row 1: Long label abcdef",
+                "note": "Note 1 holds forty characters of text ab",
+                "left": {
+                  "value": 1000000000,
+                  "text": "left text 000001",
+                  "id": "l1"
+                },
+                "right": {
+                  "value": 1,
+                  "text": "right text 00001",
+                  "id": "rt1"
+                }
+              },
+              {
+                "id": "r2",
+                "label": "Row 2: Long label abcdef",
+                "note": "Note 2 holds forty characters of text ab",
+                "left": {
+                  "value": 500000000,
+                  "text": "left text 000002",
+                  "id": "l2"
+                },
+                "right": {
+                  "value": 3,
+                  "text": "right text 00002",
+                  "id": "rt2"
+                }
+              },
+              {
+                "id": "r3",
+                "label": "Row 3: Long label abcdef",
+                "note": "Note 3 holds forty characters of text ab",
+                "left": {
+                  "value": 12345,
+                  "text": "left text 000003",
+                  "id": "l3"
+                },
+                "right": {
+                  "value": 700000000,
+                  "text": "right text 00003",
+                  "id": "rt3"
+                }
+              },
+              {
+                "id": "r4",
+                "label": "Row 4: Long label abcdef",
+                "note": "Note 4 holds forty characters of text ab",
+                "left": {
+                  "value": 1,
+                  "text": "left text 000004",
+                  "id": "l4"
+                },
+                "right": {
+                  "value": 1000000000,
+                  "text": "right text 00004",
+                  "id": "rt4"
+                }
+              },
+              {
+                "id": "r5",
+                "label": "Row 5: Long label abcdef",
+                "note": "Note 5 holds forty characters of text ab",
+                "left": {
+                  "value": 0,
+                  "text": "left text 000005",
+                  "id": "l5"
+                },
+                "right": {
+                  "value": 250000,
+                  "text": "right text 00005",
+                  "id": "rt5"
+                }
+              },
+              {
+                "id": "r6",
+                "label": "Row 6: Long label abcdef",
+                "note": "Note 6 holds forty characters of text ab",
+                "left": {
+                  "value": 42,
+                  "text": "left text 000006",
+                  "id": "l6"
+                },
+                "right": {
+                  "value": 42,
+                  "text": "right text 00006",
+                  "id": "rt6"
+                }
+              }
+            ]
+          },
+          {
+            "name": "Reading two 20 chars",
+            "rows": [
+              {
+                "id": "r1",
+                "label": "Row 1: Long label abcdef",
+                "note": "Note 1 holds forty characters of text ab",
+                "left": {
+                  "value": 3,
+                  "text": "left text 000001",
+                  "id": "l1"
+                },
+                "right": {
+                  "value": 900000000,
+                  "text": "right text 00001",
+                  "id": "rt1"
+                }
+              },
+              {
+                "id": "r2",
+                "label": "Row 2: Long label abcdef",
+                "note": "Note 2 holds forty characters of text ab",
+                "left": {
+                  "value": 1000000000,
+                  "text": "left text 000002",
+                  "id": "l2"
+                },
+                "right": {
+                  "value": 1000000000,
+                  "text": "right text 00002",
+                  "id": "rt2"
+                }
+              },
+              {
+                "id": "r3",
+                "label": "Row 3: Long label abcdef",
+                "note": "Note 3 holds forty characters of text ab",
+                "left": {
+                  "value": 0,
+                  "text": "left text 000003",
+                  "id": "l3"
+                },
+                "right": {
+                  "value": 0,
+                  "text": "right text 00003",
+                  "id": "rt3"
+                }
+              },
+              {
+                "id": "r4",
+                "label": "Row 4: Long label abcdef",
+                "note": "Note 4 holds forty characters of text ab",
+                "left": {
+                  "value": 7,
+                  "text": "left text 000004",
+                  "id": "l4"
+                },
+                "right": {
+                  "value": 12,
+                  "text": "right text 00004",
+                  "id": "rt4"
+                }
+              },
+              {
+                "id": "r5",
+                "label": "Row 5: Long label abcdef",
+                "note": "Note 5 holds forty characters of text ab",
+                "left": {
+                  "value": 800000000,
+                  "text": "left text 000005",
+                  "id": "l5"
+                },
+                "right": {
+                  "value": 1,
+                  "text": "right text 00005",
+                  "id": "rt5"
+                }
+              },
+              {
+                "id": "r6",
+                "label": "Row 6: Long label abcdef",
+                "note": "Note 6 holds forty characters of text ab",
+                "left": {
+                  "value": 1,
+                  "text": "left text 000006",
+                  "id": "l6"
+                },
+                "right": {
+                  "value": 1,
+                  "text": "right text 00006",
+                  "id": "rt6"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

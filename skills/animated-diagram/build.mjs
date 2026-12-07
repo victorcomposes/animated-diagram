@@ -11,6 +11,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const ICONS = require(path.join(here, 'engine', 'icons.js'));
 const CORE = require(path.join(here, 'engine', 'core.js'));
+const STAGES = require(path.join(here, 'engine', 'stages.js'));
 const read = (f) => fs.readFileSync(path.join(here, 'engine', f), 'utf8');
 
 function fail(lines) {
@@ -73,13 +74,17 @@ function buildLesson(inFile, outFile) {
   const theme = data.theme || 'auto';
   const dark = style === 'blueprint' ? '#070d22' : '#17140f';
   const light = style === 'blueprint' ? '#e6edfb' : '#f1e9db';
+  const STAGE_TYPE_FILES = ['panels', 'line', 'path', 'dig', 'scales', 'pull']; // hook dig, hook scales, hook pull
+  const script = (file) => String.fromCharCode(10) + '<script>' + String.fromCharCode(10) + read(file) + String.fromCharCode(10) + '</script>';
   const BS = String.fromCharCode(92);
   const json = JSON.stringify(data).replace(/</g, BS + 'u003c').replace(new RegExp(String.fromCharCode(0x2028), 'g'), BS + 'u2028').replace(new RegExp(String.fromCharCode(0x2029), 'g'), BS + 'u2029');
   const html = fill(read('template.html'), {
     TITLE: data.title.replace(/&/g, '&amp;').replace(/</g, '&lt;'),
     DESCRIPTION: (data.subtitle || data.title).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'),
     STYLE: style, THEME: theme, LAYOUT: layout, BODYBG: theme === 'light' ? light : dark,
-    CSS: read('style.css'), DATA: json, ICONS: read('icons.js'), CORE: read('core.js'), RUNTIME: read('runtime.js')
+    CSS: read('style.css'), DATA: json, ICONS: read('icons.js'), CORE: read('core.js'), RUNTIME: read('runtime.js'),
+    // the stage scripts ride along only when some step has a stage. A stage type's two files (stage-<type>.js, stageview-<type>.js) ride along only when a step uses that type, and load before the shared stage scripts.
+    STAGES: data.steps.some((s) => s && s.stage !== undefined) ? STAGE_TYPE_FILES.filter((t) => data.steps.some((s) => s && s.stage && s.stage.type === t)).map((t) => script('stage-' + t + '.js') + script('stageview-' + t + '.js')).join('') + script('stages.js') + script('stageview.js') : ''
   });
   fs.mkdirSync(path.dirname(path.resolve(outFile)), { recursive: true });
   fs.writeFileSync(outFile, html);
@@ -105,6 +110,7 @@ function solverNotes(model, data) {
   const routes = CORE.routeAll(model);
   for (const [kind, g] of screens) {
     for (let si = net ? -1 : 0; si < model.steps.length; si++) {
+      if (!net && si >= 0 && model.steps[si].flat) continue; // a flat stage has its own layout, noted below
       const L = CORE.solveStep(model, si, { ...g, screen: kind, routes });
       for (const it of CORE.hiddenInStep(L)) {
         const n = CORE.hiddenNote(it, si, kind);
@@ -114,6 +120,13 @@ function solverNotes(model, data) {
         if (!seen.has(msg)) { seen.add(msg); out.push(msg); }
       }
     }
+  }
+  // flat stages: the texts a run moves to the step panel, and a layout that cannot fit
+  if (model.steps.some((s) => s.flat)) {
+    out.push(...STAGES.notes(model, [
+      { o: { W: 1050, H: 640, top: 84, bottom: 12, screen: 'desk', style: model.style } },
+      { o: { W: 368, top: 150, bottom: 12, screen: 'phone', style: model.style }, grow: true, cap: 640 }
+    ]));
   }
   // a very short link has an arrow that is hard to see
   for (const l of model.links) {

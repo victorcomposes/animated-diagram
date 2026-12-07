@@ -1,0 +1,58 @@
+{
+  "title": "Sunk cost fallacy: the hole",
+  "subtitle": "A lesson that mixes the diagram and the hole scene",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": ["The hole", "Beginner"],
+  "kinds": {
+    "sunk": { "label": "already spent", "color": "gray" }
+  },
+  "nodes": [
+    { "id": "spent", "label": "Already spent", "icon": "storage", "tone": "gray", "col": 0, "row": 1 },
+    { "id": "decide", "label": "Decision today", "icon": "user", "col": 2, "row": 1 }
+  ],
+  "links": [
+    { "from": "spent", "to": "decide", "dashed": true }
+  ],
+  "steps": [
+    {
+      "title": "A half-built vault",
+      "short": "What is sunk",
+      "tag": "Sunk cost",
+      "body": "An invented example. Your team has spent 8 months and **$400k** on an in-house secrets vault. It is half done.\n\nThat spend is a **sunk cost**: gone whichever option you pick.",
+      "show": ["spent", "decide"],
+      "focus": ["spent", "decide"],
+      "packets": [{ "from": "spent", "to": "decide", "kind": "sunk", "label": "$400k, 8 months" }],
+      "changed": ["Spent: $400k", "Gone either way"]
+    },
+    {
+      "title": "How deep you dug",
+      "short": "The hole",
+      "tag": "The rule",
+      "body": "Think of the vault as a hole. **A** has $400k dug and $300k still to dig for $400k of value. **B** is a fresh spot: $150k for the same $400k.\n\nHow deep you dug does not move the treasure.",
+      "stage": { "type": "dig", "dugLabel": "dug so far", "spots": [
+        { "id": "a", "label": "A: finish in-house", "dug": 400, "dugText": "$400k", "left": 300, "leftText": "$300k more", "prize": "value: $400k", "digger": true },
+        { "id": "b", "label": "B: buy a vault", "dug": 0, "left": 150, "leftText": "$150k", "prize": "same value: $400k" } ] },
+      "changed": ["A: $400k dug, $300k more", "B: $150k, same value"]
+    },
+    {
+      "title": "The pull",
+      "short": "The pull",
+      "tag": "Pull",
+      "body": "The $400k is already dug, so buying feels like a waste. That is the pull of a sunk cost.\n\nCompare only what is still to dig: **$300k** against **$150k**.",
+      "stage": { "type": "dig", "dugLabel": "dug so far", "thought": "If we buy, the $400k was wasted.", "spots": [
+        { "id": "a", "label": "A: finish in-house", "dug": 400, "dugText": "$400k", "left": 300, "leftText": "$300k more", "prize": "value: $400k", "digger": true },
+        { "id": "b", "label": "B: buy a vault", "dug": 0, "left": 150, "leftText": "$150k", "prize": "same value: $400k" } ] },
+      "changed": ["The pull: do not waste the $400k"]
+    },
+    {
+      "title": "Six months on",
+      "short": "Six months on",
+      "tag": "Escalation",
+      "body": "The team chose A. Six months on it has spent **$250k** more and still needs **$200k**. Spent is now $650k, and the pull is stronger.",
+      "stage": { "type": "dig", "dugLabel": "dug so far", "spots": [
+        { "id": "a", "label": "A: finish in-house", "dug": 650, "dugText": "$650k", "left": 200, "leftText": "$200k more", "digger": true } ] },
+      "changed": ["Spent: $650k", "Still needs $200k"]
+    }
+  ]
+}

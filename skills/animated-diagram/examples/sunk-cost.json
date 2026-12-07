@@ -1,0 +1,381 @@
+{
+  "title": "Sunk cost fallacy",
+  "subtitle": "Decide on future costs and benefits, not on what is already spent",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": [
+    "7 min",
+    "Beginner"
+  ],
+  "outcomes": [
+    "What a sunk cost is and why it should not count",
+    "Why people keep investing anyway",
+    "What the experiments found, and how strong it is",
+    "When continuing is a sound choice",
+    "Three counter-moves for your next project review"
+  ],
+  "metrics": [
+    {
+      "id": "spent",
+      "label": "Spent",
+      "icon": "hourglass"
+    },
+    {
+      "id": "netA",
+      "label": "Net of A",
+      "icon": "gauge"
+    },
+    {
+      "id": "netB",
+      "label": "Net of B",
+      "icon": "gauge"
+    },
+    {
+      "id": "choice",
+      "label": "Choice",
+      "icon": "check"
+    }
+  ],
+  "steps": [
+    {
+      "title": "A half-built vault",
+      "short": "What is sunk",
+      "tag": "Sunk cost",
+      "body": "An invented example. Your team has spent 8 months and **$400k** on an in-house secrets vault. It is half done.\n\nThat spend is a **sunk cost**: gone whichever option you pick. Arkes and Blumer define the sunk cost effect as a greater tendency to continue once money, effort or time is invested.",
+      "metrics": {
+        "spent": "$400k"
+      },
+      "changed": [
+        "Spent: $400k",
+        "Gone either way"
+      ],
+      "stage": {
+        "type": "path",
+        "past": {
+          "label": "$400k, 8 months, gone either way",
+          "marks": [
+            "start",
+            "month 8"
+          ]
+        },
+        "now": "Today",
+        "walker": "now"
+      }
+    },
+    {
+      "title": "Judge only the future",
+      "short": "The rule",
+      "tag": "Rule",
+      "body": "**A**: finish in-house. It needs **$300k** more for **$400k** of value. **B**: buy a managed vault for **$150k** and get the same **$400k**.\n\nCompare only future cost and value. A nets +$100k and B nets +$250k. The $400k is spent under both, so it cannot change which is better.",
+      "changed": [
+        "A: +$100k",
+        "B: +$250k"
+      ],
+      "metrics": {
+        "netA": "+$100k",
+        "netB": "+$250k",
+        "choice": "B"
+      },
+      "stage": {
+        "type": "bars",
+        "unit": "$k",
+        "left": "past",
+        "right": "future",
+        "zero": "Today",
+        "rows": [
+          {
+            "id": "sunk",
+            "label": "Already spent",
+            "left": {
+              "value": 400,
+              "text": "$400k",
+              "id": "spend",
+              "look": "hatched"
+            },
+            "note": "the same under A and under B"
+          },
+          {
+            "id": "a",
+            "label": "A: finish in-house",
+            "right": {
+              "value": 100,
+              "text": "+$100k"
+            },
+            "note": "$400k value - $300k more"
+          },
+          {
+            "id": "b",
+            "label": "B: buy a vault",
+            "right": {
+              "value": 250,
+              "text": "+$250k",
+              "tone": "ok"
+            },
+            "note": "$400k - $150k"
+          }
+        ]
+      }
+    },
+    {
+      "title": "The pull of the spend",
+      "short": "The pull",
+      "tag": "Trap",
+      "body": "\"If we buy, the $400k was wasted.\" That charges the spend to B only. B looks like -$150k, and A wins.\n\nWhy: stopping admits the money was wasted (Arkes and Blumer). It makes the spend a certain loss, and losses hurt more than equal gains please (prospect theory). People also justify their own earlier choice (Staw).",
+      "changed": [
+        "Spend charged to B",
+        "Choice flips to A"
+      ],
+      "metrics": {
+        "netB": "-$150k wrong",
+        "choice": "A (trap)"
+      },
+      "stage": {
+        "type": "bars",
+        "unit": "$k",
+        "left": "past",
+        "right": "future",
+        "zero": "Today",
+        "readings": [
+          {
+            "name": "How it is",
+            "rows": [
+              {
+                "id": "sunk",
+                "label": "Already spent",
+                "left": {
+                  "value": 400,
+                  "text": "$400k",
+                  "id": "spend",
+                  "look": "hatched"
+                },
+                "note": "the same under A and under B"
+              },
+              {
+                "id": "a",
+                "label": "A: finish in-house",
+                "right": {
+                  "value": 100,
+                  "text": "+$100k"
+                },
+                "note": "$400k value - $300k more"
+              },
+              {
+                "id": "b",
+                "label": "B: buy a vault",
+                "right": {
+                  "value": 250,
+                  "text": "+$250k",
+                  "tone": "ok"
+                },
+                "note": "$400k - $150k"
+              }
+            ]
+          },
+          {
+            "name": "How it feels",
+            "rows": [
+              {
+                "id": "sunk",
+                "label": "Already spent"
+              },
+              {
+                "id": "a",
+                "label": "A: finish in-house",
+                "right": {
+                  "value": 100,
+                  "text": "+$100k"
+                },
+                "note": "$400k value - $300k more"
+              },
+              {
+                "id": "b",
+                "label": "B, as the trap sees it",
+                "right": {
+                  "value": 250,
+                  "text": "+$250k",
+                  "tone": "ok"
+                },
+                "note": "$400k - $150k",
+                "left": {
+                  "value": 400,
+                  "text": "-$400k wasted",
+                  "id": "spend",
+                  "tone": "error"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "title": "Tickets and a plane",
+      "short": "The evidence",
+      "tag": "Evidence",
+      "body": "Arkes and Blumer (1985) sold theater season tickets at random prices, so only the sunk cost differed. In the first half of the season, full-price buyers used 4.11 tickets, the discounted ones about 3.3.\n\nWith a project 90% done and a better rival, 41 of 48 would finish it. With nothing spent, 10 of 60 would fund it. A 2015 meta-analysis found a moderate effect, mostly in hypothetical scenarios.",
+      "metrics": {
+        "netB": "+$250k",
+        "choice": ""
+      },
+      "stage": {
+        "type": "bars",
+        "unit": "tickets",
+        "rows": [
+          {
+            "group": "Paid full price",
+            "id": "full",
+            "label": "Tickets used",
+            "right": {
+              "value": 4.11,
+              "text": "4.11"
+            }
+          },
+          {
+            "group": "Paid less",
+            "id": "less",
+            "label": "Tickets used",
+            "right": {
+              "value": 3.3,
+              "text": "about 3.3"
+            }
+          }
+        ],
+        "caption": "Prices were random, so only the sunk cost differed. First half of the season."
+      }
+    },
+    {
+      "title": "The loss grows",
+      "short": "The loss grows",
+      "tag": "Escalation",
+      "body": "The team chose A. Six months on it has spent **$250k** more and still needs **$200k**. Spent is now $650k, and the pull is stronger.\n\nThis is **escalation of commitment**: persisting with a failing course of action. Staw found people put the most money into a failing choice they were responsible for. The sunk cost effect is one driver of it.",
+      "metrics": {
+        "spent": "$650k",
+        "netA": "re-estimate",
+        "choice": "A again"
+      },
+      "changed": [
+        "Spent: $650k",
+        "Still needs $200k"
+      ],
+      "stage": {
+        "type": "line",
+        "x": "months",
+        "marks": [
+          {
+            "at": 8,
+            "text": "month 8: decide"
+          },
+          {
+            "at": 14,
+            "text": "month 14: decide again"
+          }
+        ],
+        "series": [
+          {
+            "id": "spent",
+            "label": "Spent",
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                8,
+                400
+              ],
+              [
+                14,
+                650
+              ]
+            ],
+            "text": "$650k",
+            "tone": "muted"
+          },
+          {
+            "id": "left",
+            "label": "A: left to finish",
+            "points": [
+              [
+                8,
+                300
+              ],
+              [
+                14,
+                200
+              ]
+            ],
+            "text": "$200k",
+            "tone": "warn"
+          }
+        ]
+      }
+    },
+    {
+      "title": "When to keep going",
+      "short": "Sound reasons",
+      "tag": "Sound reason",
+      "body": "Continuing is right when the future numbers favour it. A may be nearly done, so little cost is left. Leaving a signed contract may cost an exit penalty: a future cost of switching, so count it. Lost customer trust is a future cost too.\n\nThe test: does the reason name a cost or benefit still to come?",
+      "metrics": {
+        "netA": "",
+        "netB": "",
+        "choice": "depends"
+      },
+      "changed": [
+        "Penalty: future cost"
+      ],
+      "stage": {
+        "type": "panels",
+        "lit": 4,
+        "panels": [
+          {
+            "who": "Nearly done",
+            "says": "A may be nearly done, so little cost is left."
+          },
+          {
+            "who": "Exit penalty",
+            "says": "A future cost of switching, so count it."
+          },
+          {
+            "who": "Lost trust",
+            "says": "Lost customer trust is a future cost too."
+          },
+          {
+            "who": "The test",
+            "says": "Does the reason name a cost or benefit still to come?"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Counter-moves",
+      "short": "Counter-moves",
+      "tag": "Counter-move",
+      "body": "Set **kill criteria** at the start: a spend, date or result that forces a fresh decision. Ask: **would I start this today?** Let someone who did not make the first call decide. Staw saw less escalation in people not responsible for the first choice, but a 2021 replication found no escalation at all.\n\nThe studies test the bias, not these fixes.",
+      "metrics": {
+        "choice": "re-decide"
+      },
+      "changed": [
+        "Kill criteria",
+        "Start it today?"
+      ],
+      "stage": {
+        "type": "panels",
+        "unit": "moves",
+        "panels": [
+          {
+            "who": "Kill criteria",
+            "says": "At the start: a spend, date or result that forces a fresh decision."
+          },
+          {
+            "who": "Ask",
+            "says": "Would I start this today?"
+          },
+          {
+            "who": "Someone else",
+            "says": "Let someone who did not make the first call decide."
+          }
+        ]
+      }
+    }
+  ]
+}

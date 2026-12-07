@@ -1,0 +1,194 @@
+{
+  "title": "Panels stress: every limit at once",
+  "subtitle": "4 panels, 80 characters each, words of 16 characters, 24 character names, 6 metric chips",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": [
+    "Stress"
+  ],
+  "metrics": [
+    {
+      "id": "spent",
+      "label": "Spent"
+    },
+    {
+      "id": "neta",
+      "label": "Net of A"
+    },
+    {
+      "id": "netb",
+      "label": "Net of B"
+    },
+    {
+      "id": "choice",
+      "label": "Choice"
+    },
+    {
+      "id": "risk",
+      "label": "Risk"
+    },
+    {
+      "id": "date",
+      "label": "Date"
+    }
+  ],
+  "steps": [
+    {
+      "title": "Four people",
+      "short": "Four people",
+      "tag": "Panels",
+      "body": "Four panels with the longest text the stage allows. The fourth panel is lit.",
+      "stage": {
+        "type": "panels",
+        "lit": 4,
+        "panels": [
+          {
+            "id": "a",
+            "who": "Chief Review Committee A",
+            "says": "Incontrovertibly misappropriation continues, uncharacteristic and wasteful.",
+            "tone": "orange"
+          },
+          {
+            "id": "b",
+            "who": "Sunk Cost Sentinel Two",
+            "says": "Unquestionably reconsideration, unrecoverable expenditure, misunderstanding",
+            "tone": "blue"
+          },
+          {
+            "id": "c",
+            "who": "The Independent Reviewer",
+            "says": "Straightforward: consideration, responsibility, recommendation, accountability",
+            "tone": "green"
+          },
+          {
+            "id": "d",
+            "who": "A new decider",
+            "says": "The $650k is gone either way. B has the best future net, so choose B.",
+            "tone": "purple"
+          }
+        ]
+      },
+      "changed": [
+        "Four people"
+      ],
+      "metrics": {
+        "spent": "$650k",
+        "neta": "+$100k",
+        "netb": "+$250k",
+        "choice": "B",
+        "risk": "high",
+        "date": "Q3"
+      }
+    },
+    {
+      "title": "One person",
+      "short": "One person",
+      "tag": "Panels",
+      "body": "One panel only, the fewest after the most. The other three leave.",
+      "stage": {
+        "type": "panels",
+        "lit": 1,
+        "panels": [
+          {
+            "id": "d",
+            "who": "A new decider",
+            "says": "Would we start this today?",
+            "tone": "purple"
+          }
+        ]
+      },
+      "changed": [
+        "Four people"
+      ],
+      "metrics": {
+        "spent": "$650k",
+        "neta": "+$100k",
+        "netb": "+$250k",
+        "choice": "B",
+        "risk": "high",
+        "date": "Q3"
+      }
+    },
+    {
+      "title": "Four again",
+      "short": "Four again",
+      "tag": "Panels",
+      "body": "The four panels return, matched by id. The first is lit.",
+      "stage": {
+        "type": "panels",
+        "lit": 1,
+        "panels": [
+          {
+            "id": "a",
+            "who": "Chief Review Committee A",
+            "says": "Incontrovertibly misappropriation continues, uncharacteristic and wasteful.",
+            "tone": "orange"
+          },
+          {
+            "id": "b",
+            "who": "Sunk Cost Sentinel Two",
+            "says": "Unquestionably reconsideration, unrecoverable expenditure, misunderstanding",
+            "tone": "blue"
+          },
+          {
+            "id": "c",
+            "who": "The Independent Reviewer",
+            "says": "Straightforward: consideration, responsibility, recommendation, accountability",
+            "tone": "green"
+          },
+          {
+            "id": "d",
+            "who": "A new decider",
+            "says": "The $650k is gone either way. B has the best future net, so choose B.",
+            "tone": "purple"
+          }
+        ]
+      },
+      "changed": [
+        "Four people"
+      ],
+      "metrics": {
+        "spent": "$650k",
+        "neta": "+$100k",
+        "netb": "+$250k",
+        "choice": "B",
+        "risk": "high",
+        "date": "Q3"
+      }
+    },
+    {
+      "title": "Another unit",
+      "short": "Another unit",
+      "tag": "Panels",
+      "body": "A step with its own unit starts a run of its own. Markup in the text stays text.",
+      "stage": {
+        "type": "panels",
+        "lit": 2,
+        "panels": [
+          {
+            "who": "<b>Tom</b> & Co",
+            "says": "Say <i>no</i> & \"stop\" now, before more is spent.",
+            "tone": "rose"
+          },
+          {
+            "who": "Hi",
+            "says": "Quick yes.",
+            "tone": "teal"
+          }
+        ],
+        "unit": "second"
+      },
+      "changed": [
+        "Four people"
+      ],
+      "metrics": {
+        "spent": "$650k",
+        "neta": "+$100k",
+        "netb": "+$250k",
+        "choice": "B",
+        "risk": "high",
+        "date": "Q3"
+      }
+    }
+  ]
+}

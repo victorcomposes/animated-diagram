@@ -1,0 +1,350 @@
+/* animated-diagram stage "line": a chart that draws itself over time. Pure: validation, normalising, layout, motion frames and text alternative.
+ * No DOM, runs in node (build, selftest) and in the browser. 1 to 4 series of points on a shared x axis, joined by straight lines, a dot at each given point,
+ * optional vertical marks with a text, an end label and value text per series, and an optional "upTo": a step draws the lines up to it.
+ * A run (consecutive line steps with equal units) shares one x scale and one y scale, so a line that grows from month 8 to month 14 never rescales.
+ * The y range covers 0, the minimum and the maximum of the whole run. The engine draws no y ticks and formats no numbers: the author gives "text".
+ * Shared helpers come in as arguments: H (validation helpers of core.js) and C (AD_CORE, for the screen sizes). */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.AD_STAGE_LINE = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  var LIM = { series: 4, points: 12, label: 20, text: 16, marks: 3, markText: 24, x: 16, unit: 12, max: 1e12 };
+  var DOT = 5, GAP_END = 12, GAP_STACK = 8, SWATCH = 26, MIN_PLOT_H = 110, MAX_PLOT_H = 460;
+  var KEYS = { line: ['type', 'unit', 'x', 'marks', 'series', 'upTo'], series: ['id', 'label', 'points', 'text', 'tone'], mark: ['at', 'text'] };
+  var ALIAS = {
+    line: { units: 'unit', measure: 'unit', xlabel: 'x', xaxis: 'x', axis: 'x', events: 'marks', markers: 'marks', verticals: 'marks', lines: 'series', data: 'series', items: 'series', upto: 'upTo', until: 'upTo', through: 'upTo', drawto: 'upTo', kind: 'type' },
+    series: { name: 'label', title: 'label', key: 'id', values: 'points', data: 'points', coords: 'points', line: 'points', display: 'text', shown: 'text', endtext: 'text', color: 'tone', colour: 'tone' },
+    mark: { x: 'at', position: 'at', where: 'at', time: 'at', month: 'at', label: 'text', name: 'text', title: 'text', caption: 'text' }
+  };
+  function norm(k) { return k.toLowerCase().replace(/[\s_-]/g, ''); }
+  function aliased(obj, kind, field) {
+    for (var k in obj) if (Object.prototype.hasOwnProperty.call(obj, k) && KEYS[kind].indexOf(k) < 0 && ALIAS[kind][norm(k)] === field) return true;
+    return false;
+  }
+  function keys(H, obj, kind, where) {
+    Object.keys(obj).forEach(function (k) {
+      if (KEYS[kind].indexOf(k) >= 0) return;
+      var a = ALIAS[kind][norm(k)];
+      if (a && KEYS[kind].indexOf(a) >= 0 && obj[a] === undefined) { H.err(where + ': unknown field "' + k + '". Rename it to "' + a + '".'); return; }
+      var s = H.suggest(k, KEYS[kind]);
+      H.err(where + ': unknown field "' + k + '".' + (s ? ' Did you mean "' + s + '"?' : ' Remove it.') + ' Allowed fields: ' + KEYS[kind].join(', ') + '.');
+    });
+  }
+  function num(v) { return typeof v === 'number' && isFinite(v); }
+  function short(v) { var s; try { s = JSON.stringify(v); } catch (e) { s = String(v); } return String(s === undefined ? v : s).slice(0, 40); }
+
+  /* ---------- validation ---------- */
+  // H: { err, str, oneOf, suggest, typeName, isObj, tones }. st is the "stage" object, sw the words that open each message ("step 2 stage").
+  function check(st, sw, H) {
+    var err = H.err, lo = Infinity, hi = -Infinity;
+    keys(H, st, 'line', sw);
+    H.str(st, 'x', sw, { max: LIM.x });
+    H.str(st, 'unit', sw, { max: LIM.unit });
+    if (typeof st.unit === 'string' && !st.unit.trim()) err(sw + ': "unit" is blank. Name the unit, for example "months", or remove the field.');
+    var S = st.series, ex = '{"id": "spent", "label": "Spent", "points": [[0, 0], [8, 400]], "text": "$400k"}';
+    if (S === undefined) { if (!aliased(st, 'line', 'series')) err(sw + ': missing required field "series" (1 to ' + LIM.series + ' lines like ' + ex + ').'); }
+    else if (!Array.isArray(S) || !S.length) err(sw + ': "series" must be an array of 1 to ' + LIM.series + ' lines like ' + ex + '.');
+    else {
+      if (S.length > LIM.series) err(sw + ': "series" has ' + S.length + ' lines. The limit is ' + LIM.series + '. Remove ' + (S.length - LIM.series) + ' or split the step.');
+      var ids = [];
+      S.forEach(function (s, i) {
+        var w = sw + ', series ' + (i + 1);
+        if (!H.isObj(s)) { err(w + ' must be an object like ' + ex + '.'); return; }
+        keys(H, s, 'series', w);
+        H.str(s, 'label', w, { req: !aliased(s, 'series', 'label'), max: LIM.label, what: 'the name at the end of the line' });
+        if (typeof s.label === 'string' && s.label !== '' && !s.label.trim()) err(w + ': "label" is blank. Name the line.');
+        H.str(s, 'text', w, { max: LIM.text });
+        H.oneOf(s, 'tone', H.tones, w, 'btone');
+        if (s.id !== undefined && (typeof s.id !== 'string' || !/^[A-Za-z][A-Za-z0-9_-]*$/.test(s.id))) err(w + ': "id" must be a short word of letters, digits, "-" or "_" that starts with a letter, got ' + short(s.id) + '.');
+        var id = typeof s.id === 'string' ? s.id : s.label;
+        if (typeof id === 'string') { if (ids.indexOf(id) >= 0) err(w + ': duplicate id "' + id + '". Give each line its own "id".'); ids.push(id); }
+        var name = typeof id === 'string' && id ? ' "' + id + '"' : '';
+        if (s.points === undefined) { if (!aliased(s, 'series', 'points')) err(w + ': missing required field "points" (' + LIM.points + ' or fewer pairs [x, y], for example [[0, 0], [8, 400]]).'); return; }
+        if (!Array.isArray(s.points)) { err(w + ': "points" must be an array of 2 to ' + LIM.points + ' points like [[0, 0], [8, 400]], got ' + H.typeName(s.points) + '.'); return; }
+        if (s.points.length < 2) err(w + ': "points" has ' + s.points.length + ' points. A line needs at least 2, for example [[0, 0], [8, 400]].');
+        if (s.points.length > LIM.points) err(w + ': "points" has ' + s.points.length + ' points. The limit is ' + LIM.points + '. Keep only the points a source states.');
+        var prev = null;
+        s.points.forEach(function (p, k) {
+          var pw = w + name + ', point ' + (k + 1);
+          if (!Array.isArray(p) || p.length !== 2 || !num(p[0]) || !num(p[1])) {
+            err(pw + ' is ' + short(p) + '. Write each point as [x, y] with two numbers, for example [8, 300].' + (Array.isArray(p) && p.length === 2 && (typeof p[0] === 'string' || typeof p[1] === 'string') ? ' Put the number in the point and the shown text in "text".' : ''));
+            prev = null; return;
+          }
+          if (Math.abs(p[0]) > LIM.max || Math.abs(p[1]) > LIM.max) { err(pw + ' is ' + short(p) + '. The limit for x and y is 1e12 in size.'); prev = null; return; }
+          if (prev !== null && p[0] <= prev) err(pw + ' has x ' + p[0] + (p[0] === prev ? ', the same as point ' + k : ', below x ' + prev + ' of point ' + k) + '. x values must rise.');
+          prev = p[0]; lo = Math.min(lo, p[0]); hi = Math.max(hi, p[0]);
+        });
+      });
+    }
+    var range = lo <= hi ? 'from ' + lo + ' to ' + hi : '';
+    if (st.upTo !== undefined) {
+      if (!num(st.upTo)) err(sw + ': "upTo" must be a number, got ' + H.typeName(st.upTo) + '. Write the x where the lines stop for this step, for example "upTo": 8.');
+      else if (range && st.upTo > hi) err(sw + ': "upTo" is ' + st.upTo + ', but the series end at x ' + hi + '. Use a number ' + range + ', or remove "upTo" to draw every line to its end.');
+      else if (range && st.upTo < lo) err(sw + ': "upTo" is ' + st.upTo + ', before every point (the first is at x ' + lo + '). Use a number ' + range + '.');
+    }
+    if (st.marks !== undefined) {
+      var M = st.marks, at = [];
+      if (!Array.isArray(M)) err(sw + ': "marks" must be an array of up to ' + LIM.marks + ' marks like {"at": 8, "text": "month 8: decide"}.');
+      else {
+        if (M.length > LIM.marks) err(sw + ': "marks" has ' + M.length + ' marks. The limit is ' + LIM.marks + '. Remove ' + (M.length - LIM.marks) + '.');
+        M.forEach(function (m, i) {
+          var w = sw + ', mark ' + (i + 1);
+          if (!H.isObj(m)) { err(w + ' must be an object like {"at": 8, "text": "month 8: decide"}.'); return; }
+          keys(H, m, 'mark', w);
+          H.str(m, 'text', w, { req: !aliased(m, 'mark', 'text'), max: LIM.markText, what: 'shown under the chart' });
+          if (m.at === undefined) { if (!aliased(m, 'mark', 'at')) err(w + ': missing required field "at" (the x where the mark stands, a number).'); return; }
+          if (!num(m.at)) { err(w + ': "at" must be a number, got ' + H.typeName(m.at) + '. Write the x of the mark, for example "at": 8.'); return; }
+          if (range && (m.at < lo || m.at > hi)) err(w + ' is at ' + m.at + ', outside the points. Put "at" ' + range + '.');
+          if (at.indexOf(m.at) >= 0) err(w + ' is at ' + m.at + ', the same x as an earlier mark. Give each mark its own x.');
+          at.push(m.at);
+        });
+      }
+    }
+  }
+
+  /* ---------- the model of one step ---------- */
+  function maxX(series) { var m = -Infinity; series.forEach(function (s) { m = Math.max(m, s.points[s.points.length - 1][0]); }); return m; }
+  // A stage with every default filled in. upTo defaults to the last x of the step.
+  function normLine(stage) {
+    var series = (stage.series || []).map(function (s) {
+      return { id: s.id || s.label, label: s.label, text: s.text || '', tone: s.tone || 'info', points: s.points.map(function (p) { return [p[0], p[1]]; }) };
+    });
+    return { x: stage.x || '', upTo: stage.upTo !== undefined ? stage.upTo : maxX(series), marks: (stage.marks || []).map(function (m) { return { at: m.at, text: m.text }; }), series: series };
+  }
+
+  /* ---------- text alternative ---------- */
+  function describe(sn) {
+    var out = ['Line chart' + (sn.x ? ' over ' + sn.x : '') + '. The lines are drawn up to ' + sn.upTo + '.'];
+    sn.series.forEach(function (s) {
+      var pts = s.points.filter(function (p) { return p[0] <= sn.upTo; });
+      out.push(s.label + ': ' + (pts.length ? pts.map(function (p) { return p[1] + ' at ' + p[0]; }).join(', ') : 'not drawn yet') + (s.text && pts.length ? '. It ends at ' + s.text : '') + '.');
+    });
+    sn.marks.forEach(function (m) { if (m.at <= sn.upTo) out.push('Mark at ' + m.at + ': ' + m.text + '.'); });
+    return out.join(' ').replace(/\.\./g, '.');
+  }
+
+  /* ---------- layout ---------- */
+  function esize(C, o) { return C.scaleScreen(C.SCREENS[o.screen] || C.SCREENS.desk, 1); }
+  function measureOf(C, o) { return o.measure || function (t, px, f) { return C.estW(t, px, f, o.style || 'paper'); }; }
+  function T(ms, key, text, cls, px, font, x, cy, anchor, own, kind, at) {
+    var w = ms(text, px, font), h = Math.round(px * 1.3), x0 = anchor === 'start' ? x : anchor === 'end' ? x - w : x - w / 2;
+    return { key: key, text: text, cls: cls, px: px, font: font, x: x, cy: cy, anchor: anchor, own: own || '', kind: kind, at: at == null ? null : at, op: 1, box: { x0: x0, x1: x0 + w, y0: cy - h / 2, y1: cy + h / 2 } };
+  }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function lerp(a, b, p) { return a + (b - a) * p; }
+  // what the whole run needs: the scales, the widest texts, the order of the lines
+  function stats(M, run, ms, scr) {
+    var s = { xmin: Infinity, xmax: -Infinity, lo: 0, hi: 0, ids: [], idx: Object.create(null), labelW: 0, valueW: 0, anyText: false, marks: Object.create(null), xlW: 0, maxSeries: 0 }, si;
+    for (si = run.from; si <= run.to; si++) {
+      var sn = M.steps[si].sn;
+      s.maxSeries = Math.max(s.maxSeries, sn.series.length);
+      if (sn.x) s.xlW = Math.max(s.xlW, ms(sn.x, scr.sub, 'mono'));
+      sn.series.forEach(function (se) {
+        if (!(se.id in s.idx)) { s.idx[se.id] = s.ids.length; s.ids.push(se.id); }
+        s.labelW = Math.max(s.labelW, ms(se.label, scr.name, 'name'));
+        if (se.text) { s.anyText = true; s.valueW = Math.max(s.valueW, ms(se.text, scr.pill, 'monoB')); }
+        se.points.forEach(function (p) { s.xmin = Math.min(s.xmin, p[0]); s.xmax = Math.max(s.xmax, p[0]); s.lo = Math.min(s.lo, p[1]); s.hi = Math.max(s.hi, p[1]); });
+      });
+      sn.marks.forEach(function (m) { var e = s.marks[m.at] || (s.marks[m.at] = { at: m.at, w: 0 }); e.w = Math.max(e.w, ms(m.text, scr.sub, 'monoB')); s.xmin = Math.min(s.xmin, m.at); s.xmax = Math.max(s.xmax, m.at); });
+    }
+    if (!(s.xmax > s.xmin)) s.xmax = s.xmin + 1;
+    if (!(s.hi > s.lo)) s.hi = s.lo + 1;
+    s.markList = Object.keys(s.marks).map(function (k) { return s.marks[k]; }).sort(function (a, b) { return a.at - b.at; });
+    return s;
+  }
+  // the y of a series at x (straight lines between its points), or null before its first point
+  function valueAt(points, x) {
+    if (x < points[0][0]) return null;
+    for (var i = 1; i < points.length; i++) if (x <= points[i][0]) return lerp(points[i - 1][1], points[i][1], (x - points[i - 1][0]) / (points[i][0] - points[i - 1][0]));
+    return points[points.length - 1][1];
+  }
+  // End labels on one column, each centred on the end of its line, then pushed apart. Returns the tops of the blocks, or null when they cannot stay inside [y0, y1].
+  function stack(items, y0, y1) {
+    var order = items.map(function (it, i) { return i; }).sort(function (a, b) { return items[a].cy - items[b].cy; }), tops = [], i, prev;
+    order.forEach(function (k, n) { var t = Math.max(items[k].cy - items[k].h / 2, y0); if (n && t < prev + GAP_STACK) t = prev + GAP_STACK; tops[k] = t; prev = t + items[k].h; });
+    var over = prev - y1;
+    if (order.length && over > 0) { // too low: lift the lowest blocks, last first
+      var nxt = y1;
+      for (i = order.length - 1; i >= 0; i--) { var k2 = order[i], lim = nxt - items[k2].h; if (tops[k2] > lim) tops[k2] = lim; nxt = tops[k2] - GAP_STACK; }
+    }
+    for (i = 0; i < items.length; i++) if (tops[i] < y0 - 0.5 || tops[i] + items[i].h > y1 + 0.5) return null;
+    return tops;
+  }
+  // marks and the x label stand in rows under the plot: the first row where a text overlaps none. Returns the row of each mark (by x) and the row count.
+  function markRows(st, X, area, px0, scr) {
+    var rows = [], at = Object.create(null), n = 0;
+    function put(x0, x1) { for (var r = 0; r < 4; r++) { var row = rows[r] || (rows[r] = []); if (!row.some(function (q) { return x0 < q[1] + 10 && q[0] - 10 < x1; })) { row.push([x0, x1]); n = Math.max(n, r + 1); return r; } } return 3; }
+    if (st.xlW) put(px0, px0 + st.xlW);
+    st.markList.forEach(function (m) { var c = clamp(X(m.at), area.x0 + m.w / 2, area.x1 - m.w / 2); at[m.at] = { row: put(c - m.w / 2, c + m.w / 2), cx: c }; });
+    return { at: at, n: n };
+  }
+
+  // Lays out every step of a run. o = { W, H, top, bottom, screen, measure, style }. H above 1e5 means "as tall as it needs" (the phone).
+  // Returns { mode: 'column' | 'key', layouts: { step: L } }. Column: end labels stand right of the lines. Key: a list under the plot.
+  function layoutRun(C, M, run, o) {
+    var scr = esize(C, o), ms = measureOf(C, o), area = { x0: scr.pad, x1: o.W - scr.pad, y0: o.top, y1: o.H - o.bottom }, st = stats(M, run, ms, scr);
+    var col = place(C, M, run, o, scr, ms, area, st, 'column');
+    return col || place(C, M, run, o, scr, ms, area, st, 'key');
+  }
+  function place(C, M, run, o, scr, ms, area, st, mode) {
+    var W = area.x1 - area.x0, lh = Math.round(scr.name * 1.3), vh = Math.round(scr.pill * 1.3), mh = Math.round(scr.sub * 1.3), tall = o.H > 1e5;
+    var blockW = Math.max(st.labelW, st.valueW), px0 = area.x0 + 14, px1 = area.x1 - 8 - (mode === 'column' ? blockW + GAP_END + 4 : 0);
+    if (mode === 'column' && px1 - px0 < (o.screen === 'phone' ? 200 : 240)) return null;
+    var X = function (x) { return px0 + (x - st.xmin) / (st.xmax - st.xmin) * (px1 - px0); };
+    var mr = markRows(st, X, area, px0, scr), band = mr.n ? 10 + mr.n * (mh + 2) : DOT + 2; // with no marks the band still holds the dots of the lowest value
+    // the key: one line per series, the value beside the name when both fit, else under it
+    var two = st.anyText && SWATCH + 8 + st.labelW + 12 + st.valueW > W, kh = lh + 6 + (two ? vh : 0), keyH = mode === 'key' ? 8 + st.maxSeries * kh : 0;
+    var availAll = area.y1 - area.y0, avail = availAll - 6 - band - keyH, plotH = tall ? (o.screen === 'phone' ? 190 : 260) : Math.min(avail, MAX_PLOT_H);
+    plotH = Math.max(plotH, 40);
+    var used = 6 + plotH + band + keyH, dy = tall || o.screen === 'phone' ? 0 : Math.max(0, Math.floor((availAll - used) * 0.4));
+    var pt = area.y0 + 6 + dy, pb = pt + plotH, ptop = pt + 8, pbot = st.lo < 0 ? pb - 8 : pb;
+    var Y = function (v) { return pbot - (v - st.lo) / (st.hi - st.lo) * (pbot - ptop); };
+    var res = { mode: mode, layouts: {}, geo: { px0: px0, px1: px1, pt: pt, pb: pb } }, si;
+    for (si = run.from; si <= run.to; si++) {
+      var L = step(M.steps[si].sn);
+      if (!L) return null; // column mode only: the end labels do not stack inside the plot
+      L.step = si; L.run = run.from; res.layouts[si] = L;
+    }
+    return res;
+
+    function step(sn) {
+      var upTo = sn.upTo, ux = X(upTo), texts = [], dots = [], paths = [], marks = [], axes = [], swatches = [], ends = [];
+      axes.push({ key: 'zero', x0: area.x0 + 4, x1: px1, y0: Y(0), y1: Y(0) }, { key: 'left', x0: area.x0 + 4, x1: area.x0 + 4, y0: pt, y1: pb });
+      sn.series.forEach(function (s) {
+        var pts = s.points.map(function (p) { return [X(p[0]), Y(p[1])]; }), idx = st.idx[s.id];
+        paths.push({ id: s.id, tone: s.tone, idx: idx, pts: pts });
+        s.points.forEach(function (p, k) { dots.push({ id: s.id + ':' + k, row: s.id, x: pts[k][0], y: pts[k][1], tone: s.tone, at: pts[k][0], r: DOT }); });
+        var v = valueAt(s.points, upTo);
+        if (v !== null) ends.push({ s: s, idx: idx, cy: Y(v) });
+      });
+      sn.marks.forEach(function (m) { marks.push({ key: 'm:' + m.at, at: X(m.at), x: X(m.at), y0: pt, y1: pb }); });
+      if (sn.x) texts.push(T(ms, 'xl', sn.x, 'n', scr.sub, 'mono', px0, pb + 10 + mh / 2, 'start', '', 'static'));
+      sn.marks.forEach(function (m) { var r = mr.at[m.at]; texts.push(T(ms, 'm:' + m.at, m.text, 'g', scr.sub, 'monoB', r.cx, pb + 10 + r.row * (mh + 2) + mh / 2, 'middle', '', 'mark', X(m.at))); });
+      if (mode === 'column') {
+        var items = ends.map(function (e) { return { cy: e.cy, h: lh + (e.s.text ? vh : 0) }; }), tops = stack(items, pt, pb);
+        if (!tops) return null;
+        ends.forEach(function (e, i) {
+          var x = ux + GAP_END;
+          texts.push(T(ms, 'e:' + e.s.id, e.s.label, 'l', scr.name, 'name', x, tops[i] + lh / 2, 'start', e.s.id, 'end'));
+          if (e.s.text) texts.push(T(ms, 'ev:' + e.s.id, e.s.text, 'v', scr.pill, 'monoB', x, tops[i] + lh + vh / 2, 'start', e.s.id, 'end'));
+        });
+      } else {
+        var ky = pb + band + 8;
+        ends.sort(function (a, b) { return a.idx - b.idx; }).forEach(function (e, i) {
+          var cy = ky + i * kh + lh / 2 + 2, lw = ms(e.s.label, scr.name, 'name');
+          swatches.push({ key: 'sw:' + e.s.id, x0: area.x0 + 2, x1: area.x0 + 2 + SWATCH, y: cy, tone: e.s.tone, idx: e.idx });
+          texts.push(T(ms, 'e:' + e.s.id, e.s.label, 'l', scr.name, 'name', area.x0 + SWATCH + 8, cy, 'start', e.s.id, 'end'));
+          if (e.s.text) texts.push(two ? T(ms, 'ev:' + e.s.id, e.s.text, 'v', scr.pill, 'monoB', area.x0 + SWATCH + 8, cy + lh / 2 + vh / 2, 'start', e.s.id, 'end') : T(ms, 'ev:' + e.s.id, e.s.text, 'v', scr.pill, 'monoB', area.x0 + SWATCH + 8 + lw + 12, cy, 'start', e.s.id, 'end'));
+        });
+      }
+      var L = { type: 'line', mode: mode, size: 'full', bars: [], lines: [], dropped: [], minBar: 0, area: area, W: o.W, H: o.H, scr: o.screen, first: null,
+        paths: paths, dotsAll: dots, marks: marks, axes: axes, swatches: swatches, all: texts, ux: ux, ux0: X(st.xmin), plot: { x0: px0, x1: px1, y0: pt, y1: pb }, upTo: upTo, used: used, need: o.top + used + o.bottom };
+      var F = frameAt(L, ux);
+      L.texts = F.texts; L.dots = F.line.dots; L.problems = problems(L, area); L.fits = !L.problems.length;
+      return L;
+    }
+  }
+
+  // Every text inside the area, no two texts overlap, no text lies on a dot or a line, and the plot is tall enough. The layout's own proof, selftest repeats it from outside.
+  function problems(L, area) {
+    var out = [], eps = 0.5, hit = function (a, b) { return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1; }, F = frameAt(L, L.ux), i, j;
+    F.texts.forEach(function (t) { var b = t.box; if (b.x0 < area.x0 - eps || b.x1 > area.x1 + eps || b.y0 < area.y0 - eps || b.y1 > area.y1 + eps) out.push('"' + t.text + '" is outside the stage'); });
+    F.line.dots.forEach(function (d) { if (d.x - d.r < area.x0 - eps || d.x + d.r > area.x1 + eps || d.y - d.r < area.y0 - eps || d.y + d.r > area.y1 + eps) out.push('the dot ' + d.id + ' is outside the stage'); });
+    for (i = 0; i < F.texts.length; i++) {
+      for (j = i + 1; j < F.texts.length; j++) if (hit(F.texts[i].box, F.texts[j].box)) out.push('"' + F.texts[i].text + '" overlaps "' + F.texts[j].text + '"');
+      F.line.dots.forEach(function (d) { if (hit(F.texts[i].box, { x0: d.x - d.r, x1: d.x + d.r, y0: d.y - d.r, y1: d.y + d.r })) out.push('"' + F.texts[i].text + '" overlaps the dot ' + d.id); });
+      segments(F).forEach(function (sg) { if (segBox(sg, F.texts[i].box)) out.push('"' + F.texts[i].text + '" lies on a line'); });
+    }
+    if (L.plot.y1 - L.plot.y0 < MIN_PLOT_H - 0.5) out.push('the plot is only ' + Math.round(L.plot.y1 - L.plot.y0) + ' px tall');
+    return out;
+  }
+  function segments(F) {
+    var out = [];
+    F.line.axes.forEach(function (a) { out.push([a.x0, a.y0, a.x1, a.y1]); });
+    F.line.marks.forEach(function (m) { out.push([m.x, m.y0, m.x, m.y1]); });
+    F.line.paths.forEach(function (p) { for (var i = 1; i < p.pts.length; i++) out.push([p.pts[i - 1][0], p.pts[i - 1][1], p.pts[i][0], p.pts[i][1]]); });
+    return out;
+  }
+  function segBox(s, b) { // Liang-Barsky: does the segment cross the box (grown by 1 px)?
+    var t0 = 0, t1 = 1, dx = s[2] - s[0], dy = s[3] - s[1], p = [-dx, dx, -dy, dy], q = [s[0] - b.x0 + 1, b.x1 + 1 - s[0], s[1] - b.y0 + 1, b.y1 + 1 - s[1]];
+    for (var i = 0; i < 4; i++) {
+      if (p[i] === 0) { if (q[i] < 0) return false; continue; }
+      var r = q[i] / p[i];
+      if (p[i] < 0) { if (r > t1) return false; if (r > t0) t0 = r; } else { if (r < t0) return false; if (r < t1) t1 = r; }
+    }
+    return true;
+  }
+  // the stage height a run needs
+  function need(C, M, run, o) {
+    var r = layoutRun(C, M, run, Object.assign({}, o, { H: 1e6 })), h = 0;
+    for (var s in r.layouts) h = Math.max(h, r.layouts[s].need);
+    return Math.ceil(h);
+  }
+
+  /* ---------- motion ---------- */
+  // The polyline up to x = u (a line ends part-way along a segment when u falls inside it).
+  function clip(pts, u) {
+    var out = [];
+    for (var i = 0; i < pts.length; i++) {
+      if (pts[i][0] <= u + 1e-6) { out.push(pts[i]); continue; }
+      if (i > 0 && u > pts[i - 1][0] + 1e-6) out.push([u, lerp(pts[i - 1][1], pts[i][1], (u - pts[i - 1][0]) / (pts[i][0] - pts[i - 1][0]))]);
+      break;
+    }
+    return out;
+  }
+  function pathD(pts) { return pts.map(function (p, i) { return (i ? 'L' : 'M') + Math.round(p[0] * 100) / 100 + ' ' + Math.round(p[1] * 100) / 100; }).join(' '); }
+  // The frame of layout L with the lines drawn up to pixel x u. The zero line reaches u too. Dots, marks and their texts stand once the line has passed them. End texts and keys have op 1 (interp fades them).
+  function frameAt(L, u) {
+    var paths = [], eps = 0.5;
+    L.paths.forEach(function (s) { var c = clip(s.pts, u); if (c.length > 1) paths.push({ id: s.id, tone: s.tone, idx: s.idx, d: pathD(c), pts: c }); });
+    return {
+      bars: [], lines: [],
+      texts: L.all.filter(function (t) { return t.kind !== 'mark' || t.at <= u + eps; }),
+      line: {
+        paths: paths, swatches: L.swatches,
+        axes: L.axes.map(function (a) { return a.key === 'zero' ? { key: a.key, x0: a.x0, x1: clamp(u, a.x0, a.x1), y0: a.y0, y1: a.y1 } : a; }), // the zero line grows with the lines: nothing stands right of the front
+        dots: L.dotsAll.filter(function (d) { return d.at <= u + eps; }),
+        marks: L.marks.filter(function (m) { return m.at <= u + eps; })
+      }
+    };
+  }
+  var EMPTY = { bars: [], texts: [], lines: [], line: { paths: [], axes: [], swatches: [], dots: [], marks: [] } };
+  function frameOf(L) { return L ? frameAt(L, L.ux) : EMPTY; }
+  // The frame between layout a (the step before, in the same run) and layout b. The lines draw on from where a stopped to where b stops, on the shared scale.
+  // p is the eased progress. End labels and keys fade out over the first 20% of raw and fade in over the last 30%, so no text moves through a line.
+  function interp(a, b, p, raw) {
+    if (a && (a.type !== 'line' || a.run !== b.run)) a = null;
+    var u = lerp(a ? a.ux : b.ux0, b.ux, p), F = frameAt(b, u), A = a ? frameAt(a, a.ux) : EMPTY, fo = 1 - clamp(raw / 0.2, 0, 1), fi = clamp((raw - 0.7) / 0.3, 0, 1);
+    var texts = [], old = Object.create(null), now = Object.create(null);
+    A.texts.forEach(function (t) { if (t.kind === 'end') old[t.key] = t; });
+    F.texts.forEach(function (t) {
+      if (t.kind !== 'end') { texts.push(t); return; }
+      now[t.key] = 1; var o = old[t.key];
+      if (o && o.text === t.text && Math.abs(o.x - t.x) < 0.5 && Math.abs(o.cy - t.cy) < 0.5) { texts.push(t); return; }
+      if (o) texts.push(Object.assign({}, o, { key: o.key + '#old', op: fo }));
+      texts.push(Object.assign({}, t, { op: fi }));
+    });
+    A.texts.forEach(function (t) { if (t.kind === 'end' && !now[t.key]) texts.push(Object.assign({}, t, { op: fo })); });
+    var oldS = Object.create(null), sw = [];
+    A.line.swatches.forEach(function (s) { oldS[s.key] = s; });
+    F.line.swatches.forEach(function (s) { var o = oldS[s.key]; sw.push(Object.assign({}, s, { op: o && Math.abs(o.x0 - s.x0) < 0.5 && Math.abs(o.y - s.y) < 0.5 ? 1 : fi })); });
+    texts = texts.filter(function (t) { return t.op > 0.01; });
+    return { bars: [], lines: [], texts: texts, line: { paths: F.line.paths, axes: F.line.axes, swatches: sw, dots: F.line.dots, marks: F.line.marks } };
+  }
+
+  // build notes for one run: what moved to a key, and a layout that cannot fit. g is { o, grow, cap }.
+  function notes(C, M, run, g, out, seen) {
+    var o = Object.assign({}, g.o), r;
+    if (g.grow) o.H = need(C, M, run, o);
+    r = layoutRun(C, M, run, o);
+    for (var s = run.from; s <= run.to; s++) {
+      var L = r.layouts[s], on = 'on a ' + (g.o.screen === 'phone' ? 'phone' : 'desktop') + ', ', msgs = [];
+      if (L.mode === 'key') msgs.push('note (no action needed, estimated): ' + on + 'step ' + (s + 1) + ' lists the lines in a key under the chart, because their end labels have no room beside it. To label the lines on the chart, shorten the labels or remove a line.');
+      if (!L.fits) msgs.push('note (action suggested, estimated): ' + on + 'step ' + (s + 1) + ' does not fit its stage. Remove a line or a mark, or shorten the texts.');
+      msgs.forEach(function (m) { if (!seen[m]) { seen[m] = 1; out.push(m); } });
+    }
+  }
+
+  return { LIM: LIM, check: check, norm: normLine, describe: describe, layoutRun: layoutRun, need: need, frameOf: frameOf, interp: interp, notes: notes, problems: problems, EMPTY: EMPTY };
+});

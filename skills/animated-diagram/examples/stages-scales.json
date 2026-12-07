@@ -1,0 +1,227 @@
+{
+  "title": "Sunk cost fallacy",
+  "subtitle": "A lesson that mixes the diagram and the scales stage",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": [
+    "Scales stage",
+    "Beginner"
+  ],
+  "kinds": {
+    "sunk": {
+      "label": "already spent",
+      "color": "gray"
+    },
+    "loss": {
+      "label": "growing loss",
+      "color": "rose"
+    }
+  },
+  "metrics": [
+    {
+      "id": "spent",
+      "label": "Spent",
+      "icon": "hourglass"
+    },
+    {
+      "id": "netA",
+      "label": "Net of A",
+      "icon": "gauge"
+    },
+    {
+      "id": "netB",
+      "label": "Net of B",
+      "icon": "gauge"
+    },
+    {
+      "id": "choice",
+      "label": "Choice",
+      "icon": "check"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "spent",
+      "label": "Already spent",
+      "icon": "storage",
+      "tone": "gray",
+      "col": 0,
+      "row": 3
+    },
+    {
+      "id": "decide",
+      "label": "Decision today",
+      "icon": "user",
+      "col": 2,
+      "row": 3
+    },
+    {
+      "id": "finish",
+      "label": "A: finish in-house",
+      "icon": "server",
+      "col": 4,
+      "row": 0
+    }
+  ],
+  "links": [
+    {
+      "from": "spent",
+      "to": "decide",
+      "dashed": true
+    },
+    {
+      "from": "decide",
+      "to": "finish"
+    }
+  ],
+  "steps": [
+    {
+      "title": "Judge only the future",
+      "short": "The rule",
+      "tag": "Rule",
+      "body": "**A**: finish in-house. It needs **$300k** more for **$400k** of value. **B**: buy a managed vault for **$150k** and get the same **$400k**.\n\nCompare only future cost and value. A nets +$100k and B nets +$250k. The $400k is spent under both, so it cannot change which is better.",
+      "metrics": {
+        "netA": "+$100k",
+        "netB": "+$250k",
+        "choice": "B"
+      },
+      "changed": [
+        "A: +$100k",
+        "B: +$250k"
+      ],
+      "stage": {
+        "type": "scales",
+        "unit": "$k",
+        "left": {
+          "label": "A: finish in-house",
+          "weights": [
+            {
+              "text": "+$100k"
+            }
+          ]
+        },
+        "right": {
+          "label": "B: buy a vault",
+          "weights": [
+            {
+              "text": "+$250k",
+              "tone": "ok"
+            }
+          ]
+        },
+        "tips": "right",
+        "caption": "Only the future counts. B is heavier."
+      }
+    },
+    {
+      "title": "The pull of the spend",
+      "short": "The pull",
+      "tag": "Trap",
+      "body": "\"If we buy, the $400k was wasted.\" That charges the spend to B only. B looks like -$150k, and A wins.\n\nWhy: stopping admits the money was wasted (Arkes and Blumer). It makes the spend a certain loss, and losses hurt more than equal gains please (prospect theory). People also justify their own earlier choice (Staw).",
+      "changed": [
+        "Spend charged to B",
+        "Choice flips to A"
+      ],
+      "metrics": {
+        "netB": "-$150k wrong",
+        "choice": "A (trap)"
+      },
+      "stage": {
+        "type": "scales",
+        "unit": "$k",
+        "left": {
+          "label": "A: finish in-house",
+          "weights": [
+            {
+              "text": "+$100k"
+            }
+          ]
+        },
+        "right": {
+          "label": "B: buy a vault",
+          "weights": [
+            {
+              "text": "+$250k",
+              "tone": "ok"
+            },
+            {
+              "id": "spend",
+              "text": "-$400k wasted",
+              "tone": "error"
+            }
+          ]
+        },
+        "tips": "left",
+        "caption": "If we buy, the $400k was wasted."
+      }
+    },
+    {
+      "title": "The loss grows",
+      "short": "The loss grows",
+      "tag": "Escalation",
+      "body": "The team chose A. Six months on it has spent **$250k** more and still needs **$200k**. Spent is now $650k, and the pull is stronger.\n\nThis is **escalation of commitment**: persisting with a failing course of action.",
+      "show": [
+        "finish"
+      ],
+      "focus": [
+        "spent",
+        "decide",
+        "finish"
+      ],
+      "status": {
+        "finish": "error"
+      },
+      "packets": [
+        {
+          "from": "decide",
+          "to": "finish",
+          "kind": "loss",
+          "label": "$250k more"
+        },
+        {
+          "from": "finish",
+          "to": "decide",
+          "kind": "loss",
+          "label": "needs $200k more"
+        }
+      ],
+      "labels": [
+        {
+          "at": "finish",
+          "text": "over budget again",
+          "tone": "error",
+          "icon": "alert"
+        },
+        {
+          "at": "spent",
+          "text": "$400k + $250k",
+          "tone": "warn"
+        }
+      ],
+      "metrics": {
+        "spent": "$650k",
+        "netA": "re-estimate",
+        "netB": "+$250k",
+        "choice": "A again"
+      },
+      "changed": [
+        "Spent: $650k",
+        "Still needs $200k"
+      ]
+    },
+    {
+      "title": "When to keep going",
+      "short": "Sound reasons",
+      "tag": "Sound reason",
+      "body": "Continuing is right when the future numbers favour it. A may be nearly done, so little cost is left. Leaving a signed contract may cost an exit penalty: a future cost of switching, so count it. Lost customer trust is a future cost too.\n\nThe test: does the reason name a cost or benefit still to come?",
+      "metrics": {
+        "netA": "",
+        "netB": "",
+        "choice": "depends"
+      },
+      "changed": [
+        "Penalty: future cost"
+      ]
+    }
+  ]
+}

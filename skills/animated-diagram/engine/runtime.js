@@ -4,7 +4,7 @@
  * AD_CORE.solveStep decides the camera and every text position for each step on this screen. */
 (function () {
   'use strict';
-  var C = window.AD_CORE, ICONS = window.AD_ICONS;
+  var C = window.AD_CORE, ICONS = window.AD_ICONS, ST = window.AD_STAGES;
   var DATA = window.__AD_DATA__;
   var M = C.buildModel(DATA);
   var NS = 'http://www.w3.org/2000/svg';
@@ -14,6 +14,7 @@
   var REDUCED = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || Q.get('reduce') === '1';
   var CANCEL = { cancel: true };
   var isNet = M.layout === 'network';
+  var HAS_FLAT = !isNet && M.steps.some(function (s) { return s.flat; }); // no step has a "stage": every flat-stage branch below stays off
   var issues = [], warnings = [];
 
   /* ---------- small helpers ---------- */
@@ -182,6 +183,17 @@
     var n = out.length;
     return { pts: out, d: 'M' + out.map(function (p) { return f2(p.x) + ' ' + f2(p.y); }).join('L'), startDir: { x: out[1].x - out[0].x, y: out[1].y - out[0].y }, endDir: { x: out[n - 1].x - out[n - 2].x, y: out[n - 1].y - out[n - 2].y } };
   }
+  // An arrowhead end: where the line meets the node's drawing, and a mask circle that ends the line under the head.
+  function headTip(pts, n, mask) {
+    var L = 0; for (var i = 1; i < pts.length; i++) L += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+    var hit = C.enterAt(pts, n) || { x: pts[pts.length - 1].x, y: pts[pts.length - 1].y, len: L };
+    return { pts: pts, hit: hit, c: SV('circle', { fill: '#000', cx: f2(hit.x), cy: f2(hit.y), r: 0 }, mask) };
+  }
+  // the point len along pts, with its direction; past the end the last segment runs on
+  function along(pts, len) {
+    for (var i = 0; i + 1 < pts.length; i++) { var a = pts[i], b = pts[i + 1], L = Math.hypot(b.x - a.x, b.y - a.y) || 1; if (len <= L || i + 2 === pts.length) return { x: a.x + (b.x - a.x) * len / L, y: a.y + (b.y - a.y) * len / L, tx: (b.x - a.x) / L, ty: (b.y - a.y) / L }; len -= L; }
+    return { x: pts[0].x, y: pts[0].y, tx: 1, ty: 0 };
+  }
   function buildWorld(host) {
     svg = SV('svg', { class: 'world-svg', preserveAspectRatio: 'xMidYMid meet', role: 'img', 'aria-label': M.title }, host);
     var defs = SV('defs', null, svg);
@@ -229,6 +241,10 @@
       var base = SV('path', { class: 'link-base', fill: 'none', mask: 'url(#' + mid + ')', d: lanes ? fw.d : r.d }, g);
       var baseRev = lanes ? SV('path', { class: 'link-base lane-b', fill: 'none', mask: 'url(#' + mid + ')', d: bw.d }, g) : null;
       linkEls[l.id] = { g: g, base: base, baseRev: baseRev, fw: fw, bw: bw, mask: mp, heads: [], len: 1, lenRev: 1, link: l, drawn: 0 };
+      // the line never draws over the drawings at its ends
+      [M.nodeById[l.from], M.nodeById[l.to]].forEach(function (n) { [C.bodyWorld(n), n.plinth.map(function (q) { return [n.sx + q[0], n.sy + q[1]]; })].forEach(function (poly) { SV('path', { fill: '#000', d: 'M' + poly.map(function (q) { return f2(q[0]) + ' ' + f2(q[1]); }).join('L') + 'Z' }, mask); }); });
+      if (l.arrow !== 'none') linkEls[l.id].tEnd = headTip(lanes ? fw.pts : r.pts, M.nodeById[l.to], mask);
+      if (l.arrow === 'both') linkEls[l.id].tStart = headTip((lanes ? bw.pts : r.pts).slice().reverse(), M.nodeById[l.from], mask);
     });
     M.nodes.slice().sort(function (a, b) { return (a.x + a.y) - (b.x + b.y) || a.x - b.x; }).forEach(function (n) {
       var g = SV('g', { class: 'node tone-' + n.tone, 'data-id': n.id }, gNodes);
@@ -313,10 +329,14 @@
     var s = camScale();
     M.links.forEach(function (l) {
       var e = linkEls[l.id], r = routes[l.id];
-      function put(h, pt, dir) { if (!h) return; var p = toScreen(pt.x, pt.y), a = Math.atan2(dir.y, dir.x) * 180 / Math.PI; h.setAttribute('transform', 'translate(' + f2(p.x) + ' ' + f2(p.y) + ') rotate(' + f2(a) + ') scale(' + f2(C.markScale(camScale())) + ')'); }
-      if (e.fw) { put(e.hEnd, e.fw.pts[e.fw.pts.length - 1], e.fw.endDir); put(e.hStart, e.bw.pts[0], { x: -e.bw.startDir.x, y: -e.bw.startDir.y }); return; }
-      put(e.hEnd, r.pts[r.pts.length - 1], r.endDir);
-      put(e.hStart, r.pts[0], { x: -r.startDir.x, y: -r.startDir.y });
+      // the tip stops HEAD_GAP screen pixels before the drawing at every zoom; the line ends under the head
+      function put(h, t) {
+        if (!h || !t) return;
+        var mk = C.markScale(s), q = along(t.pts, t.hit.len - C.HEAD_GAP / s), p = toScreen(q.x, q.y), a = Math.atan2(q.ty, q.tx) * 180 / Math.PI;
+        h.setAttribute('transform', 'translate(' + f2(p.x - q.tx * 1.5 * mk) + ' ' + f2(p.y - q.ty * 1.5 * mk) + ') rotate(' + f2(a) + ') scale(' + f2(mk) + ')');
+        t.c.setAttribute('r', f2((C.HEAD_GAP + 8 * mk) / s));
+      }
+      put(e.hEnd, e.tEnd); put(e.hStart, e.tStart);
     });
     M.nodes.forEach(function (n) {
       var ne = nameEls[n.id];
@@ -396,6 +416,7 @@
     readGeom();
     var needs = [], lostAtMax = {};
     for (var si = isNet ? -1 : 0; si < M.steps.length; si++) {
+      if (HAS_FLAT && si >= 0 && M.steps[si].flat) continue;
       var L = C.solveStep(M, si, solveOpts(maxH));
       L.views.forEach(function (v) { needs.push(v.used.h); });
       lostAtMax[si] = L.views.reduce(function (a, v) { return a + (v.lost || 0); }, 0);
@@ -407,12 +428,96 @@
     var h = Math.round(clamp(need + 6, 320, maxH));
     // a shorter stage must not cost any label: if it does, use the full height
     for (var sj = isNet ? -1 : 0; sj < M.steps.length && h < maxH; sj++) {
+      if (HAS_FLAT && sj >= 0 && M.steps[sj].flat) continue;
       var L2 = C.solveStep(M, sj, solveOpts(h));
       if (L2.views.reduce(function (a, v) { return a + (v.lost || 0); }, 0) > lostAtMax[sj]) h = Math.round(clamp(needs[needs.length - 1] + 6, 320, maxH));
     }
+    if (HAS_FLAT) h = Math.max(h, flatNeed()); // a flat stage cannot zoom out: the stage grows to hold the tallest one
     var px = h + 'px';
     if (stageEl.style.height !== px) { ignoreRO = Date.now() + 300; stageEl.style.height = px; }
   }
+
+  /* ---------- flat stages ---------- */
+  // A step with a "stage" draws on the flat layer (AD_STAGEVIEW) in screen pixels. The diagram layers stay in place, hidden,
+  // so the diagram step that follows finds its nodes and its camera as they were.
+  var LAYF = {}; // flat layouts, by the first step of their run
+  // A new stage size makes new layouts. A move that is still running holds the old one, so it must stop drawing (FL.gen counts the sizes).
+  function resetFlat() { LAYF = {}; FL.gen++; }
+  function flatO(H) { return { W: geom.W, H: H || geom.H, top: geom.top, bottom: 12, screen: screenKind(), measure: measure, style: M.style }; }
+  function flatLayout(si) {
+    var run = ST.runOf(M, si);
+    if (!LAYF[run.from]) {
+      LAYF[run.from] = ST.layoutRun(M, run, flatO());
+      for (var s = run.from; s <= run.to; s++) {
+        var L = LAYF[run.from].layouts[s], msg = 'on a ' + (screenKind() === 'phone' ? 'phone' : 'desktop') + ', step ' + (s + 1) + ' does not fit its stage: ' + (L.problems || []).slice(0, 2).join('; ') + '.';
+        if (!L.fits && !hiddenSeen[msg]) { hiddenSeen[msg] = 1; issues.push(msg); }
+      }
+    }
+    return LAYF[run.from].layouts[si];
+  }
+  function flatNeed() {
+    var h = 0, si = 0;
+    while (si < M.steps.length) {
+      if (!M.steps[si].flat) { si++; continue; }
+      var run = ST.runOf(M, si); h = Math.max(h, ST.need(M, run, flatO(), 640)); si = run.to + 1;
+    }
+    return h ? h + Math.max(0, stageEl.offsetHeight - geom.H) : 0; // the stage's own border takes some of the height
+  }
+  function setLayers(d, f) { // d: how much of the diagram shows, f: how much of the flat layer, both 0 to 1
+    [svg, ov].forEach(function (el) { el.style.opacity = d; el.style.visibility = d > 0.001 ? 'visible' : 'hidden'; });
+    FL.view.svg.style.opacity = f; FL.view.svg.style.visibility = f > 0.001 ? 'visible' : 'hidden';
+    stageEl.classList.toggle('is-flat', f > 0.001);
+  }
+  // The end state of flat step si (si < 0: an empty layer, for a lesson whose first step is flat).
+  function showFlat(si) {
+    FL.view.size(geom.W, geom.H); setLayers(0, 1); FL.on = true; FL.moving = false;
+    if (si < 0) { FL.view.render(ST.EMPTY); FL.view.label(''); FL.cur = null; return; }
+    var L = flatLayout(si); FL.view.render(ST.frameOf(L)); FL.view.label(ST.describe(M.steps[si].sn)); FL.cur = L;
+    if (RESUME && RESUME.si === si && L.first) quiet(enterFlat(si, RESUME.phase)); // a relayout in the middle of a lens: carry on from the same phase
+  }
+  function hideFlat() { if (FL.on) { setLayers(1, 0); FL.on = false; FL.cur = null; FL.moving = false; } }
+  // the layout the step moves from: the previous step's, when it is a stage of the same type and still on screen.
+  // Bars with an id in both move when both steps are in one run. Steps of another run share no scale (interp): the old bars shrink away and the new ones grow in.
+  function flatFrom(L) { return FL.on && FL.cur && FL.cur.step === L.step - 1 && FL.cur.type === L.type ? FL.cur : null; }
+  // A lens enters on its first reading, holds it, then moves to its second. FL.ph names the phase, so a relayout (late fonts, a new size)
+  // carries on from the same phase on the new layout: resumed is the phase it stopped in.
+  async function enterFlat(si, resumed) {
+    var L = flatLayout(si), first = L.first, ph = FL.ph = { si: si, phase: 'in', tok: S.token, lens: !!first }, gen = FL.gen;
+    FL.view.size(geom.W, geom.H); FL.view.label(ST.describe(M.steps[si].sn));
+    if (!resumed) {
+      var from = flatFrom(L);
+      if (!FL.on) { // from the diagram: cross-fade, then the stage's own entry
+        FL.view.render(ST.EMPTY); FL.on = true; FL.cur = null;
+        await tween(280, function (p) { setLayers(1 - p, p); }, E.sine);
+      }
+      setLayers(0, 1); FL.moving = true;
+      await tween(L.type === 'pull' ? L.dur : 650, function (p, raw) { if (FL.gen === gen) FL.view.render(ST.interp(from, first || L, p, raw)); }, L.type === 'pull' ? E.lin : E.cub); // a pull stage plays its own timeline (interp reads raw) over its own duration
+      if (FL.gen !== gen) return; // the stage was resized: showFlat drew the end state of the new layout, or carries on
+    }
+    if (first) {
+      ph.phase = 'hold'; FL.view.render(ST.frameOf(first)); FL.moving = false;
+      if (resumed !== 'move') { await wait(900); if (FL.gen !== gen) return; }
+      ph.phase = 'move'; FL.moving = true;
+      await tween(650, function (p, raw) { if (FL.gen === gen) FL.view.render(ST.interp(first, L, p, raw)); }, E.cub);
+      if (FL.gen !== gen) return;
+    }
+    FL.view.render(ST.frameOf(L)); FL.cur = L; FL.moving = false; FL.ph = null;
+  }
+  async function fadeToDiagram() {
+    await tween(280, function (p) { setLayers(p, 1 - p); }, E.sine);
+    hideFlat();
+  }
+  // the halfway frame of the move into flat step si, for the test API. frac 'r1': the first reading of a lens (a step without readings shows its end state)
+  function frozenFlat(si, frac) {
+    S.token++; clearPacketEls(); S.playing = false;
+    applyState(M.steps[si].beatStart, si - 1, si);
+    var L = flatLayout(si), r1 = frac === 'r1', from = L.first || flatFrom(L), f = frac == null || r1 ? 0.5 : frac; // a lens: halfway between its two readings
+    S.active = si; renderSideState(si, false); renderMetrics(si, null);
+    FL.view.size(geom.W, geom.H); FL.view.label(ST.describe(M.steps[si].sn));
+    setLayers(0, 1); FL.on = true; FL.moving = !r1;
+    FL.view.render(r1 ? ST.frameOf(L.first || L) : ST.interp(from, L, E.cub(f), f));
+  }
+  function flatShown() { return HAS_FLAT && FL.on && S.active >= 0 && M.steps[S.active].flat; }
 
   /* ---------- overlay items: names, pills, callouts, leaders ---------- */
   var liveItems = [];
@@ -540,6 +645,8 @@
 
   /* ---------- stage shells per layout ---------- */
   var stepListEl, stepperEl, panelEl, chipsEl, tblBody, flowBody, ctrl = {};
+  var RESUME = null; // the lens phase a relayout carries on from (see enterFlat)
+  var FL = { view: null, on: false, cur: null, moving: false, gen: 0, ph: null }; // the flat layer: on while it is shown, cur is the layout drawn on it
   if (isNet) buildNetworkShell(); else buildLessonShell();
 
   function buildNetworkShell() {
@@ -609,12 +716,13 @@
     act.innerHTML = '<button type="button" class="btn" data-a="replay">' + glyph('retry') + '<span>Replay</span></button><button type="button" class="btn" data-a="pause">' + pauseSVG() + '<span>Pause</span></button>';
     var body = H('div', 'stage-body', stage);
     buildWorld(body);
+    if (HAS_FLAT) { FL.view = window.AD_STAGEVIEW({ SV: SV, f2: f2, host: body }); setLayers(1, 0); }
     H('div', 'legend stage-legend', stage).innerHTML = legendHTML();
     var stepper = H('nav', 'stepper panel', main); stepper.setAttribute('aria-label', 'Steps');
     stepper.innerHTML = '<div class="panel-h"><h2>Lesson path</h2><span class="stp-count"></span></div><ol class="stp"></ol>';
     stepperEl = stepper.querySelector('ol'); ui.stpCount = stepper.querySelector('.stp-count'); stepperEl.style.setProperty('--n', M.steps.length);
     M.steps.forEach(function (st, i) {
-      var li = H('li', '', stepperEl);
+      var li = H('li', '', stepperEl); li.style.setProperty('--i', i);
       li.innerHTML = '<button type="button" class="dot" aria-label="Step ' + (i + 1) + ': ' + esc(st.title) + '"><b>' + (i + 1) + '</b>' + glyph('check', 'ck') + '</button><span>' + esc(st.short) + '</span>';
       li.querySelector('button').addEventListener('click', function () { gotoStep(i, false); });
     });
@@ -696,7 +804,7 @@
         fitNextLabel(ui.next, ui.next.querySelector('.nx-t'), next ? next.short : 'Replay');
         ui.next.querySelector('.nx-g').innerHTML = glyph(next ? 'arrow' : 'retry');
         var nodesNow = M.nodes.filter(function (n) { return n.appear <= s; }).map(function (n) { return n.label + (n.sub ? ' (' + n.sub + ')' : ''); });
-        ui.srStep.textContent = 'Diagram: ' + nodesNow.join(', ') + '. ' + st2.packets.map(function (pk) { return M.nodeById[pk.from].label + ' sends ' + (pk.label || M.kinds[pk.kind].label) + ' to ' + M.nodeById[pk.to].label + (pk.drop ? ', and it is lost' : '') + '.'; }).join(' ') + ' ' + st2.labels.map(function (l) { return (M.nodeById[l.at] ? M.nodeById[l.at].label : l.at) + ': ' + l.text + '.'; }).join(' ');
+        ui.srStep.textContent = st2.flat ? ST.describe(st2.sn) : 'Diagram: ' + nodesNow.join(', ') + '. ' + st2.packets.map(function (pk) { return M.nodeById[pk.from].label + ' sends ' + (pk.label || M.kinds[pk.kind].label) + ' to ' + M.nodeById[pk.to].label + (pk.drop ? ', and it is lost' : '') + '.'; }).join(' ') + ' ' + st2.labels.map(function (l) { return (M.nodeById[l.at] ? M.nodeById[l.at].label : l.at) + ': ' + l.text + '.'; }).join(' ');
         swapAnim(ui.narrBody);
         announce('Step ' + (s + 1) + ' of ' + M.steps.length + ': ' + st2.title);
         postStep(s + 1);
@@ -713,12 +821,19 @@
   // Callouts that found no room on the diagram are listed in the step panel, so nothing the JSON says is lost.
   function panelCallouts(si) {
     if (si < 0 || !M.steps[si]) return '';
+    if (M.steps[si].flat) return panelFlat(si);
     var lost = C.hiddenInStep(layoutFor(si)).filter(function (it) { return it.kind === 'callout'; });
     if (!lost.length) return '';
     return '<div class="cl-list"><small>On the diagram</small><ul>' + lost.map(function (it) {
       var at = M.nodeById[it.at] ? M.nodeById[it.at].label : (M.linkById[it.at] ? M.nodeById[M.linkById[it.at].from].label + ' to ' + M.nodeById[M.linkById[it.at].to].label : it.at);
       return '<li class="cap-' + esc(it.tone) + '"><b>' + esc(at) + '</b><span>' + esc(it.text) + '</span></li>';
     }).join('') + '</ul></div>';
+  }
+  // texts a flat stage had no room for, listed in the step panel like the callouts above
+  function panelFlat(si) {
+    var lost = flatLayout(si).dropped;
+    if (!lost.length) return '';
+    return '<div class="cl-list"><small>On the chart</small><ul>' + lost.map(function (d) { return '<li class="cap-info"><b>' + esc(d.kind === 'caption' ? 'Caption' : d.row) + '</b><span>' + esc(d.text) + '</span></li>'; }).join('') + '</ul></div>';
   }
   function setPacketCard(pk) {
     var el = panelEl.querySelector('.pcard'); if (!el) return;
@@ -828,7 +943,10 @@
     updateButtons();
     if (ui.hint) ui.hint.style.display = (isNet && st < 0 && c === 0) ? '' : 'none';
     var lastBeat = null; if (st >= 0) for (var b = M.steps[st].beatStart; b < Math.min(c, M.steps[st].beatEnd); b++) lastBeat = b;
+    var shown = st >= 0 ? st : (panelStep != null && panelStep >= 0 ? panelStep : 0); // the step the stage is heading for: a flat step draws no diagram view
+    if (HAS_FLAT && M.steps[shown].flat) { showFlat(st); return; }
     snapTo(st < 0 ? layoutFor(-1).views[0] : S.finished ? endView() : viewFor(st, lastBeat));
+    if (HAS_FLAT) hideFlat();
   }
 
   function pulseNode(id, kindCls) {
@@ -893,7 +1011,7 @@
     beat.packets.forEach(function (q) { q.hops.forEach(function (h) { skip[h.link] = 1; }); if (q.label === vis.pk.label && q.kind === vis.pk.kind) { twins++; if (!first) first = q; } });
     if (first !== vis.pk || !vis.pk.label) return null;
     liveDots.forEach(function (d) { if (d !== vis && d.track && d.trackView === curV) others.push(d.track.samples); });
-    return C.tagTrack(M, curV, vis.pk, routes, measure, { skipLinks: skip, twins: twins, others: others });
+    return C.tagTrack(M, curV, vis.pk, routes, measure, { skipLinks: skip, twins: twins, others: others, hopLens: vis.ps.segs.map(function (g) { return g.L; }) });
   }
   function tagEl(vis, tr) {
     var scr = tr.scr, w = tr.w, h = tr.h, k = M.kinds[vis.pk.kind];
@@ -1013,9 +1131,11 @@
     downSet = {};
     M.nodes.forEach(function (n) { setBadge(n.id, null); nodeEls[n.id].plate.removeAttribute('data-state'); });
     refreshDown();
-    var V = viewFor(si, beatIdx), first = isNet && si === 0;
-    var tw = tweenTo(V, 950, true);
+    if (st.flat) { await enterFlat(si); return; }
+    var V = viewFor(si, beatIdx), first = isNet && si === 0, fromFlat = HAS_FLAT && FL.on;
+    var tw = tweenTo(V, fromFlat ? 0 : 950, true); // a camera move from a view nobody saw makes no sense: snap, then fade in
     var camP = quiet(tw.done);
+    if (fromFlat) jobs.push(quiet(fadeToDiagram()));
     var delay = 160;
     M.nodes.forEach(function (n) {
       if (n.appear === si && !first) { (function (id, d) { jobs.push(after(d, function () { return tween(560, function (p) { setNodePop(id, p); nameEls[id].op = clamp((p - 0.4) / 0.6, 0, 1) * nameEls[id].top; placeOverlay(); }, E.back); })); })(n.id, delay); delay += 150; }
@@ -1151,16 +1271,7 @@
 
   /* ---------- sequence view (network layout) ---------- */
   // Splits text into lines at spaces only. A word is never cut.
-  function wrapWords(text, maxW, px, font, maxLines) {
-    var words = String(text).split(/\s+/).filter(Boolean), lines = [], cur = '';
-    words.forEach(function (w) {
-      var t = cur ? cur + ' ' + w : w;
-      if (cur && measure(t, px, font) > maxW) { lines.push(cur); cur = w; } else cur = t;
-    });
-    if (cur) lines.push(cur);
-    if (maxLines && lines.length > maxLines) { var keep = lines.slice(0, maxLines - 1); keep.push(lines.slice(maxLines - 1).join(' ')); lines = keep; }
-    return lines;
-  }
+  function wrapWords(text, maxW, px, font, maxLines) { return C.wrapWords(text, maxW, px, font, maxLines, measure); }
   function longestWord(text, px, font) { return String(text).split(/\s+/).reduce(function (mx, w) { return Math.max(mx, measure(w, px, font)); }, 0); }
   var seqTimes = {};
   function buildSequence() {
@@ -1300,20 +1411,24 @@
 
   // Recompute everything that depends on the stage size or the fonts, then show the current state again.
   function softRelayout() {
-    mc = {}; famCache = {}; LAY = {};
+    mc = {}; famCache = {}; LAY = {}; resetFlat();
     readGeom();
     var st = S.active; if (st < 0) return;
+    if (HAS_FLAT && M.steps[st].flat) { showFlat(st); return; }
     var b = null; for (var k = M.steps[st].beatStart; k < Math.min(S.cursor + 1, M.steps[st].beatEnd); k++) if (M.beats[k].packets.length) b = k;
     var V = S.finished ? endView() : viewFor(st, b);
     showView(V, false); snapNames(); setCam(V.cam);
     liveDots.forEach(function (d) { if (d.pk) { d.trackView = null; refreshTag(d); } });
   }
+  function lensLive() { return FL.ph && FL.ph.lens && FL.ph.tok === S.token && FL.ph.si === S.active ? FL.ph : null; } // a lens that is entering now
   function relayoutAll() {
-    mc = {}; famCache = {}; LAY = {};
+    var live = lensLive();
+    mc = {}; famCache = {}; LAY = {}; resetFlat();
     sizeStage(); readGeom();
     var c = S.cursor, st = S.active;
     S.token++; clearPacketEls(); S.playing = false; S.paused = false;
-    if (st >= 0 || c > 0 || isNet) applyState(c, st, null, !S.finished); else applyState(M.steps[0].beatEnd, 0);
+    RESUME = live;
+    try { if (st >= 0 || c > 0 || isNet) applyState(c, st, null, !S.finished); else applyState(M.steps[0].beatEnd, 0); } finally { RESUME = null; }
     if (S.view === 'seq') buildSequence();
   }
   var rt = null, ignoreRO = 0, lastSize = '';
@@ -1322,7 +1437,7 @@
     var sameWidth = lastSize && lastSize.split('x')[0] === String(stageEl.clientWidth);
     lastSize = sz;
     if (sameWidth && stageEl.clientWidth < 600) return; // only the height moved, for example the phone address bar: keep the layout and the play state
-    if (sameWidth && S.playing) { softRelayout(); return; } // desktop height change during playback: new camera, same play state
+    if (sameWidth && S.playing && !lensLive()) { softRelayout(); return; } // desktop height change during playback: new camera, same play state
     relayoutAll();
   }
   window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(onResize, 90); });
@@ -1349,7 +1464,17 @@
       hot(q, true); seqSet(q, fq);
     });
   }
+  // flat stage shapes in page pixels, for the test API
+  function flatPage() {
+    var R = FL.view.svg.getBoundingClientRect(), sh = FL.view.shapes();
+    return { R: R, bars: sh.bars.map(function (b) { return { id: b.id, own: b.own, left: b.x0 + R.left, right: b.x1 + R.left, top: b.y0 + R.top, bottom: b.y1 + R.top }; }) };
+  }
   function offscreen() {
+    if (flatShown()) { // a flat stage: bars and texts that run past the edge of the stage
+      var fp = flatPage(), out2 = [];
+      fp.bars.forEach(function (b) { if (b.left < fp.R.left - 1 || b.right > fp.R.right + 1 || b.top < fp.R.top - 1 || b.bottom > fp.R.bottom + 1) out2.push(b.id); });
+      return out2;
+    }
     if (!curV) return [];
     var out = [], x0 = 0, x1 = geom.W, y0 = geom.top - 2, y1 = geom.H - geom.bottom + 2;
     curV.frame.forEach(function (id) {
@@ -1363,10 +1488,18 @@
     layout: M.layout, style: M.style, steps: M.steps.length, packets: M.packets.length,
     packetSteps: M.steps.filter(function (s) { return s.packets.length; }).map(function (s) { return s.idx; }),
     packetCounts: M.steps.map(function (s) { return s.packets.length; }),
+    stages: M.steps.map(function (s) { return s.flat ? s.sn.type : 'diagram'; }), // the stage type of each step
+    motion: M.steps.map(function (s) { return !!s.flat; }), // a flat step moves into place; mid(i) freezes it halfway (a lens: halfway between its readings)
+    readings: M.steps.map(function (s) { return s.flat && s.sn.readings ? 2 : 0; }), // r1(i) shows the first reading of a lens
+    flatInfo: function () { // the layout's own report for the flat step on screen, else null
+      if (!flatShown()) return null;
+      var L = flatLayout(S.active);
+      return { step: S.active, type: L.type, readings: !!L.first, mode: L.mode, size: L.size, fits: L.fits, problems: L.problems, dropped: L.dropped, minBar: L.minBar, used: L.used, need: L.need, W: L.W, H: L.H };
+    },
     // names and badges on screen whose icon is not drawn
     orphans: function () {
       var out = [];
-      if (S.view === 'seq') return out;
+      if (S.view === 'seq' || flatShown()) return out;
       M.nodes.forEach(function (n) {
         var e = nodeEls[n.id], noIcon = e.icon.classList.contains('is-gone') || e.pop < 0.5, ne = nameEls[n.id], b = badgeEls[n.id];
         if (noIcon && ne.top && ne.op > 0.15 && ne.g.firstChild) out.push('the name "' + n.label + '"');
@@ -1379,6 +1512,10 @@
     marks: function () {
       var R = svg.getBoundingClientRect(), lines = [], boxes = [];
       if (S.view === 'seq') return { lines: lines, boxes: boxes };
+      if (flatShown()) { // on a frozen move: every bar is a moving part
+        if (FL.moving) { var fb = flatPage().bars, ids = fb.map(function (b) { return b.id; }); fb.forEach(function (b) { boxes.push({ left: b.left, right: b.right, top: b.top, bottom: b.bottom, what: 'the bar "' + b.id + '"', not: ids }); }); } // bars may pass over each other while rows move
+        return { lines: lines, boxes: boxes };
+      }
       M.links.forEach(function (l) { var e = linkEls[l.id]; if (!e.g.classList.contains('hot') || e.g.classList.contains('is-gone')) return; lines.push({ id: l.id, pts: routes[l.id].samples.map(function (p) { var q = toScreen(p.x, p.y); return [q.x + R.left, q.y + R.top]; }) }); });
       function add(el, what) { if (!el || getComputedStyle(el).visibility === 'hidden' || parseFloat(getComputedStyle(el).opacity) < 0.2) return; var b = el.getBoundingClientRect(); if (b.width) boxes.push({ left: b.left, right: b.right, top: b.top, bottom: b.bottom, what: what }); }
       liveDots.forEach(function (d) { if (d.core) add(d.core, 'a packet dot'); });
@@ -1392,11 +1529,16 @@
     view: function (v) { setView(v); },
     first: function () { S.token++; clearPacketEls(); if (isNet) applyState(0, -1); else applyState(M.steps[0].beatEnd, 0); },
     end: function (si) { si = si == null ? M.steps.length - 1 : si; S.token++; clearPacketEls(); S.playing = false; applyState(M.steps[si].beatEnd, si); if (S.view === 'seq') buildSequence(); },
-    mid: function (si, pi, frac) { frozenPacket(si, pi || 0, frac); },
+    r1: function (si) { if (M.steps[si].flat) frozenFlat(si, 'r1'); else window.__ad.end(si); },
+    mid: function (si, pi, frac) { if (M.steps[si].flat) frozenFlat(si, frac); else frozenPacket(si, pi || 0, frac); },
     offscreen: offscreen,
-    faces: function () { var out = [], R = svg.getBoundingClientRect(); if (!curV || S.view === 'seq') return out; M.nodes.forEach(function (n) { var e = nodeEls[n.id]; if (e.pop < 0.5 || e.icon.classList.contains('is-gone')) return; var poly = C.bodyWorld(n).map(function (p) { var q = toScreen(p[0], p[1]); return [q.x + R.left, q.y + R.top]; }); out.push({ id: n.id, poly: poly }); }); return out; },
+    faces: function () {
+      var out = [], R = svg.getBoundingClientRect();
+      if (flatShown()) { flatPage().bars.forEach(function (b) { out.push({ id: b.id, what: 'the bar "' + b.id + '"', poly: [[b.left, b.top], [b.right, b.top], [b.right, b.bottom], [b.left, b.bottom]] }); }); return out; }
+      if (!curV || S.view === 'seq') return out; M.nodes.forEach(function (n) { var e = nodeEls[n.id]; if (e.pop < 0.5 || e.icon.classList.contains('is-gone')) return; var poly = C.bodyWorld(n).map(function (p) { var q = toScreen(p[0], p[1]); return [q.x + R.left, q.y + R.top]; }); out.push({ id: n.id, poly: poly }); }); return out; },
     linkEnds: function () {
       var out = [], x0 = 0, x1 = geom.W, y0 = 0, y1 = geom.H;
+      if (flatShown()) return out;
       M.links.forEach(function (l) {
         var e = linkEls[l.id]; if (e.drawn <= 0.01 || e.g.classList.contains('is-gone') || S.view === 'seq') return;
         routes[l.id].samples.forEach(function (p) { var q = toScreen(p.x, p.y); if (q.x < x0 - 2 || q.x > x1 + 2 || q.y < y0 - 2 || q.y > y1 + 2) { if (out.indexOf(l.id) < 0) out.push(l.id); } });
@@ -1404,8 +1546,8 @@
       return out;
     },
     seqInfo: function () { return ui.seqInfo || {}; },
-    lay: function (si) { var L = layoutFor(si); return { mode: L.mode, geom: geom, views: L.views.map(function (v) { return { beat: v.beat, s: Math.round(v.s * 100) / 100, fits: v.fits, lost: v.lost, planB: v.planB, items: v.items.map(function (i) { return i.key + (i.hidden ? ' hidden' : ' ' + [i.box.x0 - v.ox, i.box.x1 - v.ox, i.box.y0 - v.oy, i.box.y1 - v.oy].map(Math.round).join(',')); }) }; }) }; },
-    layoutInfo: function () { return curV ? { s: curV.s, frame: curV.frame, step: curV.step, beat: curV.beat, screen: screenKind(), geom: geom } : null; },
+    lay: function (si) { if (M.steps[si].flat) return { mode: 'flat', geom: geom }; var L = layoutFor(si); return { mode: L.mode, geom: geom, views: L.views.map(function (v) { return { beat: v.beat, s: Math.round(v.s * 100) / 100, fits: v.fits, lost: v.lost, planB: v.planB, items: v.items.map(function (i) { return i.key + (i.hidden ? ' hidden' : ' ' + [i.box.x0 - v.ox, i.box.x1 - v.ox, i.box.y0 - v.oy, i.box.y1 - v.oy].map(Math.round).join(',')); }) }; }) }; },
+    layoutInfo: function () { return flatShown() ? { flat: true, geom: geom } : curV ? { s: curV.s, frame: curV.frame, step: curV.step, beat: curV.beat, screen: screenKind(), geom: geom } : null; },
     play: function () { if (isNet) onPlayBtn(); else gotoStep(0, false); },
     playAll: function () { S.speed = 1.5; if (isNet) { onPlayBtn(); } else { (async function () { for (var i = 0; i < M.steps.length; i++) { gotoStep(i, false); await new Promise(function (r) { var iv = setInterval(function () { if (!S.playing) { clearInterval(iv); r(); } }, 60); }); } })(); } },
     reduced: REDUCED

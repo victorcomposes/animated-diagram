@@ -1,0 +1,62 @@
+{
+  "title": "Sunk cost fallacy: the counter-move",
+  "subtitle": "A lesson that mixes the diagram and story panels",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": ["Story panels", "Beginner"],
+  "kinds": {
+    "sunk": { "label": "already spent", "color": "gray" }
+  },
+  "nodes": [
+    { "id": "spent", "label": "Already spent", "icon": "storage", "tone": "gray", "col": 0, "row": 1 },
+    { "id": "decide", "label": "Decision today", "icon": "user", "col": 2, "row": 1 }
+  ],
+  "links": [
+    { "from": "spent", "to": "decide", "dashed": true }
+  ],
+  "steps": [
+    {
+      "title": "A half-built vault",
+      "short": "What is sunk",
+      "tag": "Sunk cost",
+      "body": "An invented example. Your team has spent 8 months and **$400k** on an in-house secrets vault. It is half done.\n\nThat spend is a **sunk cost**: gone whichever option you pick.",
+      "show": ["spent", "decide"],
+      "focus": ["spent", "decide"],
+      "packets": [{ "from": "spent", "to": "decide", "kind": "sunk", "label": "$400k, 8 months" }],
+      "changed": ["Spent: $400k", "Gone either way"]
+    },
+    {
+      "title": "We have come too far",
+      "short": "The pull",
+      "tag": "Pull",
+      "body": "The project is over budget. The person who made the first call says what many people say once money is spent: **we have come too far to stop**.",
+      "stage": { "type": "panels", "lit": 1, "panels": [
+        { "who": "The first decider", "says": "We have come too far to stop now.", "tone": "orange" }
+      ] },
+      "changed": ["The first decider speaks"]
+    },
+    {
+      "title": "Would we start this today?",
+      "short": "Kill criteria",
+      "tag": "Counter-move",
+      "body": "Set **kill criteria** at the start: a spend, date or result that forces a fresh decision. When they are hit, the review asks: **would we start this today?**",
+      "stage": { "type": "panels", "lit": 2, "panels": [
+        { "who": "The first decider", "says": "We have come too far to stop now.", "tone": "orange" },
+        { "who": "The review", "says": "The kill criteria are hit. Would we start this today?", "tone": "blue" }
+      ] },
+      "changed": ["Kill criteria are hit", "Would we start this today?"]
+    },
+    {
+      "title": "A fresh decider",
+      "short": "A new decider",
+      "tag": "Counter-move",
+      "body": "Let someone who did not make the first call decide. The new decider looks only at the future: the **$650k** is gone either way.\n\nThe studies test the bias, not these fixes.",
+      "stage": { "type": "panels", "lit": 3, "panels": [
+        { "who": "The first decider", "says": "We have come too far to stop now.", "tone": "orange" },
+        { "who": "The review", "says": "The kill criteria are hit. Would we start this today?", "tone": "blue" },
+        { "who": "A new decider", "says": "The $650k is gone either way. B has the best future net.", "tone": "green" }
+      ] },
+      "changed": ["A new decider", "B has the best future net"]
+    }
+  ]
+}

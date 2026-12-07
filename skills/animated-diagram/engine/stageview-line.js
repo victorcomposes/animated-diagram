@@ -1,0 +1,42 @@
+/* animated-diagram stage view for "line": draws the lines, dots, marks, axes and key swatches of a frame (frame.line, from AD_STAGE_LINE) into the flat layer.
+ * The texts of a line frame go through the shared text layer of stageview.js. Dots are drawn as groups with the classes of a bar (.fb, .fb-r),
+ * so the page's generic checks see them. Colours come from the CSS tokens (see "stage line" in style.css). Motion comes from the tween scheduler: nothing here animates. */
+(function (root) {
+  'use strict';
+  root.AD_STAGEVIEW_LINE = function (env, svg, before) {
+    var SV = env.SV, f2 = env.f2, DASH = ['', '10 6', '1 7', '14 5 3 5'];
+    function layer(cls) { var g = SV('g', { class: cls }, svg); svg.insertBefore(g, before); return g; }
+    var gAx = layer('fl-axes'), gMk = layer('fl-marks'), gPath = layer('fl-paths'), gDot = layer('fl-dots');
+    var els = { axes: Object.create(null), marks: Object.create(null), paths: Object.create(null), swatches: Object.create(null), dots: Object.create(null) }, last = [];
+    function sync(map, items, key, make, set) {
+      var used = Object.create(null); // no prototype: a key may hold an author's id such as "constructor"
+      items.forEach(function (it) { var e = map[it[key]]; if (!e) e = map[it[key]] = make(it); set(e, it); used[it[key]] = 1; });
+      Object.keys(map).forEach(function (k) { if (!used[k]) { map[k].remove(); delete map[k]; } });
+    }
+    function seg(e, x0, y0, x1, y1) { e.setAttribute('x1', f2(x0)); e.setAttribute('y1', f2(y0)); e.setAttribute('x2', f2(x1)); e.setAttribute('y2', f2(y1)); }
+    function cls(e, c) { if (e.getAttribute('class') !== c) e.setAttribute('class', c); }
+    // line is the frame's "line" part, or nothing: any other frame clears the layer
+    function render(line) {
+      line = line || { paths: [], axes: [], swatches: [], dots: [], marks: [] };
+      sync(els.axes, line.axes, 'key', function () { return SV('line', { class: 'fl-ax' }, gAx); }, function (e, a) { seg(e, a.x0, a.y0, a.x1, a.y1); });
+      sync(els.marks, line.marks, 'key', function () { return SV('line', { class: 'fl-mk' }, gMk); }, function (e, m) { seg(e, m.x, m.y0, m.x, m.y1); });
+      sync(els.paths, line.paths, 'id', function () { return SV('path', null, gPath); }, function (e, p) {
+        cls(e, 'fl-p t-' + p.tone + ' d' + (p.idx % DASH.length)); e.setAttribute('d', p.d); e.setAttribute('data-id', p.id);
+      });
+      sync(els.swatches, line.swatches, 'key', function () { return SV('line', null, gPath); }, function (e, s) {
+        cls(e, 'fl-p fl-sw t-' + s.tone + ' d' + (s.idx % DASH.length)); seg(e, s.x0, s.y, s.x1, s.y); e.style.opacity = s.op == null ? 1 : s.op;
+      });
+      sync(els.dots, line.dots, 'id', function () { var g = SV('g', null, gDot); SV('circle', { class: 'fb-r' }, g); g.fr = g.firstChild; return g; }, function (g, d) {
+        cls(g, 'fb fl-dot t-' + d.tone + ' tone-blue l-solid');
+        g.fr.setAttribute('cx', f2(d.x)); g.fr.setAttribute('cy', f2(d.y)); g.fr.setAttribute('r', d.r);
+        g.setAttribute('data-id', d.id); g.setAttribute('data-row', d.row);
+      });
+      last = line.dots;
+    }
+    return {
+      render: render,
+      // the dots on screen, in the pixels of the layer, as boxes
+      shapes: function () { return last.map(function (d) { return { id: d.id, own: d.row, x0: d.x - d.r, x1: d.x + d.r, y0: d.y - d.r, y1: d.y + d.r }; }); }
+    };
+  };
+})(typeof self !== 'undefined' ? self : this);

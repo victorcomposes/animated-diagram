@@ -1,0 +1,72 @@
+{
+  "title": "Two worlds",
+  "subtitle": "The same choice in two groups that differ in one thing",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": [
+    "Groups"
+  ],
+  "steps": [
+    {
+      "title": "Tickets used",
+      "short": "Tickets",
+      "tag": "Groups",
+      "body": "Arkes and Blumer (1985) sold theater season tickets at random prices, so only the sunk cost differed. In the first half of the season, full-price buyers used **4.11** tickets, the discounted ones about **3.3**.",
+      "stage": {
+        "type": "bars",
+        "rows": [
+          {
+            "group": "Paid full price",
+            "id": "full",
+            "label": "Tickets used",
+            "right": {
+              "value": 4.11,
+              "text": "4.11"
+            }
+          },
+          {
+            "group": "Paid less",
+            "id": "less",
+            "label": "Tickets used",
+            "right": {
+              "value": 3.3,
+              "text": "about 3.3"
+            }
+          }
+        ],
+        "caption": "Prices were random, so only the sunk cost differed. First half of the season."
+      }
+    },
+    {
+      "title": "Finish or fund",
+      "short": "Finish or fund",
+      "tag": "Groups",
+      "body": "With a project 90% done and a better rival, **41 of 48** would finish it. With nothing spent, **10 of 60** would fund it.",
+      "stage": {
+        "type": "bars",
+        "unit": "%",
+        "rows": [
+          {
+            "group": "Project 90% done",
+            "id": "done",
+            "label": "Would finish it",
+            "right": {
+              "value": 85.4,
+              "text": "85% (41 of 48)"
+            }
+          },
+          {
+            "group": "Nothing spent",
+            "id": "none",
+            "label": "Would fund it",
+            "right": {
+              "value": 16.7,
+              "text": "17% (10 of 60)"
+            }
+          }
+        ],
+        "caption": "The project was 90% done and a better rival was on offer."
+      }
+    }
+  ]
+}

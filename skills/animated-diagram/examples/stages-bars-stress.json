@@ -1,0 +1,328 @@
+{
+  "title": "Bars stress",
+  "subtitle": "Every limit of the bars stage at once",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": [
+    "Stress"
+  ],
+  "metrics": [
+    {
+      "id": "a",
+      "label": "Metric chip 1 label",
+      "icon": "gauge"
+    },
+    {
+      "id": "b",
+      "label": "Metric chip 2 label",
+      "icon": "clock"
+    },
+    {
+      "id": "c",
+      "label": "Metric chip 3 label",
+      "icon": "check"
+    },
+    {
+      "id": "d",
+      "label": "Metric chip 4 label",
+      "icon": "info"
+    },
+    {
+      "id": "e",
+      "label": "Metric chip 5 label",
+      "icon": "list"
+    },
+    {
+      "id": "f",
+      "label": "Metric chip 6 label",
+      "icon": "layers"
+    }
+  ],
+  "steps": [
+    {
+      "title": "Six rows, every limit",
+      "short": "Six rows",
+      "tag": "Stress",
+      "body": "A stress test of the bars stage. It has six rows, 24 character labels, 16 character texts on both sides, values from 1 to 1e9 and one zero.",
+      "metrics": {
+        "a": "1,000,000,000",
+        "b": "1",
+        "c": "0",
+        "d": "42",
+        "e": "6 rows",
+        "f": "3 steps"
+      },
+      "stage": {
+        "type": "bars",
+        "left": "Left caption",
+        "right": "Right capt.",
+        "zero": "Zero marker",
+        "caption": "This caption has ninety characters so that it must wrap on a phone and still fit the stage",
+        "rows": [
+          {
+            "id": "r1",
+            "label": "Row 1: Long label abcdef",
+            "note": "Note 1 holds forty characters of text...",
+            "left": {
+              "id": "l1",
+              "value": 1000000000,
+              "text": "left text 000001"
+            },
+            "right": {
+              "id": "rt1",
+              "value": 1,
+              "text": "right text 00001"
+            }
+          },
+          {
+            "id": "r2",
+            "label": "Row 2: Long label abcdef",
+            "note": "Note 2 holds forty characters of text...",
+            "left": {
+              "id": "l2",
+              "value": 500000000,
+              "text": "left text 000002"
+            },
+            "right": {
+              "id": "rt2",
+              "value": 3,
+              "text": "right text 00002"
+            }
+          },
+          {
+            "id": "r3",
+            "label": "Row 3: Long label abcdef",
+            "note": "Note 3 holds forty characters of text...",
+            "left": {
+              "id": "l3",
+              "value": 12345,
+              "text": "left text 000003"
+            },
+            "right": {
+              "id": "rt3",
+              "value": 700000000,
+              "text": "right text 00003"
+            }
+          },
+          {
+            "id": "r4",
+            "label": "Row 4: Long label abcdef",
+            "note": "Note 4 holds forty characters of text...",
+            "left": {
+              "id": "l4",
+              "value": 1,
+              "text": "left text 000004"
+            },
+            "right": {
+              "id": "rt4",
+              "value": 1000000000,
+              "text": "right text 00004"
+            }
+          },
+          {
+            "id": "r5",
+            "label": "Row 5: Long label abcdef",
+            "note": "Note 5 holds forty characters of text...",
+            "left": {
+              "id": "l5",
+              "value": 0,
+              "text": "left text 000005"
+            },
+            "right": {
+              "id": "rt5",
+              "value": 250000,
+              "text": "right text 00005"
+            }
+          },
+          {
+            "id": "r6",
+            "label": "Row 6: Long label abcdef",
+            "note": "Note 6 holds forty characters of text...",
+            "left": {
+              "id": "l6",
+              "value": 42,
+              "text": "left text 000006"
+            },
+            "right": {
+              "id": "rt6",
+              "value": 42,
+              "text": "right text 00006"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "title": "The same rows move",
+      "short": "Rows move",
+      "tag": "Move",
+      "body": "The same six rows with other values. Each bar moves from its old box to its new box, matched by its id.",
+      "metrics": {
+        "a": "1",
+        "b": "1,000,000,000"
+      },
+      "stage": {
+        "type": "bars",
+        "left": "Left caption",
+        "right": "Right capt.",
+        "zero": "Zero marker",
+        "caption": "This caption has ninety characters so that it must wrap on a phone and still fit the stage",
+        "rows": [
+          {
+            "id": "r1",
+            "label": "Row 1: Long label abcdef",
+            "note": "Note 1 holds forty characters of text...",
+            "left": {
+              "id": "l1",
+              "value": 3,
+              "text": "left text 000001"
+            },
+            "right": {
+              "id": "rt1",
+              "value": 900000000,
+              "text": "right text 00001"
+            }
+          },
+          {
+            "id": "r2",
+            "label": "Row 2: Long label abcdef",
+            "note": "Note 2 holds forty characters of text...",
+            "left": {
+              "id": "l2",
+              "value": 1000000000,
+              "text": "left text 000002"
+            },
+            "right": {
+              "id": "rt2",
+              "value": 1000000000,
+              "text": "right text 00002"
+            }
+          },
+          {
+            "id": "r3",
+            "label": "Row 3: Long label abcdef",
+            "note": "Note 3 holds forty characters of text...",
+            "left": {
+              "id": "l3",
+              "value": 0,
+              "text": "left text 000003"
+            },
+            "right": {
+              "id": "rt3",
+              "value": 0,
+              "text": "right text 00003"
+            }
+          },
+          {
+            "id": "r4",
+            "label": "Row 4: Long label abcdef",
+            "note": "Note 4 holds forty characters of text...",
+            "left": {
+              "id": "l4",
+              "value": 7,
+              "text": "left text 000004"
+            },
+            "right": {
+              "id": "rt4",
+              "value": 12,
+              "text": "right text 00004"
+            }
+          },
+          {
+            "id": "r5",
+            "label": "Row 5: Long label abcdef",
+            "note": "Note 5 holds forty characters of text...",
+            "left": {
+              "id": "l5",
+              "value": 800000000,
+              "text": "left text 000005"
+            },
+            "right": {
+              "id": "rt5",
+              "value": 1,
+              "text": "right text 00005"
+            }
+          },
+          {
+            "id": "r6",
+            "label": "Row 6: Long label abcdef",
+            "note": "Note 6 holds forty characters of text...",
+            "left": {
+              "id": "l6",
+              "value": 1,
+              "text": "left text 000006"
+            },
+            "right": {
+              "id": "rt6",
+              "value": 1,
+              "text": "right text 00006"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "title": "Fewer rows",
+      "short": "Fewer rows",
+      "tag": "Fewer",
+      "body": "Three rows are left. The other bars shrink back into the zero line and the rest keep their ids.",
+      "metrics": {
+        "c": "42"
+      },
+      "stage": {
+        "type": "bars",
+        "left": "Left caption",
+        "right": "Right capt.",
+        "zero": "Zero marker",
+        "caption": "This caption has ninety characters so that it must wrap on a phone and still fit the stage",
+        "rows": [
+          {
+            "id": "r1",
+            "label": "Row 1: Long label abcdef",
+            "note": "Note 1 holds forty characters of text...",
+            "left": {
+              "id": "l1",
+              "value": 1000000000,
+              "text": "left text 000001"
+            },
+            "right": {
+              "id": "rt1",
+              "value": 5,
+              "text": "right text 00001"
+            }
+          },
+          {
+            "id": "r2",
+            "label": "Row 2: Long label abcdef",
+            "note": "Note 2 holds forty characters of text...",
+            "left": {
+              "id": "l2",
+              "value": 2,
+              "text": "left text 000002"
+            },
+            "right": {
+              "id": "rt2",
+              "value": 2,
+              "text": "right text 00002"
+            }
+          },
+          {
+            "id": "r4",
+            "label": "Row 4: Long label abcdef",
+            "note": "Note 4 holds forty characters of text...",
+            "left": {
+              "id": "l4",
+              "value": 0,
+              "text": "left text 000004"
+            },
+            "right": {
+              "id": "rt4",
+              "value": 900000000,
+              "text": "right text 00004"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

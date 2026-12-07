@@ -42,10 +42,16 @@ function evalJs(js) {
 const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
 const failures = new Map();
+// Layout findings of the page shell that only show at the two extra viewports. They are listed as notes, never as failures.
+// Console errors, the page's own layout issues, thrown errors and a probe that did not run fail in every mode.
+let noteMode = false;
+const STRICT = /^(err|cerr|issue|throw|probe|seq|vp|start)/;
+const shellNotes = new Map();
 const warnings = new Set();
 const saved = [];
 const perKind = {};
 function fail(key, m) {
+  if (noteMode && !STRICT.test(key)) { if (!shellNotes.has(key)) shellNotes.set(key, m); return; }
   if (failures.has(key)) return;
   failures.set(key, m);
   const kind = key.replace(/[^a-z].*$/, '');
@@ -204,7 +210,7 @@ const PROBE = `JSON.stringify((function(){
     if (it.el.closest('.seq')) return;
     /* icons are clipped by the stage, so only text over the stage can cover one */
     if (stageR && (it.r.right <= stageR.left || it.r.left >= stageR.right || it.r.bottom <= stageR.top || it.r.top >= stageR.bottom)) return;
-    faces.forEach(function (f) { var r = it.r, s = { left: r.left + 1, right: r.right - 1, top: r.top + 1, bottom: r.bottom - 1 }; if (hit(f.poly, s)) out.face.push(label(it.el, it.t) + ' covers the icon of "' + f.id + '"'); });
+    faces.forEach(function (f) { if (f.what && it.el.closest('.mbar')) return; /* the phone Back and Next bar floats over a tall chart: the page scrolls under it */ var r = it.r, s = { left: r.left + 1, right: r.right - 1, top: r.top + 1, bottom: r.bottom - 1 }; if (it.el.getAttribute && it.el.getAttribute('data-own') === f.id) return; if (hit(f.poly, s)) out.face.push(label(it.el, it.t) + ' covers ' + (f.what || 'the icon of "' + f.id + '"')); });
   });
   /* boxes that clip their own text */
   [].slice.call(document.querySelectorAll('body *')).forEach(function (e) {
@@ -219,6 +225,7 @@ const PROBE = `JSON.stringify((function(){
   Object.keys(out).forEach(function (k) { out[k] = uniq(out[k]); });
   out.sw = document.documentElement.scrollWidth; out.iw = W;
   out.off = window.__ad ? __ad.offscreen() : [];
+  out.flat = window.__ad && __ad.flatInfo ? __ad.flatInfo() : null; /* the layout's own report for a flat stage */
   /* stepper labels need a visible gap between them */
   out.stepper = [];
   var sps = [].slice.call(document.querySelectorAll('.stp li span')).filter(function (e) { return eff(e) && e.getBoundingClientRect().width; });
@@ -243,6 +250,45 @@ const PROBE = `JSON.stringify((function(){
   out.vscroll = document.documentElement.scrollHeight > H + 2;
   return out;
 })())`;
+
+// The probe for 1024x768 and 320x568: it reads only the flat stage and the chips and buttons around it. The shell has its own faults
+// at those sizes (9.5 px chip labels at 1024, the diagram solver at 320), so the full probe would fail old pages for reasons that are not the stage's.
+const FLATPROBE = `JSON.stringify((function(){
+  var out = { bad: [], small: [] }, svg = document.querySelector('.flat-svg');
+  function vis(el) { for (var e = el; e && e.nodeType === 1; e = e.parentNode) { var cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.15) return false; } return true; }
+  function box(el, extra) { var b = el.getBoundingClientRect(); var o = { l: b.left, r: b.right, t: b.top, b: b.bottom }; for (var k in extra) o[k] = extra[k]; return o; }
+  function hit(a, b) { return a.l < b.r - 1 && b.l < a.r - 1 && a.t < b.b - 1 && b.t < a.b - 1; }
+  out.sw = document.documentElement.scrollWidth; out.iw = document.documentElement.clientWidth;
+  out.errors = (window.__adErrors || []).slice(0, 5); out.issues = window.__ad ? __ad.issues : []; out.flat = window.__ad ? __ad.flatInfo() : null; out.off = window.__ad ? __ad.offscreen() : [];
+  if (!svg || !vis(svg)) { out.bad.push('the flat layer is not shown'); return out; }
+  var R = svg.getBoundingClientRect(), minPx = innerWidth < 700 ? 9 : 11, texts = [], bars = [], chips = [];
+  [].forEach.call(svg.querySelectorAll('text'), function (t) { if (!vis(t) || !t.textContent.trim()) return; var fs = parseFloat(getComputedStyle(t).fontSize); texts.push(box(t, { t0: t.textContent })); if (fs < minPx - 0.05) out.small.push('"' + t.textContent + '" is ' + fs + ' px'); });
+  [].forEach.call(svg.querySelectorAll('.fb'), function (g) { bars.push(box(g.querySelector('.fb-r'), { id: g.getAttribute('data-id'), row: g.getAttribute('data-row') })); });
+  [].forEach.call(document.querySelectorAll('.chip, .stage-actions .btn'), function (c) { if (vis(c)) chips.push(box(c, { t0: c.textContent.trim().slice(0, 20) })); });
+  texts.forEach(function (a, i) {
+    if (a.l < R.left - 1 || a.r > R.right + 1 || a.t < R.top - 1 || a.b > R.bottom + 1) out.bad.push('"' + a.t0 + '" lies outside the stage');
+    texts.slice(i + 1).forEach(function (b) { if (hit(a, b)) out.bad.push('"' + a.t0 + '" overlaps "' + b.t0 + '"'); });
+    bars.forEach(function (b) { if (hit(a, b)) out.bad.push('"' + a.t0 + '" is covered by the bar "' + b.id + '"'); });
+    chips.forEach(function (c) { if (hit(a, c)) out.bad.push('"' + a.t0 + '" overlaps the chip or button "' + c.t0 + '"'); });
+  });
+  bars.forEach(function (b) { if (b.l < R.left - 1 || b.r > R.right + 1 || b.t < R.top - 1 || b.b > R.bottom + 1) out.bad.push('the bar "' + b.id + '" lies outside the stage'); chips.forEach(function (c) { if (hit(b, c)) out.bad.push('the bar "' + b.id + '" overlaps the chip or button "' + c.t0 + '"'); }); });
+  return out;
+})())`;
+function inspectFlat(tag, label, vp) {
+  const b64 = Buffer.from(FLATPROBE.split(String.fromCharCode(10)).join(' '), 'utf8').toString('base64');
+  let res = evalJs(`eval(atob('${b64}'))`);
+  if (!res.value || typeof res.value !== 'object') { sleep(1200); res = evalJs(`eval(atob('${b64}'))`); }
+  const p = res.value, at = `${tag} ${label}`;
+  if (!p || typeof p !== 'object') { fail('probe' + at, `${at}: the stage probe did not run. Browser said: ${String(res.raw).split('\n').join(' ').slice(0, 220)}`); return; }
+  if (p.sw > p.iw + 1) fail('sw', `${at}: the page scrolls sideways (${p.sw} px wide on a ${p.iw} px screen). This is an engine fault. Report it with this JSON.`);
+  if (p.bad.length) fail('stage' + p.bad.join(), `${at}: ${p.bad.slice(0, 4).join('; ')}. Shorten the texts or remove a row. If the limits are met, it is an engine fault.`);
+  if (p.small.length) fail('small' + p.small.join(), `${at}: text smaller than ${vp.w < 700 ? 9 : 11} px: ${p.small.join('; ')}. This is an engine fault.`);
+  if (p.flat && !p.flat.fits) fail('flatfit' + at, `${at}: the ${p.flat.type} stage does not fit (${(p.flat.problems || []).slice(0, 2).join('; ')}). This is an engine fault. Report it with this JSON.`);
+  if (p.flat) (p.flat.dropped || []).forEach((d) => warnings.add(`${tag}: step ${p.flat.step + 1} lists the ${d.kind}${d.row ? ' of "' + d.row + '"' : ''} in the step panel, because the chart has no room for it.`));
+  if (p.off && p.off.length) fail('off' + p.off.join(), `${at}: the stage has parts outside it: ${p.off.join(', ')}. This is an engine fault.`);
+  (p.issues || []).forEach((m) => fail('issue ' + m, `layout: ${m}`));
+  (p.errors || []).forEach((m) => fail('err ' + m, `console error: ${m}`));
+}
 
 // The probe is longer than a Windows command line, so it goes into the page in small base64 parts.
 function installProbe() {
@@ -287,6 +333,8 @@ function inspect(tag, label, vp, moving) {
   if (p.off.length && /00-first|99-last/.test(label)) fail('offv' + p.off.join(), `${at}: the ${/00-first/.test(label) ? 'overview' : 'wrap-up'} does not fit the stage: ${p.off.join(', ')} sit outside it. This is an engine fault. Report it with this JSON.`);
   else if (p.off.length) fail('off' + p.off.join(), `${at}: framed nodes are outside the stage: ${p.off.join(', ')}. Give the step a smaller "focus", or move the nodes closer.`);
   if (p.links.length) fail('links' + p.links.join(), `${at}: a visible link runs off the stage: ${p.links.join(', ')}. This is an engine fault. Report it with this JSON.`);
+  if (p.flat && !p.flat.fits) fail('flatfit' + at, `${at}: the ${p.flat.type} stage does not fit (${(p.flat.problems || []).slice(0, 2).join('; ')}). This is an engine fault. Report it with this JSON.`);
+  if (p.flat) (p.flat.dropped || []).forEach((d) => warnings.add(`${tag}: step ${p.flat.step + 1} lists the ${d.kind}${d.row ? ' of "' + d.row + '"' : ''} in the step panel, because the chart has no room for it.`));
   (p.issues || []).forEach((m) => fail('issue ' + m, `layout: ${m}`));
   (p.errors || []).forEach((m) => fail('err ' + m, `console error: ${m}`));
   if (vp.w >= 1100 && p.vscroll) warnings.add(`${tag}: the page is taller than the window on desktop.`);
@@ -296,40 +344,59 @@ console.log(`check: ${html}`);
 console.log('check: this takes a few minutes. Run it in the background and read the shots when it ends.');
 const base = path.basename(html, '.html');
 const url = pathToFileURL(html).href;
+// 1024x768 is the short stage (a laptop with the chips taking the top) and 320x568 the smallest phone. Geometry does not depend on the theme, so those two run in light only.
 const VIEWPORTS = [
-  { name: '1440x900', emu: '1440x900x1', w: 1440 },
-  { name: '390x844', emu: '390x844x2,mobile,touch', w: 390 }
+  { name: '1440x900', emu: '1440x900x1', w: 1440, themes: ['light', 'dark'] },
+  { name: '1024x768', emu: '1024x768x1', w: 1024, themes: ['light'], flatOnly: true },
+  { name: '390x844', emu: '390x844x2,mobile,touch', w: 390, themes: ['light', 'dark'] },
+  { name: '320x568', emu: '320x568x2,mobile,touch', w: 320, themes: ['light'], flatOnly: true }
 ];
 let info = null;
 for (const vp of VIEWPORTS) {
-  for (const theme of ['light', 'dark']) {
+  for (const theme of vp.themes) {
     const tag = `${vp.name}-${theme}`;
     console.log(`- ${tag}`);
     const sv = setViewport(vp.emu, vp.w, theme, `${url}?theme=${theme}&autoplay=0`);
     if (!sv.ok) { fail('vp ' + tag, `${tag}: ${sv.msg}`); continue; }
-    const meta = evalJs("JSON.stringify({ok: typeof __ad !== 'undefined', steps: window.__ad && __ad.steps, layout: window.__ad && __ad.layout, pc: window.__ad && __ad.packetCounts, hops: window.__ad && __ad.hopCounts})");
-    if (!meta.value || !meta.value.ok) { fail('start', `${tag}: the page did not start. Console: ${(evalJs('JSON.stringify(window.__adErrors)').value || []).join(' | ')}`); continue; }
+    const meta = evalJs("JSON.stringify({ok: typeof __ad !== 'undefined', steps: window.__ad && __ad.steps, layout: window.__ad && __ad.layout, pc: window.__ad && __ad.packetCounts, hops: window.__ad && __ad.hopCounts, stages: window.__ad && __ad.stages, motion: window.__ad && __ad.motion, readings: window.__ad && __ad.readings})");
+    if (!meta.value || !meta.value.ok) {
+      // a page that is not an animated-diagram page has no error list: say what is known, stop the browser and end the check here
+      const errs = evalJs('JSON.stringify(window.__adErrors)').value;
+      const why = Array.isArray(errs) ? errs.join(' | ') : 'the page recorded no engine errors, so it may not be an animated-diagram page';
+      fail('start', `${tag}: the page did not start. Console: ${why}`);
+      axi(['stop']);
+      console.log(`
+check: FAILED. The page did not start (${tag}): ${why}. The browser session was stopped.`);
+      process.exit(1);
+    }
     info = meta.value;
     const net = info.layout === 'network';
-    const frames = [['00-first', '__ad.first()']];
+    const isFlat = (i) => !!(info.stages && info.stages[i] !== 'diagram');
+    const frames = [['00-first', '__ad.first()', isFlat(0)]]; // the third item says whether the frame shows a flat stage
     for (let i = 0; i < info.steps; i++) {
       const sn = `step${String(i + 1).padStart(2, '0')}`;
+      const flat = isFlat(i);
+      if (flat && info.readings && info.readings[i]) frames.push([`${sn}-r1`, `__ad.r1(${i})`, true]); // a lens on its first reading
+      if (flat && info.motion && info.motion[i]) frames.push([`${sn}-m`, `__ad.mid(${i})`, true]); // a flat step frozen halfway into place (a lens: between its two readings)
       for (let j = 0; j < info.pc[i]; j++) {
         const hops = (info.hops[i] || [])[j] || 1;
-        if (hops < 2) frames.push([`${sn}-p${j + 1}`, `__ad.mid(${i},${j},0.5)`]);
-        else for (let h = 0; h < hops; h++) frames.push([`${sn}-p${j + 1}-hop${h + 1}`, `__ad.mid(${i},${j},${((h + 0.5) / hops).toFixed(3)})`]);
+        if (hops < 2) frames.push([`${sn}-p${j + 1}`, `__ad.mid(${i},${j},0.5)`, false]);
+        else for (let h = 0; h < hops; h++) frames.push([`${sn}-p${j + 1}-hop${h + 1}`, `__ad.mid(${i},${j},${((h + 0.5) / hops).toFixed(3)})`, false]);
       }
-      if (i < info.steps - 1) frames.push([`${sn}-end`, `__ad.end(${i})`]);
+      if (i < info.steps - 1) frames.push([`${sn}-end`, `__ad.end(${i})`, flat]);
     }
-    frames.push(['99-last', '__ad.end()']);
-    for (const [label, js] of frames) {
+    frames.push(['99-last', '__ad.end()', isFlat(info.steps - 1)]);
+    for (const [label, js, flatFrame] of frames) {
       const ran = evalJs(js);
       if (/error/i.test(ran.raw) && !/result:/.test(ran.raw)) fail('throw' + js, `${tag} ${label}: the page threw an error on ${js}: ${String(ran.raw).split(String.fromCharCode(10)).join(' ').slice(0, 200)}. This is an engine fault. Report it with this JSON.`);
       sleep(420);
       snap(`${base}-${tag}-${label}.png`);
-      inspect(tag, label, vp);
+      if (vp.flatOnly && flatFrame) inspectFlat(tag, label, vp);
+      else if (vp.flatOnly) { noteMode = true; inspect(tag, label, vp); noteMode = false; } // the shell's own faults at this size: noted, not failed
+      else inspect(tag, label, vp);
     }
     if (net) {
+      noteMode = !!vp.flatOnly; // the sequence view is shell: at the extra viewports its faults are noted, not failed
       const sq = evalJs("(__ad.view('seq'), __ad.end(), document.querySelectorAll('.seq svg text').length)");
       if (!(Number(sq.value) > 0)) fail('seq' + tag, `${tag}: the sequence view is empty. ${String(sq.raw).split(String.fromCharCode(10)).join(' ').slice(0, 200)}. This is an engine fault.`);
       sleep(500);
@@ -342,6 +409,7 @@ for (const vp of VIEWPORTS) {
         snap(`${base}-${tag}-seq-end.png`);
         inspect(tag, 'sequence scrolled', vp);
       }
+      noteMode = false;
     }
   }
 }
@@ -381,6 +449,7 @@ axi(['stop']);
 console.log('');
 console.log(`screenshots (${saved.length}) in ${shots}`);
 warnings.forEach((w) => console.log('WARN ' + w));
+shellNotes.forEach((m) => console.log('note: shell fault at an extra viewport, not a failure of the page under check: ' + m));
 if (failures.size) {
   console.log(`\ncheck: FAILED with ${failures.size} problem${failures.size === 1 ? '' : 's'}. Each line above names what to change.`);
   process.exit(1);

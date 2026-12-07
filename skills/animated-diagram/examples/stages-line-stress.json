@@ -1,0 +1,652 @@
+{
+  "title": "Line stress",
+  "subtitle": "Every limit of the line stage at once",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": [
+    "Stress",
+    "Test"
+  ],
+  "metrics": [
+    {
+      "id": "m1",
+      "label": "Spent in total so far",
+      "icon": "hourglass"
+    },
+    {
+      "id": "m2",
+      "label": "Metric 2",
+      "icon": "gauge"
+    },
+    {
+      "id": "m3",
+      "label": "Metric 3",
+      "icon": "gauge"
+    },
+    {
+      "id": "m4",
+      "label": "Metric 4",
+      "icon": "check"
+    },
+    {
+      "id": "m5",
+      "label": "Metric 5",
+      "icon": "hourglass"
+    },
+    {
+      "id": "m6",
+      "label": "Metric 6",
+      "icon": "gauge"
+    }
+  ],
+  "steps": [
+    {
+      "title": "Every limit at once: halfway",
+      "short": "Halfway",
+      "body": "Four lines of twelve points, three marks and an x label, drawn up to month 5.",
+      "metrics": {
+        "m1": "$41k",
+        "m2": "$38k",
+        "m3": "$44k",
+        "m4": "-$35k",
+        "m5": "half",
+        "m6": "on track"
+      },
+      "stage": {
+        "type": "line",
+        "x": "elapsed (months)",
+        "upTo": 5,
+        "marks": [
+          {
+            "at": 2,
+            "text": "decision review number 1"
+          },
+          {
+            "at": 5,
+            "text": "decision review number 2"
+          },
+          {
+            "at": 9,
+            "text": "decision review number 3"
+          }
+        ],
+        "series": [
+          {
+            "id": "a",
+            "label": "Spent so far (total)",
+            "points": [
+              [
+                0,
+                10
+              ],
+              [
+                1,
+                14
+              ],
+              [
+                2,
+                22
+              ],
+              [
+                3,
+                30
+              ],
+              [
+                4,
+                41
+              ],
+              [
+                5,
+                47
+              ],
+              [
+                6,
+                55
+              ],
+              [
+                7,
+                64
+              ],
+              [
+                8,
+                72
+              ],
+              [
+                9,
+                81
+              ],
+              [
+                10,
+                92
+              ],
+              [
+                11,
+                100
+              ]
+            ],
+            "text": "$1,000,000,000",
+            "tone": "muted"
+          },
+          {
+            "id": "b",
+            "label": "Budget left to go",
+            "points": [
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                15
+              ],
+              [
+                2,
+                20
+              ],
+              [
+                3,
+                33
+              ],
+              [
+                4,
+                38
+              ],
+              [
+                5,
+                50
+              ],
+              [
+                6,
+                52
+              ],
+              [
+                7,
+                66
+              ],
+              [
+                8,
+                70
+              ],
+              [
+                9,
+                83
+              ],
+              [
+                10,
+                95
+              ],
+              [
+                11,
+                102
+              ]
+            ],
+            "text": "$1,020,000,000",
+            "tone": "warn"
+          },
+          {
+            "id": "c",
+            "label": "Forecast of the cost",
+            "points": [
+              [
+                0,
+                5
+              ],
+              [
+                1,
+                12
+              ],
+              [
+                2,
+                25
+              ],
+              [
+                3,
+                28
+              ],
+              [
+                4,
+                44
+              ],
+              [
+                5,
+                45
+              ],
+              [
+                6,
+                58
+              ],
+              [
+                7,
+                61
+              ],
+              [
+                8,
+                75
+              ],
+              [
+                9,
+                80
+              ],
+              [
+                10,
+                97
+              ],
+              [
+                11,
+                104
+              ]
+            ],
+            "text": "$1,040,000,000",
+            "tone": "error"
+          },
+          {
+            "id": "d",
+            "label": "Net team position",
+            "points": [
+              [
+                0,
+                -50
+              ],
+              [
+                1,
+                -45
+              ],
+              [
+                2,
+                -48
+              ],
+              [
+                3,
+                -30
+              ],
+              [
+                4,
+                -35
+              ],
+              [
+                5,
+                -20
+              ],
+              [
+                6,
+                -25
+              ],
+              [
+                7,
+                -12
+              ],
+              [
+                8,
+                -18
+              ],
+              [
+                9,
+                -8
+              ],
+              [
+                10,
+                -6
+              ],
+              [
+                11,
+                106
+              ]
+            ],
+            "text": "-$60,000,000",
+            "tone": "ok"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Every limit at once: the end",
+      "short": "The end",
+      "body": "The same lines drawn to the end. End labels sit close together and stack.",
+      "metrics": {
+        "m1": "$1.0M",
+        "m2": "$1.02M",
+        "m3": "$1.04M",
+        "m4": "-$60M",
+        "m5": "done",
+        "m6": "late"
+      },
+      "stage": {
+        "type": "line",
+        "x": "elapsed (months)",
+        "marks": [
+          {
+            "at": 2,
+            "text": "decision review number 1"
+          },
+          {
+            "at": 5,
+            "text": "decision review number 2"
+          },
+          {
+            "at": 9,
+            "text": "decision review number 3"
+          }
+        ],
+        "series": [
+          {
+            "id": "a",
+            "label": "Spent so far (total)",
+            "points": [
+              [
+                0,
+                10
+              ],
+              [
+                1,
+                14
+              ],
+              [
+                2,
+                22
+              ],
+              [
+                3,
+                30
+              ],
+              [
+                4,
+                41
+              ],
+              [
+                5,
+                47
+              ],
+              [
+                6,
+                55
+              ],
+              [
+                7,
+                64
+              ],
+              [
+                8,
+                72
+              ],
+              [
+                9,
+                81
+              ],
+              [
+                10,
+                92
+              ],
+              [
+                11,
+                100
+              ]
+            ],
+            "text": "$1,000,000,000",
+            "tone": "muted"
+          },
+          {
+            "id": "b",
+            "label": "Budget left to go",
+            "points": [
+              [
+                0,
+                8
+              ],
+              [
+                1,
+                15
+              ],
+              [
+                2,
+                20
+              ],
+              [
+                3,
+                33
+              ],
+              [
+                4,
+                38
+              ],
+              [
+                5,
+                50
+              ],
+              [
+                6,
+                52
+              ],
+              [
+                7,
+                66
+              ],
+              [
+                8,
+                70
+              ],
+              [
+                9,
+                83
+              ],
+              [
+                10,
+                95
+              ],
+              [
+                11,
+                102
+              ]
+            ],
+            "text": "$1,020,000,000",
+            "tone": "warn"
+          },
+          {
+            "id": "c",
+            "label": "Forecast of the cost",
+            "points": [
+              [
+                0,
+                5
+              ],
+              [
+                1,
+                12
+              ],
+              [
+                2,
+                25
+              ],
+              [
+                3,
+                28
+              ],
+              [
+                4,
+                44
+              ],
+              [
+                5,
+                45
+              ],
+              [
+                6,
+                58
+              ],
+              [
+                7,
+                61
+              ],
+              [
+                8,
+                75
+              ],
+              [
+                9,
+                80
+              ],
+              [
+                10,
+                97
+              ],
+              [
+                11,
+                104
+              ]
+            ],
+            "text": "$1,040,000,000",
+            "tone": "error"
+          },
+          {
+            "id": "d",
+            "label": "Net team position",
+            "points": [
+              [
+                0,
+                -50
+              ],
+              [
+                1,
+                -45
+              ],
+              [
+                2,
+                -48
+              ],
+              [
+                3,
+                -30
+              ],
+              [
+                4,
+                -35
+              ],
+              [
+                5,
+                -20
+              ],
+              [
+                6,
+                -25
+              ],
+              [
+                7,
+                -12
+              ],
+              [
+                8,
+                -18
+              ],
+              [
+                9,
+                -8
+              ],
+              [
+                10,
+                -6
+              ],
+              [
+                11,
+                106
+              ]
+            ],
+            "text": "-$60,000,000",
+            "tone": "ok"
+          }
+        ]
+      }
+    },
+    {
+      "title": "One line left",
+      "short": "One line",
+      "body": "The fewest lines after the most: one line, two points.",
+      "metrics": {
+        "m1": "$100",
+        "m2": "",
+        "m3": "",
+        "m4": "",
+        "m5": "one",
+        "m6": "line"
+      },
+      "stage": {
+        "type": "line",
+        "x": "elapsed (months)",
+        "marks": [
+          {
+            "at": 5,
+            "text": "decision review number 2"
+          }
+        ],
+        "series": [
+          {
+            "id": "a",
+            "label": "Spent so far",
+            "points": [
+              [
+                2,
+                22
+              ],
+              [
+                9,
+                81
+              ]
+            ],
+            "text": "$81",
+            "tone": "info"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Very large values",
+      "short": "Large",
+      "body": "Values of one trillion in size, on a run of their own with a unit.",
+      "metrics": {
+        "m1": "1e12",
+        "m2": "-1e12",
+        "m3": "",
+        "m4": "",
+        "m5": "",
+        "m6": ""
+      },
+      "stage": {
+        "type": "line",
+        "unit": "usd",
+        "x": "usd over time",
+        "series": [
+          {
+            "id": "big",
+            "label": "Large swing",
+            "points": [
+              [
+                0,
+                1000000000000.0
+              ],
+              [
+                1,
+                -1000000000000.0
+              ]
+            ],
+            "text": "-$1T",
+            "tone": "error"
+          },
+          {
+            "id": "flat",
+            "label": "Flat at zero",
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                0
+              ]
+            ],
+            "text": "$0",
+            "tone": "muted"
+          }
+        ]
+      }
+    }
+  ]
+}

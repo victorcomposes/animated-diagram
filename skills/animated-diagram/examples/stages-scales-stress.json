@@ -1,0 +1,212 @@
+{
+  "title": "Scales stress",
+  "subtitle": "Every limit of the scales stage at once",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": [
+    "Stress",
+    "Test"
+  ],
+  "metrics": [
+    {
+      "id": "m1",
+      "label": "Metric 1",
+      "icon": "gauge"
+    },
+    {
+      "id": "m2",
+      "label": "Metric 2",
+      "icon": "gauge"
+    },
+    {
+      "id": "m3",
+      "label": "Metric 3",
+      "icon": "gauge"
+    },
+    {
+      "id": "m4",
+      "label": "Metric 4",
+      "icon": "gauge"
+    },
+    {
+      "id": "m5",
+      "label": "Metric 5",
+      "icon": "gauge"
+    },
+    {
+      "id": "m6",
+      "label": "Metric 6",
+      "icon": "gauge"
+    }
+  ],
+  "steps": [
+    {
+      "title": "Step 1",
+      "body": "A stress step.",
+      "stage": {
+        "type": "scales",
+        "unit": "$k",
+        "left": {
+          "label": "WWWWWWWWW WWWWWWWWW WWWW",
+          "weights": [
+            {
+              "id": "a1",
+              "text": "WWWWWWWWWWW WWW1"
+            },
+            {
+              "text": "WWWWWWWWWWW WWW2",
+              "tone": "ok"
+            },
+            {
+              "id": "a3",
+              "text": "WWWWWWWWWWW WWW3",
+              "look": "hatched"
+            }
+          ]
+        },
+        "right": {
+          "label": "WWWWWWWWW WWWWWWWWW WWWW",
+          "weights": [
+            {
+              "text": "WWWWWWWWWWW WWW4",
+              "tone": "error"
+            },
+            {
+              "id": "b2",
+              "text": "WWWWWWWWWWW WWW5",
+              "look": "outline"
+            },
+            {
+              "text": "WWWWWWWWWWW WWW6",
+              "tone": "warn"
+            }
+          ]
+        },
+        "tips": "left",
+        "caption": "WWWWWWWWWWWWWWWWWWWWWWWWWWWW WWWWWWWWWWWWWWWWWWWWWWWWWWWW WWWWWWWWWWWWWWWWWWWWWWWWWWWW"
+      },
+      "metrics": {
+        "m1": "1"
+      }
+    },
+    {
+      "title": "Step 2",
+      "body": "A stress step.",
+      "stage": {
+        "type": "scales",
+        "unit": "$k",
+        "left": {
+          "label": "WWWWWWWWW WWWWWWWWW WWWW",
+          "weights": [
+            {
+              "id": "a1",
+              "text": "WWWWWWWWWWW WWW1"
+            },
+            {
+              "id": "a3",
+              "text": "WWWWWWWWWWW WWW3",
+              "look": "hatched"
+            }
+          ]
+        },
+        "right": {
+          "label": "WWWWWWWWW WWWWWWWWW WWWW",
+          "weights": [
+            {
+              "text": "WWWWWWWWWWW WWW4",
+              "tone": "error"
+            },
+            {
+              "id": "b2",
+              "text": "WWWWWWWWWWW WWW5",
+              "look": "outline"
+            },
+            {
+              "text": "WWWWWWWWWWW WWW6",
+              "tone": "warn"
+            }
+          ]
+        },
+        "tips": "right",
+        "caption": "WWWWWWWWWWWWWWWWWWWWWWWWWWWW WWWWWWWWWWWWWWWWWWWWWWWWWWWW WWWWWWWWWWWWWWWWWWWWWWWWWWWW"
+      },
+      "metrics": {
+        "m1": "1"
+      }
+    },
+    {
+      "title": "Step 3",
+      "body": "A stress step.",
+      "stage": {
+        "type": "scales",
+        "unit": "$k",
+        "left": {
+          "label": "WWWWWWWWW WWWWWWWWW WWWW",
+          "weights": []
+        },
+        "right": {
+          "label": "WWWWWWWWW WWWWWWWWW WWWW",
+          "weights": [
+            {
+              "text": "+$1"
+            }
+          ]
+        },
+        "tips": "level",
+        "caption": "Short caption."
+      },
+      "metrics": {
+        "m1": "1"
+      }
+    },
+    {
+      "title": "Step 4",
+      "body": "A stress step.",
+      "stage": {
+        "type": "scales",
+        "unit": "u2",
+        "left": {
+          "label": "WWWWWWWWW WWWWWWWWW WWWW",
+          "weights": [
+            {
+              "id": "a1",
+              "text": "WWWWWWWWWWW WWW1"
+            },
+            {
+              "text": "WWWWWWWWWWW WWW2",
+              "tone": "ok"
+            },
+            {
+              "id": "a3",
+              "text": "WWWWWWWWWWW WWW3",
+              "look": "hatched"
+            }
+          ]
+        },
+        "right": {
+          "label": "WWWWWWWWW WWWWWWWWW WWWW",
+          "weights": [
+            {
+              "text": "WWWWWWWWWWW WWW4",
+              "tone": "error"
+            },
+            {
+              "id": "b2",
+              "text": "WWWWWWWWWWW WWW5",
+              "look": "outline"
+            },
+            {
+              "text": "WWWWWWWWWWW WWW6",
+              "tone": "warn"
+            }
+          ]
+        },
+        "tips": "left",
+        "caption": "WWWWWWWWWWWWWWWWWWWWWWWWWWWW WWWWWWWWWWWWWWWWWWWWWWWWWWWW WWWWWWWWWWWWWWWWWWWWWWWWWWWW"
+      },
+      "metrics": {
+        "m1": "1"
+      }
+    }
+  ]
+}

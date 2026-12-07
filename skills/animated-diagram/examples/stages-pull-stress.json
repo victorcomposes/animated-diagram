@@ -1,0 +1,34 @@
+{
+  "title": "Pull stress",
+  "subtitle": "Long texts and values at both ends of the scale",
+  "layout": "lesson",
+  "style": "paper",
+  "steps": [
+    {
+      "title": "Both ends",
+      "body": "Values at the minimum and the maximum, long labels and a gap that wraps.",
+      "stage": {
+        "type": "pull", "unit": "ms", "min": 0, "max": 1000, "ticks": [0, 250, 500, 750, 1000],
+        "rows": [
+          { "id": "a", "label": "Cold start here", "anchor": { "value": 0, "text": "first seen" }, "guess": { "value": 80, "text": "guess 80 ms" } },
+          { "id": "b", "label": "Warm cache hit", "anchor": { "value": 1000, "text": "1000 ms" }, "guess": { "value": 940, "text": "guess 940" } },
+          { "id": "c", "label": "Medium request", "anchor": { "value": 500, "text": "500 ms" }, "guess": { "value": 500, "text": "no pull" } }
+        ],
+        "gap": { "from": "a", "to": "b", "text": "860 ms apart for the same question" },
+        "caption": "A caption of some length that may wrap onto a second line of the stage."
+      }
+    },
+    {
+      "title": "Close values",
+      "body": "Anchors and guesses a few points apart.",
+      "stage": {
+        "type": "pull", "unit": "ms", "min": 0, "max": 1000, "ticks": [0, 1000],
+        "rows": [
+          { "id": "a", "label": "Cold start here", "anchor": { "value": 300 }, "guess": { "value": 310 } },
+          { "id": "b", "label": "Warm cache hit", "anchor": { "value": 305 }, "guess": { "value": 295 } }
+        ],
+        "gap": { "from": "a", "to": "b", "text": "15" }
+      }
+    }
+  ]
+}

@@ -21,6 +21,22 @@
     changed: 64, changedItems: 5, calloutText: 280, calloutTitle: 28, tag: 16, facts: 8, meta: 4, metaText: 20,
     outcomes: 6, outcomeText: 80, metrics: 6, metricLabel: 22, metricValue: 14, summaryRows: 6
   };
+  // Stage limits come from the layout guarantees: they hold on a 1024 x 768 screen with 6 metric chips and on a 300 px wide phone.
+  var STAGE_TYPES = ['bars', 'panels', 'line'], BTONES = ['info', 'ok', 'error', 'warn', 'muted'], BLOOKS = ['solid', 'hatched', 'outline'];
+  // the line stage lives in stage-line.js: required in node, a global in the page (loaded before the page starts)
+  function stageLine() { return typeof module === 'object' && module.exports ? require('./stage-line.js') : window.AD_STAGE_LINE; }
+  var DIAGRAM_FIELDS = ['packets', 'show', 'focus', 'labels', 'status'];
+  var BARS = { rows: 6, label: 24, text: 16, note: 40, caption: 90, side: 12, word: 30, max: 1e12, group: 24, groups: 2, readings: 2, readingName: 20, unit: 12 };
+  // shared-change path: the path stage keeps its keys, aliases, limits and checks in stage-path.js. Node loads it here (it reaches core only when called).
+  // The page loads it after core and never validates, so it finds the module when it builds the model (pathM).
+  var PATHM = typeof module === 'object' && module.exports ? require('./stage-path.js') : null;
+  function pathM() { return PATHM || self.AD_STAGE_PATH; }
+  // shared-change scales: the scales stage keeps its keys, aliases, limits and checks in stage-scales.js, loaded the same way as the path stage
+  var SCALESM = typeof module === 'object' && module.exports ? require('./stage-scales.js') : null;
+  function scalesM() { return SCALESM || self.AD_STAGE_SCALES; }
+  // hook pull: the pull stage keeps its keys, aliases, limits and checks in stage-pull.js, loaded the same way
+  var PULLM = typeof module === 'object' && module.exports ? require('./stage-pull.js') : null;
+  function pullM() { return PULLM || self.AD_STAGE_PULL; }
   // Text sizes in screen pixels. Text never scales with the camera, so it stays readable on every screen.
   var SCREENS = {
     desk: { name: 14, nameWrap: 190, textWrap: 230, sub: 11.5, pill: 12.5, tag: 12, tagSub: 11, sMax: 2.2, sMin: 0.42, sComfort: 0.42, pad: 18, gap: 6, sRef: 0.85, tMax: 1.6, fill: 0.92, sNice: 0.7, sWhole: 0.5 },
@@ -66,12 +82,18 @@
     node: { name: 'label', title: 'label', text: 'label', type: 'icon', kind: 'icon', shape: 'icon', description: 'sub', subtitle: 'sub', detail: 'sub', address: 'sub', ip: 'sub', host: 'sub', caption: 'sub', color: 'tone', colour: 'tone', column: 'col', key: 'id' },
     link: { source: 'from', target: 'to', src: 'from', dst: 'to', start: 'from', end: 'to', text: 'label', name: 'label', protocol: 'label', style: 'dashed', dash: 'dashed', arrows: 'arrow', direction: 'arrow', head: 'arrow', route: 'bend', curve: 'bend', shape: 'bend', key: 'id' },
     kind: { name: 'label', text: 'label', title: 'label', colour: 'color', tone: 'color' },
-    step: { description: 'body', text: 'body', content: 'body', details: 'body', narration: 'body', explanation: 'body', name: 'title', heading: 'title', note: 'callout', tip: 'callout', warning: 'callout', nodes: 'show', reveal: 'show', add: 'show', appear: 'show', camera: 'focus', zoom: 'focus', frame: 'focus', annotations: 'labels', callouts: 'labels', notes: 'labels', messages: 'packets', events: 'packets', flows: 'packets', requests: 'packets', packet: 'packets', states: 'status', badges: 'status', badge: 'status', table: 'info', facts: 'info', detailstable: 'info', new: 'changed', changes: 'changed', whatchanged: 'changed', label: 'tag', pill: 'tag', badgetext: 'tag', caption: 'subtitle', summary: 'subtitle', shorttitle: 'short', nav: 'short' },
+    step: { description: 'body', text: 'body', content: 'body', details: 'body', narration: 'body', explanation: 'body', name: 'title', heading: 'title', note: 'callout', tip: 'callout', warning: 'callout', nodes: 'show', reveal: 'show', add: 'show', appear: 'show', camera: 'focus', zoom: 'focus', frame: 'focus', annotations: 'labels', callouts: 'labels', notes: 'labels', messages: 'packets', events: 'packets', flows: 'packets', requests: 'packets', packet: 'packets', states: 'status', badges: 'status', badge: 'status', table: 'info', facts: 'info', detailstable: 'info', new: 'changed', changes: 'changed', whatchanged: 'changed', label: 'tag', pill: 'tag', badgetext: 'tag', caption: 'subtitle', summary: 'subtitle', shorttitle: 'short', nav: 'short', scene: 'stage', visual: 'stage', chart: 'stage', picture: 'stage' },
     packet: { type: 'kind', source: 'from', target: 'to', src: 'from', dst: 'to', name: 'label', text: 'label', title: 'label', message: 'label', description: 'info', detail: 'info', details: 'info', bytes: 'size', length: 'size', duration: 'time', latency: 'time', timestamp: 'time', at: 'time', dropped: 'drop', lost: 'drop', fail: 'drop', failed: 'drop', parallel: 'together', concurrent: 'together', withprevious: 'together', via: 'path', route: 'path', hops: 'path' },
     label: { node: 'at', target: 'at', on: 'at', id: 'at', link: 'at', anchor: 'at', label: 'text', name: 'text', title: 'text', type: 'tone', kind: 'tone', color: 'tone', status: 'tone', glyph: 'icon' },
     callout: { type: 'kind', tone: 'kind', label: 'title', heading: 'title', body: 'text', description: 'text', content: 'text' },
     metric: { name: 'label', title: 'label', text: 'label', glyph: 'icon', key: 'id' },
-    summary: { heading: 'title', description: 'body', text: 'body', facts: 'rows', info: 'rows', table: 'rows', caption: 'subtitle' }
+    summary: { heading: 'title', description: 'body', text: 'body', facts: 'rows', info: 'rows', table: 'rows', caption: 'subtitle' },
+    bars: { units: 'unit', measure: 'unit', kind: 'type', views: 'readings', framings: 'readings', lenses: 'readings', bars: 'rows', items: 'rows', data: 'rows', entries: 'rows', note: 'caption', footnote: 'caption', title: 'caption', text: 'caption', origin: 'zero', baseline: 'zero', today: 'zero', now: 'zero', leftlabel: 'left', rightlabel: 'right' },
+    reading: { label: 'name', title: 'name', heading: 'name', data: 'rows', items: 'rows', bars: 'rows' },
+    barrow: { lane: 'group', world: 'group', section: 'group', category: 'group', name: 'label', title: 'label', text: 'label', description: 'note', detail: 'note', comment: 'note', caption: 'note', key: 'id', before: 'left', after: 'right' },
+    panels: { units: 'unit', kind: 'type', people: 'panels', speakers: 'panels', frames: 'panels', items: 'panels', story: 'panels', highlight: 'lit', active: 'lit', speaker: 'lit', focus: 'lit', current: 'lit' },
+    panel: { name: 'who', speaker: 'who', person: 'who', role: 'who', text: 'says', line: 'says', quote: 'says', speech: 'says', say: 'says', bubble: 'says', colour: 'tone', color: 'tone', key: 'id' },
+    barseg: { amount: 'value', number: 'value', size: 'value', label: 'text', display: 'text', shown: 'text', color: 'tone', colour: 'tone', style: 'look', fill: 'look', pattern: 'look', name: 'id', key: 'id' }
   };
   var VALUE_ALIAS = {
     icon: { db: 'database', sql: 'database', postgres: 'database', mysql: 'database', 'web-server': 'server', webserver: 'server', web: 'server', service: 'server', backend: 'server', app: 'server', host: 'server', vm: 'server', client: 'laptop', computer: 'desktop', pc: 'desktop', workstation: 'desktop', mobile: 'phone', smartphone: 'phone', lb: 'load-balancer', balancer: 'load-balancer', gateway: 'api-gateway', api: 'api-gateway', proxy: 'api-gateway', ingress: 'api-gateway', bucket: 'storage', s3: 'storage', disk: 'storage', blob: 'storage', files: 'storage', 'message-queue': 'queue', mq: 'queue', kafka: 'queue', topic: 'queue', broker: 'queue', bus: 'queue', redis: 'cache', memcached: 'cache', lambda: 'function', serverless: 'function', worker: 'container', email: 'mail', smtp: 'mail', person: 'user', people: 'user', users: 'user', customer: 'user', browser: 'browser-window', webapp: 'browser-window', spa: 'browser-window', internet: 'cloud', network: 'cloud', key: 'lock', auth: 'lock', identity: 'lock', security: 'lock', docker: 'container', pod: 'container', kubernetes: 'container', k8s: 'container', box: 'generic-box', resolver: 'dns', edge: 'cdn', rack: 'server-rack', datacenter: 'server-rack', wall: 'firewall', waf: 'firewall', hub: 'switch' },
@@ -83,7 +105,10 @@
     bend: { none: 'straight', direct: 'straight', line: 'straight', elbow: 'auto', orthogonal: 'auto' },
     layout: { flow: 'network', diagram: 'network', packets: 'network', story: 'lesson', tutorial: 'lesson', steps: 'lesson' },
     style: { dark: 'blueprint', technical: 'blueprint', blue: 'blueprint', light: 'paper', warm: 'paper', cream: 'paper' },
-    theme: { system: 'auto', os: 'auto', default: 'auto' }
+    theme: { system: 'auto', os: 'auto', default: 'auto' },
+    stage: { amounts: 'bars', amount: 'bars', bar: 'bars', chart: 'bars', lens: 'bars', worlds: 'bars', comic: 'panels', story: 'panels', dialogue: 'panels', panel: 'panels', speech: 'panels', lines: 'line', linechart: 'line', graph: 'line', trend: 'line', plot: 'line' }, // panels: comic to speech
+    btone: { success: 'ok', good: 'ok', danger: 'error', fail: 'error', failed: 'error', bad: 'error', loss: 'error', warning: 'warn', caution: 'warn', note: 'info', default: 'info', neutral: 'muted', grey: 'muted', gray: 'muted', dim: 'muted' },
+    look: { striped: 'hatched', hatch: 'hatched', stripes: 'hatched', pattern: 'hatched', fill: 'solid', filled: 'solid', full: 'solid', empty: 'outline', hollow: 'outline', dashed: 'outline', ghost: 'outline' }
   };
   function valueHint(v, list, aliasKey) {
     var al = VALUE_ALIAS[aliasKey], lv = String(v).toLowerCase();
@@ -91,6 +116,17 @@
     if (al && al[lv] && list.indexOf(al[lv]) >= 0) return ' Use "' + al[lv] + '".';
     var s = suggest(v, list);
     return s ? ' Did you mean "' + s + '"?' : '';
+  }
+  // Splits text into lines at spaces only. A word is never cut. With maxLines, the rest of the words fold into the last line.
+  function wrapWords(text, maxW, px, font, maxLines, measure) {
+    var words = String(text).split(/\s+/).filter(Boolean), lines = [], cur = '';
+    words.forEach(function (w) {
+      var t = cur ? cur + ' ' + w : w;
+      if (cur && measure(t, px, font) > maxW) { lines.push(cur); cur = w; } else cur = t;
+    });
+    if (cur) lines.push(cur);
+    if (maxLines && lines.length > maxLines) { var keep = lines.slice(0, maxLines - 1); keep.push(lines.slice(maxLines - 1).join(' ')); lines = keep; }
+    return lines;
   }
   function listOf(list, max) {
     var l = list.slice(0, max || 12);
@@ -123,13 +159,44 @@
     node: ['id', 'label', 'sub', 'icon', 'x', 'y', 'col', 'row', 'tone'],
     link: ['id', 'from', 'to', 'label', 'dashed', 'arrow', 'bend'],
     kind: ['label', 'color'],
-    step: ['title', 'short', 'subtitle', 'tag', 'body', 'callout', 'changed', 'show', 'focus', 'labels', 'status', 'packets', 'metrics', 'info'],
+    step: ['title', 'short', 'subtitle', 'tag', 'body', 'callout', 'changed', 'show', 'focus', 'labels', 'status', 'packets', 'metrics', 'info', 'stage'],
     packet: ['from', 'to', 'path', 'kind', 'label', 'info', 'size', 'time', 'drop', 'together'],
     label: ['at', 'text', 'tone', 'icon'],
     callout: ['kind', 'title', 'text'],
     metric: ['id', 'label', 'icon'],
-    summary: ['title', 'subtitle', 'body', 'rows']
+    summary: ['title', 'subtitle', 'body', 'rows'],
+    bars: ['type', 'unit', 'rows', 'readings', 'left', 'right', 'zero', 'caption'],
+    barrow: ['id', 'label', 'group', 'left', 'right', 'note'],
+    reading: ['name', 'rows'],
+    barseg: ['id', 'value', 'text', 'tone', 'look'],
+    panels: ['type', 'unit', 'panels', 'lit'],
+    panel: ['id', 'who', 'says', 'tone']
   };
+
+  if (PATHM) { // shared-change path: add the path stage to the tables above
+    STAGE_TYPES.push('path');
+    Object.keys(PATHM.KEYS).forEach(function (k) { KEYS[k] = PATHM.KEYS[k]; });
+    Object.keys(PATHM.ALIAS).forEach(function (k) { ALIAS[k] = PATHM.ALIAS[k]; });
+    Object.keys(PATHM.VALUE_ALIAS.stage).forEach(function (k) { VALUE_ALIAS.stage[k] = PATHM.VALUE_ALIAS.stage[k]; });
+  }
+  // hook dig: the dig stage keeps its keys, aliases and checks in stage-dig.js. Node loads it here (it reaches core only when called). The page loads it after core and never validates (digM finds it when the model is built).
+  var DIGM = typeof module === 'object' && module.exports ? require('./stage-dig.js') : null;
+  function digM() { return DIGM || self.AD_STAGE_DIG; }
+  if (DIGM) { STAGE_TYPES.push('dig'); [KEYS, ALIAS].forEach(function (t, i) { var m = i ? DIGM.ALIAS : DIGM.KEYS; Object.keys(m).forEach(function (k) { t[k] = m[k]; }); }); Object.keys(DIGM.VALUE_ALIAS.stage).forEach(function (k) { VALUE_ALIAS.stage[k] = DIGM.VALUE_ALIAS.stage[k]; }); }
+
+  if (SCALESM) { // hook scales: add the scales stage to the tables above
+    STAGE_TYPES.push('scales');
+    Object.keys(SCALESM.KEYS).forEach(function (k) { KEYS[k] = SCALESM.KEYS[k]; });
+    Object.keys(SCALESM.ALIAS).forEach(function (k) { ALIAS[k] = SCALESM.ALIAS[k]; });
+    Object.keys(SCALESM.VALUE_ALIAS).forEach(function (k) { VALUE_ALIAS[k] = VALUE_ALIAS[k] || {}; Object.keys(SCALESM.VALUE_ALIAS[k]).forEach(function (v) { VALUE_ALIAS[k][v] = SCALESM.VALUE_ALIAS[k][v]; }); });
+  }
+
+  if (PULLM) { // hook pull: add the pull stage to the tables above
+    STAGE_TYPES.push('pull');
+    Object.keys(PULLM.KEYS).forEach(function (k) { KEYS[k] = PULLM.KEYS[k]; });
+    Object.keys(PULLM.ALIAS).forEach(function (k) { ALIAS[k] = PULLM.ALIAS[k]; });
+    Object.keys(PULLM.VALUE_ALIAS).forEach(function (k) { VALUE_ALIAS[k] = VALUE_ALIAS[k] || {}; Object.keys(PULLM.VALUE_ALIAS[k]).forEach(function (v) { VALUE_ALIAS[k][v] = PULLM.VALUE_ALIAS[k][v]; }); });
+  }
 
   function aliasFor(obj, kind, field) {
     var al = ALIAS[kind] || {};
@@ -144,6 +211,7 @@
       Object.keys(obj).forEach(function (k) {
         if (KEYS[kind].indexOf(k) >= 0) return;
         var a = ALIAS[kind] && ALIAS[kind][k.toLowerCase().replace(/[\s_-]/g, '')];
+        if (k === 'value' && kind === 'barrow') { err(where + ': unknown field "value". A row holds its bars in "left" and "right", for example "right": {"value": 100, "text": "+$100k"}.'); return; }
         if (k === 'position' && kind === 'node') { err(where + ': unknown field "position". Put "x" and "y" (or "col" and "row") directly on the node, for example {"id": "a", "x": 0, "y": 0}.'); return; }
         if (a && KEYS[kind].indexOf(a) >= 0 && obj[a] === undefined) { err(where + ': unknown field "' + k + '". Rename it to "' + a + '".'); return; }
         var s = suggest(k, KEYS[kind]);
@@ -226,7 +294,14 @@
 
     // nodes
     var nodeIds = [];
-    if (!Array.isArray(data.nodes) || !data.nodes.length) err('root: "nodes" must be a non-empty array of {"id", "label", "icon", "x", "y"}.');
+    // a step with a "stage" draws a flat chart. "nodes" is needed only when some step has none and draws the diagram.
+    function hasStage(s) { return isObj(s) && (s.stage !== undefined || aliasFor(s, 'step', 'stage') !== undefined); }
+    var steps0 = Array.isArray(data.steps) ? data.steps : [], firstStage = -1, firstPlain = -1;
+    steps0.forEach(function (s, i) { if (hasStage(s)) { if (firstStage < 0) firstStage = i; } else if (firstPlain < 0) firstPlain = i; });
+    if (firstStage >= 0 && layout !== 'lesson') err('root: "layout" is ' + (data.layout === undefined ? 'not set, so it is "network"' : JSON.stringify(data.layout)) + ', but step ' + (firstStage + 1) + ' has a "stage". Stages work in the lesson layout. Set "layout": "lesson".');
+    if (data.nodes === undefined && firstStage >= 0 && firstPlain < 0) { /* every step has a stage: the page has no diagram */ }
+    else if (data.nodes === undefined && firstStage >= 0) err('step ' + (firstPlain + 1) + ' has no "stage", so it draws the diagram, and the diagram needs "nodes". Add "nodes", or give step ' + (firstPlain + 1) + ' a "stage".');
+    else if (!Array.isArray(data.nodes) || !data.nodes.length) err('root: "nodes" must be a non-empty array of {"id", "label", "icon", "x", "y"}.');
     else {
       if (data.nodes.length > LIMITS.nodes) err('root: ' + data.nodes.length + ' nodes. The limit is ' + LIMITS.nodes + '. Merge or remove ' + (data.nodes.length - LIMITS.nodes) + '.');
       data.nodes.forEach(function (n, i) {
@@ -308,6 +383,116 @@
       }
     }
 
+    // stages
+    function words(text, where, field) {
+      if (typeof text !== 'string') return;
+      text.split(/\s+/).forEach(function (wd) { if (wd.length > BARS.word) err(where + ': "' + field + '" has the word "' + wd.slice(0, 40) + '" (' + wd.length + ' characters). Words wrap at spaces only, so the limit is ' + BARS.word + ' per word.'); });
+    }
+    // One bar of a row. Returns its id.
+    function segCheck(seg, sw, rowId, side, ids) {
+      if (seg === undefined) return null;
+      if (!isObj(seg)) { err(sw + ' must be an object like {"value": 100, "text": "+$100k"}.'); return null; }
+      checkKeys(seg, 'barseg', sw);
+      var v = seg.value;
+      if (v === undefined) { if (aliasFor(seg, 'barseg', 'value') === undefined) err(sw + ': missing required field "value" (a number, the size of the bar).'); }
+      else if (typeof v !== 'number') err(sw + ': "value" must be a number, got ' + typeName(v) + '. Put the number in "value" and the text in "text", for example "value": 400, "text": "$400k".');
+      else if (!isFinite(v)) err(sw + ': "value" must be a finite number, got ' + v + '. Use a number from 0 to 1e12.');
+      else if (v < 0) err(sw + ': "value" is ' + v + '. Use 0 or more, and put a loss on the "left" side.');
+      else if (v > BARS.max) err(sw + ': "value" is ' + v + '. The limit is 1e12.');
+      str(seg, 'text', sw, { max: BARS.text });
+      oneOf(seg, 'tone', BTONES, sw, 'btone');
+      oneOf(seg, 'look', BLOOKS, sw, 'look');
+      if (seg.id !== undefined && (typeof seg.id !== 'string' || !/^[A-Za-z][A-Za-z0-9_.-]*$/.test(seg.id))) { err(sw + ': "id" must be a short word of letters, digits, "-", "_" or "." that starts with a letter, got ' + JSON.stringify(seg.id) + '.'); return null; }
+      var id = typeof seg.id === 'string' ? seg.id : rowId + '.' + side;
+      if (ids.indexOf(id) >= 0) err(sw + ': duplicate id "' + id + '". Another bar has this id, or gets it by default (the row id, a dot and "left" or "right"). Give each bar its own "id".');
+      ids.push(id);
+      return id;
+    }
+    // The rows of one stage or reading. Returns the row ids. ids collects the bar ids.
+    function rowsCheck(rows, sw, ids) {
+      var rowIds = [], groups = [], withGroup = 0, objs = 0;
+      if (!Array.isArray(rows) || !rows.length) { err(sw + ': "rows" must be an array of 1 to ' + BARS.rows + ' rows like {"id": "a", "label": "Option A", "right": {"value": 100, "text": "+$100k"}}.'); return null; }
+      if (rows.length > BARS.rows) err(sw + ': "rows" has ' + rows.length + ' rows. The limit is ' + BARS.rows + '. Remove ' + (rows.length - BARS.rows) + ' or split the step.');
+      rows.forEach(function (r, ri) {
+        var rw = sw + ', row ' + (ri + 1);
+        if (!isObj(r)) { err(rw + ' must be an object like {"id": "a", "label": "Option A", "right": {"value": 100}}.'); return; }
+        objs++;
+        checkKeys(r, 'barrow', rw);
+        str(r, 'label', rw, { req: true, max: BARS.label, kind: 'barrow', what: 'the name at the start of the row' });
+        if (typeof r.label === 'string' && r.label !== '' && !r.label.trim()) err(rw + ': "label" is blank. Write the name at the start of the row.');
+        str(r, 'note', rw, { max: BARS.note }); words(r.note, rw, 'note');
+        if (r.group === undefined && aliasFor(r, 'barrow', 'group') !== undefined) withGroup++; // reported as a rename
+        if (r.group !== undefined) {
+          str(r, 'group', rw, { max: BARS.group });
+          if (typeof r.group === 'string') {
+            withGroup++;
+            if (!r.group.trim()) err(rw + ': "group" is blank. Name the group, or remove the field.');
+            else {
+              var gi = groups.indexOf(r.group);
+              if (gi < 0) groups.push(r.group);
+              else if (gi !== groups.length - 1) err(rw + ': group ' + JSON.stringify(r.group) + ' comes again after ' + JSON.stringify(groups[groups.length - 1]) + '. Keep the rows of one group together.');
+            }
+          }
+        }
+        if (r.id !== undefined && (typeof r.id !== 'string' || !/^[A-Za-z][A-Za-z0-9_-]*$/.test(r.id))) err(rw + ': "id" must be a short word of letters, digits, "-" or "_" that starts with a letter, got ' + JSON.stringify(r.id) + '.');
+        var rid = typeof r.id === 'string' ? r.id : r.label;
+        if (typeof rid === 'string') { if (rowIds.indexOf(rid) >= 0) err(rw + ': duplicate id "' + rid + '". Give each row its own "id".'); rowIds.push(rid); }
+        ['left', 'right'].forEach(function (side) { segCheck(r[side], rw + ', ' + side, rid, side, ids); });
+      });
+      if (withGroup && withGroup !== objs) err(sw + ': some rows have a "group" and others do not. Give every row a group, or none.');
+      if (groups.length > BARS.groups) err(sw + ': ' + groups.length + ' groups. The limit is ' + BARS.groups + '. Merge groups or split the step.');
+      return rowIds;
+    }
+    // The two readings of a lens: the same row ids in both, so each bar can move from one reading to the other.
+    function readingsCheck(rd, sw, ids) {
+      if (!Array.isArray(rd)) { err(sw + ': "readings" must be an array of ' + BARS.readings + ' readings like {"name": "How it feels", "rows": [...]}.'); return; }
+      if (rd.length !== BARS.readings) { err(sw + ': "readings" has ' + rd.length + ' entries. A lens has exactly ' + BARS.readings + '.'); return; }
+      var sets = [];
+      rd.forEach(function (r, i) {
+        var rw = sw + ', reading ' + (i + 1), own = [];
+        if (!isObj(r)) { err(rw + ' must be an object like {"name": "How it feels", "rows": [...]}.'); sets.push(null); return; }
+        checkKeys(r, 'reading', rw);
+        str(r, 'name', rw, { req: true, max: BARS.readingName, kind: 'reading', what: 'shown above the rows' });
+        if (typeof r.name === 'string' && r.name !== '' && !r.name.trim()) err(rw + ': "name" is blank. Name the reading.');
+        if (r.rows === undefined) { if (aliasFor(r, 'reading', 'rows') === undefined) err(rw + ': missing required field "rows" (1 to ' + BARS.rows + ' rows of bars).'); sets.push(null); return; }
+        sets.push(rowsCheck(r.rows, rw, own));
+        own.forEach(function (id) { if (ids.indexOf(id) < 0) ids.push(id); });
+      });
+      if (sets[0] && sets[1]) {
+        var extra = sets[1].filter(function (id) { return sets[0].indexOf(id) < 0; }), lost = sets[0].filter(function (id) { return sets[1].indexOf(id) < 0; });
+        extra.forEach(function (id) { err(sw + ', reading 2 has row id "' + id + '" that reading 1 does not have.' + idHint(id, sets[0]) + ' Give both readings the same row ids.'); });
+        lost.forEach(function (id) { // a typo in reading 2 is already named above, so its twin is not named again
+          if (!extra.some(function (e) { return suggest(e, [id]) === id; })) err(sw + ', reading 1 has row id "' + id + '" that reading 2 does not have.' + idHint(id, sets[1]) + ' Give both readings the same row ids.');
+        });
+      }
+    }
+    // The stage of one step.
+    function stageCheck(s, w) {
+      var st = s.stage, sw = w + ' stage', ids = [];
+      if (!isObj(st)) { err(w + ': "stage" must be an object like {"type": "bars", "rows": [{"id": "a", "label": "Option A", "right": {"value": 100, "text": "+$100k"}}]}.'); return ids; }
+      var name = typeof st.type === 'string' ? st.type : 'stage';
+      DIAGRAM_FIELDS.forEach(function (f) { if (s[f] !== undefined) err(w + ': "' + f + '" draws on the diagram, but this step has a ' + JSON.stringify(name) + ' stage. Remove "' + f + '", or remove "stage" to use the diagram.'); });
+      oneOf(st, 'type', STAGE_TYPES, sw, 'stage', true);
+      if (STAGE_TYPES.indexOf(st.type) < 0) return ids;
+      if (st.type === 'panels') return PANELS().check(st, sw, { err: err, str: str, oneOf: oneOf, checkKeys: checkKeys, aliasFor: aliasFor, isObj: isObj, typeName: typeName });
+      if (st.type === 'dig') return DIGM.check(st, sw, { err: err, str: str, oneOf: oneOf, checkKeys: checkKeys, aliasFor: aliasFor, isObj: isObj, typeName: typeName }); // hook dig
+      if (st.type === 'line') { stageLine().check(st, sw, { err: err, str: str, oneOf: oneOf, suggest: suggest, typeName: typeName, isObj: isObj, tones: BTONES }); return ids; }
+      if (st.type === 'path') return PATHM.check(st, sw, { err: err, str: str, oneOf: oneOf, checkKeys: checkKeys, aliasFor: aliasFor, isObj: isObj, typeName: typeName, valueHint: valueHint, tones: BTONES }); // shared-change path: its checks live in stage-path.js
+      if (st.type === 'scales') return SCALESM.check(st, sw, { err: err, str: str, oneOf: oneOf, checkKeys: checkKeys, aliasFor: aliasFor, isObj: isObj, typeName: typeName, tones: BTONES }); // hook scales: its checks live in stage-scales.js
+      if (st.type === 'pull') return PULLM.check(st, sw, { err: err, str: str, oneOf: oneOf, checkKeys: checkKeys, aliasFor: aliasFor, isObj: isObj, typeName: typeName, suggest: suggest, tones: BTONES }); // hook pull: its checks live in stage-pull.js
+      checkKeys(st, 'bars', sw);
+      ['left', 'right', 'zero'].forEach(function (k) { str(st, k, sw, { max: BARS.side }); });
+      str(st, 'unit', sw, { max: BARS.unit });
+      if (typeof st.unit === 'string' && !st.unit.trim()) err(sw + ': "unit" is blank. Name the unit, for example "$k", or remove the field.');
+      str(st, 'caption', sw, { max: BARS.caption }); words(st.caption, sw, 'caption');
+      var hasRows = st.rows !== undefined, hasRead = st.readings !== undefined;
+      if (hasRows && hasRead) err(sw + ': give either "rows" or "readings", not both. Remove one.');
+      else if (hasRead) readingsCheck(st.readings, sw, ids);
+      else if (!hasRows) { if (aliasFor(st, 'bars', 'rows') === undefined) err(sw + ': missing required field "rows" (1 to ' + BARS.rows + ' rows of bars), or "readings" for a lens of ' + BARS.readings + ' readings.'); }
+      else rowsCheck(st.rows, sw, ids);
+      return ids.filter(function (id, k) { return ids.indexOf(id) === k; });
+    }
+
     // steps
     var allIds = nodeIds.concat(linkIds);
     var seen = {};
@@ -319,6 +504,8 @@
         var w = 'step ' + (si + 1);
         if (!isObj(s)) { err(w + ' must be an object like {"title": "...", "packets": [...]}.'); return; }
         checkKeys(s, 'step', w);
+        var flat = s.stage !== undefined;
+        if (flat) stageCheck(s, w);
         str(s, 'title', w, { req: true, max: LIMITS.title, kind: 'step' });
         str(s, 'subtitle', w, { max: LIMITS.subtitle });
         str(s, 'short', w, { max: LIMITS.short });
@@ -330,7 +517,7 @@
           else { checkKeys(s.callout, 'callout', w + ' callout'); oneOf(s.callout, 'kind', CALLOUTS, w + ' callout', 'callout'); str(s.callout, 'title', w + ' callout', { max: LIMITS.calloutTitle }); str(s.callout, 'text', w + ' callout', { req: true, max: LIMITS.calloutText, kind: 'callout' }); }
         }
         strList(s.changed, w, 'changed', LIMITS.changedItems, LIMITS.changed, '["Cache added", "Latency: 20 ms"]');
-        if (s.show !== undefined) {
+        if (!flat && s.show !== undefined) {
           if (typeof s.show === 'string') err(w + ': "show" must be an array. Write "show": [' + JSON.stringify(s.show) + '].');
           else if (!Array.isArray(s.show)) err(w + ': "show" must be an array of node or link ids.');
           else {
@@ -343,7 +530,7 @@
             });
           }
         }
-        if (s.focus !== undefined && s.focus !== 'all') {
+        if (!flat && s.focus !== undefined && s.focus !== 'all') {
           if (typeof s.focus === 'string') err(w + ': "focus" must be an array of node ids or the string "all". Write "focus": [' + JSON.stringify(s.focus) + '].');
           else if (!Array.isArray(s.focus)) err(w + ': "focus" must be an array of node ids or the string "all".');
           else if (!s.focus.length) err(w + ': "focus" is empty. Remove it, or list the node ids the camera should frame.');
@@ -352,7 +539,7 @@
             s.focus.forEach(function (id) { if (nodeIds.indexOf(id) < 0) err(w + ': "focus" lists unknown node ' + JSON.stringify(id) + '.' + idHint(id, nodeIds) + (linkIds.indexOf(id) >= 0 ? ' "focus" takes node ids only.' : '') + ' Known nodes: ' + listOf(nodeIds) + '.'); });
           }
         }
-        if (s.labels !== undefined) {
+        if (!flat && s.labels !== undefined) {
           if (!Array.isArray(s.labels)) err(w + ': "labels" must be an array of {"at": "node id", "text": "..."}.');
           else {
             if (s.labels.length > LIMITS.labels) err(w + ': ' + s.labels.length + ' labels. The limit is ' + LIMITS.labels + ' per step. Remove ' + (s.labels.length - LIMITS.labels) + ' or move them to another step.');
@@ -372,7 +559,7 @@
             });
           }
         }
-        if (s.status !== undefined) {
+        if (!flat && s.status !== undefined) {
           if (!isObj(s.status)) err(w + ': "status" must be an object keyed by node id, such as {"' + (nodeIds[0] || 'db') + '": "error"}.');
           else Object.keys(s.status).forEach(function (id) {
             if (nodeIds.indexOf(id) < 0) err(w + ': "status" names unknown node "' + id + '".' + idHint(id, nodeIds) + ' Known nodes: ' + listOf(nodeIds) + '.');
@@ -388,7 +575,7 @@
           });
         }
         pairs(s.info, w, 'info', LIMITS.infoRows, LIMITS.info);
-        if (s.packets !== undefined) {
+        if (!flat && s.packets !== undefined) {
           if (!Array.isArray(s.packets)) { err(w + ': "packets" must be an array of {"from", "to", "kind"}.'); }
           else {
             if (s.packets.length > LIMITS.packets) err(w + ': ' + s.packets.length + ' packets. The limit is ' + LIMITS.packets + ' per step. Split the step in two.');
@@ -451,7 +638,7 @@
         linkAp[[l.from, l.to].sort().join('|')] = linkAp[id];
       });
       data.steps.forEach(function (s, si) {
-        if (!isObj(s)) return;
+        if (!isObj(s) || s.stage !== undefined) return;
         var w = 'step ' + (si + 1);
         function chk(id, where) {
           if (typeof id !== 'string') return;
@@ -495,6 +682,33 @@
   }
 
   /* ---------- model ---------- */
+  // A stage with every default filled in, so the layout and the text alternative read one shape.
+  // Each stage type keeps its own fields here, so a later type (line, path, panels) adds a case and loses nothing.
+  // Every type has a "unit": consecutive steps of one type join one run (one scale, movement by id) when their units are equal.
+  var NORM_STAGE = { bars: normBars, panels: function (s) { return PANELS().norm(s); }, line: function (s) { return stageLine().norm(s); } };
+  // the stage-panels.js module: in Node a require, in the page a global that build.mjs loads only for a lesson with a panels step. Looked up at the call, so core.js loads without it.
+  function PANELS() { return typeof module === 'object' && module.exports ? require('./stage-panels.js') : self.AD_STAGE_PANELS; }
+  NORM_STAGE.path = function (stage) { return pathM().norm(stage); };
+  NORM_STAGE.dig = function (stage) { return digM().norm(stage); }; // hook dig
+  NORM_STAGE.scales = function (stage) { return scalesM().norm(stage); }; // hook scales
+  NORM_STAGE.pull = function (stage) { return pullM().norm(stage); }; // hook pull
+  function normStage(stage) {
+    var n = NORM_STAGE[stage.type](stage);
+    n.type = stage.type; n.unit = stage.unit || '';
+    return n;
+  }
+  function normBars(stage) {
+    function norm(rows) {
+      return (rows || []).map(function (r) {
+        var id = r.id || r.label;
+        function seg(g, side) { return g ? { id: g.id || id + '.' + side, value: g.value, text: g.text !== undefined ? g.text : String(+Number(g.value).toPrecision(8)), tone: g.tone || 'info', look: g.look || 'solid' } : null; }
+        return { id: id, label: r.label, group: r.group || '', note: r.note || '', left: seg(r.left, 'left'), right: seg(r.right, 'right') };
+      });
+    }
+    // readings: the two readings of a lens. rows is the end state, the second reading, so a reader of rows sees what the stage ends on.
+    var readings = stage.readings ? stage.readings.map(function (r) { return { name: r.name, rows: norm(r.rows) }; }) : null;
+    return { left: stage.left || '', right: stage.right || '', zero: stage.zero || '', caption: stage.caption || '', readings: readings, rows: readings ? readings[readings.length - 1].rows : norm(stage.rows) };
+  }
   function buildModel(data) {
     var layout = data.layout || 'network';
     var m = {
@@ -506,11 +720,12 @@
     };
     Object.keys(data.kinds || {}).forEach(function (k) { m.kinds[k] = { id: k, label: data.kinds[k].label || k, color: data.kinds[k].color }; });
     var byId = {};
-    data.nodes.forEach(function (n, i) {
+    (data.nodes || []).forEach(function (n, i) {
       var x = n.x, y = n.y;
       if (n.col !== undefined) { x = n.col + n.row; y = n.row - n.col; }
       var meta = ICONS.meta[n.icon], p = project(x, y);
-      var node = { id: n.id, label: n.label, sub: n.sub || '', icon: n.icon, x: x, y: y, sx: p.x, sy: p.y, tone: n.tone || meta.tone, h: meta.h, idx: i, appear: -1 };
+      var node = { id: n.id, label: n.label, sub: n.sub || '', icon: n.icon, x: x, y: y, sx: p.x, sy: p.y, tone: n.tone || meta.tone, h: meta.h, body: meta.out[m.style], plinth: ICONS.outline[m.style].plinth, idx: i, appear: -1 };
+      node.face = hull(node.body.concat(node.plinth));
       m.nodes.push(node); byId[n.id] = node;
     });
     m.nodeById = byId;
@@ -538,7 +753,8 @@
         idx: si, title: s.title, short: s.short || shortTitle(s.title, 22), subtitle: s.subtitle || '', tag: s.tag || '', body: s.body || '',
         callout: s.callout ? { kind: s.callout.kind || 'idea', title: s.callout.title || '', text: s.callout.text } : null,
         changed: s.changed || [], labels: (s.labels || []).map(function (l, i) { return { i: i, at: l.at, text: l.text, tone: l.tone || 'info', icon: l.icon || '' }; }),
-        status: s.status || {}, metrics: s.metrics || {}, info: toPairs(s.info || []) || [], show: s.show || [], focusSpec: s.focus, packets: []
+        status: s.status || {}, metrics: s.metrics || {}, info: toPairs(s.info || []) || [], show: s.show || [], focusSpec: s.focus, packets: [],
+        flat: s.stage !== undefined, sn: s.stage !== undefined ? normStage(s.stage) : null
       };
       (s.packets || []).forEach(function (p) {
         var path = p.path || [p.from, p.to], hops = [];
@@ -596,11 +812,17 @@
 
   /* ---------- geometry ---------- */
   // Silhouette of icon plus plinth, as a convex polygon around the node centre (world units).
-  function faceLocal(h) { return [[-HW - 2, 6], [-60, -h + 8], [0, -h - 22], [60, -h + 8], [HW + 2, 6], [0, 52]]; }
-  function faceWorld(n) { return faceLocal(n.h).map(function (p) { return [n.sx + p[0], n.sy + p[1]]; }); }
-  // The icon drawing alone, without the plinth. Text may never touch it.
-  function bodyLocal(h) { return [[-60, 8], [-60, -h + 8], [0, -h - 22], [60, -h + 8], [60, 8], [0, 40]]; }
-  function bodyWorld(n) { return bodyLocal(n.h).map(function (p) { return [n.sx + p[0], n.sy + p[1]]; }); }
+  // The painted outlines come from icons.js: body = the icon alone (text may never touch it), plinth = its base,
+  // face = the convex hull of both.
+  function faceWorld(n) { return n.face.map(function (p) { return [n.sx + p[0], n.sy + p[1]]; }); }
+  function bodyWorld(n) { return n.body.map(function (p) { return [n.sx + p[0], n.sy + p[1]]; }); }
+  function hull(p) { // convex hull, monotone chain
+    var q = p.slice().sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }), lo = [], up = [], i;
+    function cr(o, a, b) { return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); }
+    for (i = 0; i < q.length; i++) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], q[i]) <= 0) lo.pop(); lo.push(q[i]); }
+    for (i = q.length - 1; i >= 0; i--) { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], q[i]) <= 0) up.pop(); up.push(q[i]); }
+    return lo.slice(0, -1).concat(up.slice(0, -1));
+  }
   function polyBounds(poly) {
     var b = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 };
     poly.forEach(function (p) { b.x0 = Math.min(b.x0, p[0]); b.x1 = Math.max(b.x1, p[0]); b.y0 = Math.min(b.y0, p[1]); b.y1 = Math.max(b.y1, p[1]); });
@@ -645,6 +867,8 @@
   }
   // arrowheads and badges shrink with the zoom, so they never cover a small icon
   function markScale(s) { return clamp(s, 0.5, 1); }
+  // screen pixels between an arrowhead tip and the drawing it points at, at every zoom
+  var HEAD_GAP = 4;
   function boxDist(a, b) { var dx = Math.max(0, a.x0 - b.x1, b.x0 - a.x1), dy = Math.max(0, a.y0 - b.y1, b.y0 - a.y1); return Math.hypot(dx, dy); }
   function boxHit(a, b, pad) { pad = pad || 0; return a.x0 < b.x1 + pad && b.x0 < a.x1 + pad && a.y0 < b.y1 + pad && b.y0 < a.y1 + pad; }
   function inter(a, b, pad) {
@@ -684,18 +908,57 @@
   /* ---------- link routing ---------- */
   // Cut the polyline where it leaves the start silhouette and where it enters the end silhouette.
   function plinthWorld(n) { return [[n.sx - HW - 2, n.sy], [n.sx, n.sy - 40], [n.sx + HW + 2, n.sy], [n.sx, n.sy + 50]]; }
-  function trimPath(raw, a, b) {
-    var pa = plinthWorld(a), pb = plinthWorld(b), fb = faceWorld(b), dense = samplePoly(raw, 2), i0 = -1, i1 = -1, i;
+  // Where a polyline running toward node n first meets n's painted plinth or icon: { x, y, len } with len along pts.
+  // The last segment runs on past the end, so a line that stops just short of the drawing still finds it.
+  function enterAt(pts, n) {
+    var k = pts.length, a = pts[k - 2], b = pts[k - 1], L = Math.hypot(b.x - a.x, b.y - a.y) || 1, p = pts.concat([{ x: b.x + (b.x - a.x) / L * 60, y: b.y + (b.y - a.y) / L * 60 }]);
+    var body = bodyWorld(n), pl = n.plinth.map(function (q) { return [n.sx + q[0], n.sy + q[1]]; }), acc = 0, i, j;
+    function at(s0, s1, t) { return { x: s0.x + (s1.x - s0.x) * t, y: s0.y + (s1.y - s0.y) * t }; }
+    function inside(q) { return ptInPoly(q.x, q.y, body, 0) || ptInPoly(q.x, q.y, pl, 0); }
+    for (i = 0; i + 1 < p.length; i++) {
+      var sl = Math.hypot(p[i + 1].x - p[i].x, p[i + 1].y - p[i].y), m = Math.max(1, Math.ceil(sl / 1.5));
+      for (j = 1; j <= m; j++) {
+        if (!inside(at(p[i], p[i + 1], j / m))) continue;
+        var lo = (j - 1) / m, hi = j / m;
+        for (var t = 0; t < 24; t++) { var md = (lo + hi) / 2; if (inside(at(p[i], p[i + 1], md))) hi = md; else lo = md; }
+        var e = at(p[i], p[i + 1], lo); e.len = acc + sl * lo; return e;
+      }
+      acc += sl;
+    }
+    return null;
+  }
+  // The polyline a packet or an arrowhead follows on link l in direction dir: blueprint draws a two-way link as two lanes.
+  function rides(m, l, routes, dir) {
+    var pts = routes[l.id].pts;
+    if (m.style === 'blueprint' && l.arrow === 'both') pts = pts.map(function (p, i) { var a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], tx = b.x - a.x, ty = b.y - a.y, L = Math.hypot(tx, ty) || 1, d = dir > 0 ? 4.5 : -4.5; return { x: p.x - ty / L * d, y: p.y + tx / L * d }; });
+    return dir > 0 ? pts : pts.slice().reverse();
+  }
+  // The painted arrowheads of link l at zoom s, as boxes in screen units: the tip HEAD_GAP pixels before the drawing it
+  // points at, on the path the runtime draws it on (runtime placeOverlay).
+  function headBoxes(m, l, routes, s) {
+    var out = [], mk = markScale(s), r = routes[l.id];
+    [[1, l.to, 'hEnd'], [-1, l.from, 'hStart']].forEach(function (e) {
+      if (e[0] > 0 ? l.arrow === 'none' : l.arrow !== 'both') return;
+      if (!r[e[2]]) { var pts = rides(m, l, routes, e[0]); r[e[2]] = { pts: pts, hit: enterAt(pts, m.nodeById[e[1]]) || { len: polyLen(pts) } }; }
+      var t = r[e[2]], len = t.hit.len - HEAD_GAP / s, acc = 0, q = null;
+      for (var i = 0; i + 1 < t.pts.length && !q; i++) { var a = t.pts[i], b = t.pts[i + 1], L = Math.hypot(b.x - a.x, b.y - a.y) || 1; if (len <= acc + L || i + 2 === t.pts.length) { var u = (len - acc) / L; q = { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, tx: (b.x - a.x) / L, ty: (b.y - a.y) / L }; } acc += L; }
+      var cx = q.x * s - q.tx * 6.25 * mk, cy = q.y * s - q.ty * 6.25 * mk; // the middle of the 12.5 px long head
+      out.push({ x0: cx - 9 * mk, x1: cx + 9 * mk, y0: cy - 9 * mk, y1: cy + 9 * mk });
+    });
+    return out;
+  }
+  function trimPath(raw, a, b, headAtStart) {
+    var pa = plinthWorld(a), dense = samplePoly(raw, 2), i0 = -1, i, total = polyLen(raw);
     // the tail starts at the plinth edge: where it runs behind the icon, the icon hides it
     for (i = 0; i < dense.length; i++) if (!ptInPoly(dense[i].x, dense[i].y, pa, 5)) { i0 = i; break; }
-    // the head stops at the plinth edge when that edge is in view, else at the icon outline
-    for (i = dense.length - 1; i >= 0; i--) if (!ptInPoly(dense[i].x, dense[i].y, pb, 8)) { i1 = i; break; }
-    if (i1 >= 0 && dense[i1].y < b.sy - 6) { for (i = dense.length - 1; i >= 0; i--) if (!ptInPoly(dense[i].x, dense[i].y, fb, 9)) { i1 = i; break; } }
-    if (i0 < 0 || i1 < 0 || i1 - i0 < 8) return null;
-    var lenTo = [0]; for (i = 1; i < dense.length; i++) lenTo[i] = lenTo[i - 1] + Math.hypot(dense[i].x - dense[i - 1].x, dense[i].y - dense[i - 1].y);
-    var s0 = lenTo[i0], s1 = lenTo[i1], out = [dense[i0]], acc = 0;
+    var s0 = i0 < 0 ? -1 : polyLen(dense.slice(0, i0 + 1));
+    // an end with an arrowhead stops right on the drawing; the runtime keeps the arrowhead HEAD_GAP pixels short of it
+    var e1 = enterAt(raw, b), s1 = e1 ? e1.len : -1;
+    if (headAtStart) { var e0 = enterAt(raw.slice().reverse(), a); s0 = e0 ? total - e0.len : -1; }
+    if (s0 < 0 || s1 < 0 || s1 - s0 < 16) return null;
+    var p0 = pointAt(raw, s0 / total), out = [{ x: p0.x, y: p0.y }], acc = 0;
     for (i = 1; i + 1 < raw.length; i++) { acc += Math.hypot(raw[i].x - raw[i - 1].x, raw[i].y - raw[i - 1].y); if (acc > s0 + 4 && acc < s1 - 4) out.push(raw[i]); }
-    out.push(dense[i1]);
+    out.push({ x: e1.x, y: e1.y });
     return out;
   }
   function routeAll(m) {
@@ -718,7 +981,7 @@
       var others = m.nodes.filter(function (o) { return o.id !== a.id && o.id !== b.id; }).map(faceWorld);
       var best = null;
       cands.forEach(function (c, ci) {
-        var pts = trimPath(g(c), a, b);
+        var pts = trimPath(g(c), a, b, l.arrow === 'both');
         if (!pts) return;
         var samples = samplePoly(pts, 6), hits = 0, blocker = null;
         samples.forEach(function (s) { others.forEach(function (f, oi) { if (ptInPoly(s.x, s.y, f, 6)) { hits++; blocker = oi; } }); });
@@ -956,9 +1219,7 @@
       visL.forEach(function (l) {
         var r = routes[l.id];
         lines.push({ id: l.id, pts: r.samples.map(function (p) { return { x: p.x * s, y: p.y * s }; }) });
-        function head(pt, dir) { var L = Math.hypot(dir.x, dir.y) || 1, cx = pt.x * s - dir.x / L * 6, cy = pt.y * s - dir.y / L * 6; heads.push({ x0: cx - 9 * mk, x1: cx + 9 * mk, y0: cy - 9 * mk, y1: cy + 9 * mk }); }
-        if (l.arrow !== 'none') head(r.pts[r.pts.length - 1], r.endDir);
-        if (l.arrow === 'both') head(r.pts[0], { x: -r.startDir.x, y: -r.startDir.y });
+        headBoxes(m, l, routes, s).forEach(function (b) { heads.push(b); });
       });
       Object.keys(status).forEach(function (id) { var n = m.nodeById[id]; if (n && visIds.indexOf(id) >= 0 && status[id] !== 'none') { var bx = (n.sx + 58) * s, by = (n.sy - 22) * s; badges.push({ x0: bx - 12 * mk, x1: bx + 12 * mk, y0: by - 12 * mk, y1: by + 12 * mk }); } });
       visN.forEach(function (n) { var b = plateBox(n); plates.push({ x0: b.x0 * s, x1: b.x1 * s, y0: b.y0 * s, y1: b.y1 * s }); });
@@ -1350,16 +1611,17 @@
     m.links.forEach(function (l) {
       if (V.nodeState[l.from] === undefined || V.nodeState[l.to] === undefined) return;
       var r = routes[l.id];
-      function hd(pt, dir) { var L = Math.hypot(dir.x, dir.y) || 1, cx = pt.x * s - dir.x / L * 6, cy = pt.y * s - dir.y / L * 6; heads.push({ x0: cx - 9 * mk, x1: cx + 9 * mk, y0: cy - 9 * mk, y1: cy + 9 * mk }); }
-      if (l.arrow !== 'none') hd(r.pts[r.pts.length - 1], r.endDir);
-      if (l.arrow === 'both') hd(r.pts[0], { x: -r.startDir.x, y: -r.startDir.y });
+      headBoxes(m, l, routes, s).forEach(function (b) { heads.push(b); });
     });
     var area = { x0: V.ox + 4, x1: V.ox + V.W - 4, y0: V.oy + (V.top || 0) + 4, y1: V.oy + V.H - (V.bottom || 0) - 4 };
-    var pts = [];
-    pk.hops.forEach(function (hp) { var rp = routes[hp.link].pts.slice(); if (hp.dir < 0) rp.reverse(); rp.forEach(function (p) { if (!pts.length || Math.hypot(p.x - pts[pts.length - 1].x, p.y - pts[pts.length - 1].y) > 0.5) pts.push(p); }); });
-    var total = polyLen(pts) * s, n = Math.max(12, Math.ceil(total / 14)), out = [], prevC = -1, others = o.others || [];
+    // the dot runs hop by hop on the drawn paths (blueprint lanes included) and jumps across the nodes between hops,
+    // so a fraction of the flight maps to the hops by their drawn lengths, which the runtime passes as hopLens
+    var hopPts = pk.hops.map(function (hp) { return rides(m, m.linkById[hp.link], routes, hp.dir); });
+    var hl = o.hopLens || hopPts.map(polyLen), tot = hl.reduce(function (a, b) { return a + b; }, 0) || 1;
+    function at(f) { var want = f * tot, acc = 0; for (var q = 0; q < hl.length; q++) { if (want <= acc + hl[q] || q === hl.length - 1) return pointAt(hopPts[q], hl[q] ? (want - acc) / hl[q] : 0); acc += hl[q]; } }
+    var total = tot * s, n = Math.max(12, Math.ceil(total / 14)), out = [], prevC = -1, others = o.others || [];
     for (var i = 0; i < n; i++) {
-      var f = i / (n - 1), p = pointAt(pts, f), x = p.x * s, y = p.y * s, nx = -p.ty, ny = p.tx;
+      var f = i / (n - 1), p = at(f), x = p.x * s, y = p.y * s, nx = -p.ty, ny = p.tx;
       if (ny > 0 || (Math.abs(ny) < 0.2 && nx < 0)) { nx = -nx; ny = -ny; }
       var d = Math.abs(nx) * w / 2 + Math.abs(ny) * h / 2 + 12;
       var cands = [[nx * d, ny * d], [-nx * d, -ny * d], [0, -(h / 2 + 14)], [0, h / 2 + 14], [nx * d * 1.6, ny * d * 1.6], [-nx * d * 1.6, -ny * d * 1.6]];
@@ -1433,8 +1695,10 @@
       if (!bv.fits || bv.lost || bv.s < scr.sComfort - 1e-6) { var b2 = variant(m, si, o, { beat: b.idx }); if (better(b2, bv)) bv = b2; }
       if (!bv.fits || bv.lost) { var b3 = variant(m, si, o, { beat: b.idx, sMin: scr.sMin * 0.75 }); if (better(b3, bv)) bv = b3; }
       if ((!bv.fits || bv.lost) && o.screen === 'phone') { var b5 = variant(m, si, o, { beat: b.idx, sMin: scr.sMin * 0.75, dense: true }); if (better(b5, bv)) bv = b5; }
-      // a long single packet that still does not fit: the camera follows it hop by hop
-      if (o.screen === 'phone' && (!bv.fits || bv.lost || bv.s < scr.sComfort - 1e-6) && b.packets.length === 1 && b.packets[0].hops.length > 1) {
+      // a short stage: zoom out further rather than let framed nodes run off it, as a step without packets does
+      if (!bv.fits) { var b6 = variant(m, si, o, { beat: b.idx, sMin: scr.sMin * 0.5, lowZoom: true, dense: o.screen === 'phone' }); if (better(b6, bv)) bv = b6; }
+      // a long single packet that only fits below the zoom floor (or, on a phone, reads small): the camera follows it hop by hop
+      if ((!bv.fits || bv.s < scr.sMin - 1e-6 || (o.screen === 'phone' && (bv.lost || bv.s < scr.sComfort - 1e-6))) && b.packets.length === 1 && b.packets[0].hops.length > 1) {
         var pk = b.packets[0], hv = pk.hops.map(function (h) { return variant(m, si, o, { beat: b.idx, frameOverride: [h.a, h.b] }); });
         var hw = hv.reduce(function (acc, v2) { return !acc || better(acc, v2) ? v2 : acc; }, null);
         if (better(hw, bv)) { byHop[b.idx] = hv; hv.forEach(function (v2, i) { v2.hop = i; views.push(v2); }); bv = hv[0]; }
@@ -1448,11 +1712,11 @@
   }
 
   return {
-    K: K, CELL: CELL, PLATE: PLATE, PLATE_T: PLATE_T, HW: HW, LIMITS: LIMITS, SCREENS: SCREENS,
+    K: K, CELL: CELL, HEAD_GAP: HEAD_GAP, enterAt: enterAt, PLATE: PLATE, PLATE_T: PLATE_T, HW: HW, LIMITS: LIMITS, SCREENS: SCREENS,
     LAYOUTS: LAYOUTS, STYLES: STYLES, THEMES: THEMES, TONES: TONES, COLORS: COLORS, STATES: STATES, LTONES: LTONES, CALLOUTS: CALLOUTS,
     project: project, estW: estW, hiddenNote: hiddenNote, hiddenInStep: hiddenInStep, scaleScreen: scaleScreen, textScale: textScale, validate: validate, buildModel: buildModel, layoutIssues: layoutIssues, overlapIssues: overlapIssues,
     routeAll: routeAll, tagTrack: tagTrack, solveWhole: solveWhole, markScale: markScale, suggestLayout: suggestLayout, posText: posText, crossingHint: crossingHint, solveView: solveView, solveStep: solveStep,
     faceWorld: faceWorld, bodyWorld: bodyWorld, polyBounds: polyBounds, ptInPoly: ptInPoly, polyHitsBox: polyHitsBox, pointAt: pointAt, itemDims: itemDims, tagDetail: tagDetail,
-    toPairs: toPairs, suggest: suggest, shortTitle: shortTitle, inter: inter, boxHit: boxHit
+    toPairs: toPairs, suggest: suggest, shortTitle: shortTitle, inter: inter, boxHit: boxHit, wrapWords: wrapWords
   };
 });

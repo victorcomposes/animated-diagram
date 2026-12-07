@@ -1,0 +1,237 @@
+{
+  "title": "Sunk cost fallacy",
+  "subtitle": "A line that draws itself: the spend climbs while the finish stays far away",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": [
+    "Line stage",
+    "Beginner"
+  ],
+  "kinds": {
+    "sunk": {
+      "label": "already spent",
+      "color": "gray"
+    },
+    "loss": {
+      "label": "growing loss",
+      "color": "rose"
+    }
+  },
+  "metrics": [
+    {
+      "id": "spent",
+      "label": "Spent",
+      "icon": "hourglass"
+    },
+    {
+      "id": "netA",
+      "label": "Net of A",
+      "icon": "gauge"
+    },
+    {
+      "id": "netB",
+      "label": "Net of B",
+      "icon": "gauge"
+    },
+    {
+      "id": "choice",
+      "label": "Choice",
+      "icon": "check"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "spent",
+      "label": "Already spent",
+      "icon": "storage",
+      "tone": "gray",
+      "col": 0,
+      "row": 3
+    },
+    {
+      "id": "decide",
+      "label": "Decision today",
+      "icon": "user",
+      "col": 2,
+      "row": 3
+    }
+  ],
+  "links": [
+    {
+      "from": "spent",
+      "to": "decide",
+      "dashed": true
+    }
+  ],
+  "steps": [
+    {
+      "title": "A half-built vault",
+      "short": "What is sunk",
+      "tag": "Sunk cost",
+      "body": "An invented example. Your team has spent 8 months and **$400k** on an in-house secrets vault. It is half done.\n\nThat spend is a **sunk cost**: gone whichever option you pick.",
+      "show": [
+        "spent",
+        "decide"
+      ],
+      "focus": [
+        "spent",
+        "decide"
+      ],
+      "packets": [
+        {
+          "from": "spent",
+          "to": "decide",
+          "kind": "sunk",
+          "label": "$400k, 8 months"
+        }
+      ],
+      "labels": [
+        {
+          "at": "spent",
+          "text": "gone either way",
+          "tone": "info",
+          "icon": "lock"
+        }
+      ],
+      "metrics": {
+        "spent": "$400k"
+      },
+      "changed": [
+        "Spent: $400k",
+        "Gone either way"
+      ]
+    },
+    {
+      "title": "Eight months in",
+      "short": "Month 8",
+      "tag": "Decide",
+      "body": "An invented example. At month 8 the team has spent **$400k** on the vault. Finishing it in-house (A) needs **$300k** more.\n\nThe grey line is the past. The orange line is what is left to finish.",
+      "metrics": {
+        "spent": "$400k"
+      },
+      "changed": [
+        "Spent: $400k",
+        "A needs $300k more"
+      ],
+      "stage": {
+        "type": "line",
+        "x": "months",
+        "upTo": 8,
+        "marks": [
+          {
+            "at": 8,
+            "text": "month 8: decide"
+          },
+          {
+            "at": 14,
+            "text": "month 14: decide again"
+          }
+        ],
+        "series": [
+          {
+            "id": "spent",
+            "label": "Spent",
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                8,
+                400
+              ],
+              [
+                14,
+                650
+              ]
+            ],
+            "text": "$400k",
+            "tone": "muted"
+          },
+          {
+            "id": "left",
+            "label": "A: left to finish",
+            "points": [
+              [
+                8,
+                300
+              ],
+              [
+                14,
+                200
+              ]
+            ],
+            "text": "$300k",
+            "tone": "warn"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Six months on",
+      "short": "Month 14",
+      "tag": "Escalation",
+      "body": "The team chose A. Six months on it has spent **$250k** more and still needs **$200k**. Spent is now **$650k**.\n\nThe spend keeps climbing, and the finish is still ahead.",
+      "metrics": {
+        "spent": "$650k",
+        "choice": "A again"
+      },
+      "changed": [
+        "Spent: $650k",
+        "Still needs $200k"
+      ],
+      "stage": {
+        "type": "line",
+        "x": "months",
+        "marks": [
+          {
+            "at": 8,
+            "text": "month 8: decide"
+          },
+          {
+            "at": 14,
+            "text": "month 14: decide again"
+          }
+        ],
+        "series": [
+          {
+            "id": "spent",
+            "label": "Spent",
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                8,
+                400
+              ],
+              [
+                14,
+                650
+              ]
+            ],
+            "text": "$650k",
+            "tone": "muted"
+          },
+          {
+            "id": "left",
+            "label": "A: left to finish",
+            "points": [
+              [
+                8,
+                300
+              ],
+              [
+                14,
+                200
+              ]
+            ],
+            "text": "$200k",
+            "tone": "warn"
+          }
+        ]
+      }
+    }
+  ]
+}
