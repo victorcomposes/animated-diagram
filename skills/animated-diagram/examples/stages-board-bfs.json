@@ -1,0 +1,187 @@
+{
+  "title": "Breadth-first search",
+  "subtitle": "Walk a graph ring by ring and count the fewest edges",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": ["Graphs", "Intermediate"],
+  "outcomes": ["Why a queue keeps the rings in order", "What the cost of the walk is"],
+  "code": [
+    "bfs(start):",
+    "  mark start seen, put it in the queue",
+    "  while the queue is not empty:",
+    "    node ← take the front of the queue",
+    "    for each neighbour of node:",
+    "      if not seen: mark it seen",
+    "        put it at the back of the queue"
+  ],
+  "counterTitle": "Waiting their turn",
+  "steps": [
+    {
+      "title": "Nearest first",
+      "tag": "Start",
+      "body": "Breadth-first search finds how few edges lie between A and every other node.\n\nIt starts at A, at distance 0, and works outward ring by ring.",
+      "stage": {
+        "type": "board",
+        "unit": "graph",
+        "cubes": [
+          { "id": "A", "x": 0, "y": 5.6, "value": "A", "state": "hot" },
+          { "id": "B", "x": 1.4, "y": 1.4, "value": "B" },
+          { "id": "C", "x": 4.2, "y": 4.2, "value": "C" },
+          { "id": "D", "x": 2.8, "y": -2.8, "value": "D" },
+          { "id": "E", "x": 5.6, "y": 0, "value": "E" },
+          { "id": "F", "x": 8.4, "y": 2.8, "value": "F" }
+        ],
+        "edges": [
+          { "from": "A", "to": "B" },
+          { "from": "A", "to": "C" },
+          { "from": "B", "to": "D" },
+          { "from": "B", "to": "E" },
+          { "from": "C", "to": "F" },
+          { "from": "E", "to": "F" }
+        ],
+        "badges": { "A": 0 }
+      },
+      "code": [2],
+      "counters": [
+        { "label": "Queue", "chips": ["A"], "hot": true, "note": "front first" },
+        { "label": "Finished", "chips": [] }
+      ]
+    },
+    {
+      "title": "The first ring",
+      "tag": "Step",
+      "body": "Take A from the front of the queue. B and C are one edge away.\n\nBoth get distance 1 and join the back of the queue.",
+      "stage": {
+        "type": "board",
+        "unit": "graph",
+        "cubes": [
+          { "id": "A", "x": 0, "y": 5.6, "value": "A", "state": "done" },
+          { "id": "B", "x": 1.4, "y": 1.4, "value": "B", "state": "hot" },
+          { "id": "C", "x": 4.2, "y": 4.2, "value": "C", "state": "hot" },
+          { "id": "D", "x": 2.8, "y": -2.8, "value": "D" },
+          { "id": "E", "x": 5.6, "y": 0, "value": "E" },
+          { "id": "F", "x": 8.4, "y": 2.8, "value": "F" }
+        ],
+        "edges": [
+          { "from": "A", "to": "B", "hot": true },
+          { "from": "A", "to": "C", "hot": true },
+          { "from": "B", "to": "D" },
+          { "from": "B", "to": "E" },
+          { "from": "C", "to": "F" },
+          { "from": "E", "to": "F" }
+        ],
+        "badges": { "A": 0, "B": 1, "C": 1 }
+      },
+      "code": [4, 5, 6, 7],
+      "counters": [
+        { "label": "Queue", "chips": ["B", "C"], "hot": true, "note": "front first" },
+        { "label": "Finished", "chips": ["A"] }
+      ],
+      "guess": {
+        "q": "B’s new neighbours are D and E. Are they taken before C or after?",
+        "options": ["Before C", "After C"],
+        "answer": 1,
+        "why": "After C. New nodes join the back, so every distance 1 node is done before any distance 2 node."
+      }
+    },
+    {
+      "title": "The queue keeps the order",
+      "short": "The queue keeps order",
+      "tag": "Step",
+      "body": "B is at the front, so B goes next. D and E are two edges from A, and they join behind C.\n\nSo everything at distance 1 is dealt with before anything at distance 2.",
+      "stage": {
+        "type": "board",
+        "unit": "graph",
+        "cubes": [
+          { "id": "A", "x": 0, "y": 5.6, "value": "A", "state": "done" },
+          { "id": "B", "x": 1.4, "y": 1.4, "value": "B", "state": "done" },
+          { "id": "C", "x": 4.2, "y": 4.2, "value": "C", "state": "hot" },
+          { "id": "D", "x": 2.8, "y": -2.8, "value": "D", "state": "hot" },
+          { "id": "E", "x": 5.6, "y": 0, "value": "E", "state": "hot" },
+          { "id": "F", "x": 8.4, "y": 2.8, "value": "F" }
+        ],
+        "edges": [
+          { "from": "A", "to": "B", "hot": true },
+          { "from": "A", "to": "C", "hot": true },
+          { "from": "B", "to": "D", "hot": true },
+          { "from": "B", "to": "E", "hot": true },
+          { "from": "C", "to": "F" },
+          { "from": "E", "to": "F" }
+        ],
+        "badges": { "A": 0, "B": 1, "C": 1, "D": 2, "E": 2 }
+      },
+      "code": [4, 5, 6, 7],
+      "counters": [
+        { "label": "Queue", "chips": ["C", "D", "E"], "hot": true, "note": "front first" },
+        { "label": "Finished", "chips": ["A", "B"] }
+      ]
+    },
+    {
+      "title": "Seen means skip",
+      "tag": "Step",
+      "body": "Take C. Its neighbour F is new, so F gets distance 2.\n\nThen D and E. E also touches F, but F is already seen, so E skips it.",
+      "callout": { "kind": "note", "title": "Why", "text": "Without the seen mark, F would join the queue twice." },
+      "stage": {
+        "type": "board",
+        "unit": "graph",
+        "cubes": [
+          { "id": "A", "x": 0, "y": 5.6, "value": "A", "state": "done" },
+          { "id": "B", "x": 1.4, "y": 1.4, "value": "B", "state": "done" },
+          { "id": "C", "x": 4.2, "y": 4.2, "value": "C", "state": "done" },
+          { "id": "D", "x": 2.8, "y": -2.8, "value": "D", "state": "done" },
+          { "id": "E", "x": 5.6, "y": 0, "value": "E", "state": "done" },
+          { "id": "F", "x": 8.4, "y": 2.8, "value": "F", "state": "hot" }
+        ],
+        "edges": [
+          { "from": "A", "to": "B", "hot": true },
+          { "from": "A", "to": "C", "hot": true },
+          { "from": "B", "to": "D", "hot": true },
+          { "from": "B", "to": "E", "hot": true },
+          { "from": "C", "to": "F", "hot": true },
+          { "from": "E", "to": "F" }
+        ],
+        "badges": { "A": 0, "B": 1, "C": 1, "D": 2, "E": 2, "F": 2 }
+      },
+      "code": [6],
+      "counters": [
+        { "label": "Queue", "chips": ["F"], "hot": true, "note": "front first" },
+        { "label": "Finished", "chips": ["A", "B", "C", "D", "E"] }
+      ]
+    },
+    {
+      "title": "Fewest edges",
+      "tag": "Cost",
+      "body": "Each badge is the fewest edges from A to that node.\n\nEvery node joins the queue once and every edge is checked once, so the cost is O(V + E).",
+      "callout": {
+        "kind": "tip",
+        "title": "Elsewhere",
+        "text": "The same ring-by-ring walk finds the shortest route through a maze."
+      },
+      "stage": {
+        "type": "board",
+        "unit": "graph",
+        "cubes": [
+          { "id": "A", "x": 0, "y": 5.6, "value": "A", "state": "done" },
+          { "id": "B", "x": 1.4, "y": 1.4, "value": "B", "state": "done" },
+          { "id": "C", "x": 4.2, "y": 4.2, "value": "C", "state": "done" },
+          { "id": "D", "x": 2.8, "y": -2.8, "value": "D", "state": "done" },
+          { "id": "E", "x": 5.6, "y": 0, "value": "E", "state": "done" },
+          { "id": "F", "x": 8.4, "y": 2.8, "value": "F", "state": "done" }
+        ],
+        "edges": [
+          { "from": "A", "to": "B", "hot": true },
+          { "from": "A", "to": "C", "hot": true },
+          { "from": "B", "to": "D", "hot": true },
+          { "from": "B", "to": "E", "hot": true },
+          { "from": "C", "to": "F", "hot": true },
+          { "from": "E", "to": "F" }
+        ],
+        "badges": { "A": 0, "B": 1, "C": 1, "D": 2, "E": 2, "F": 2 }
+      },
+      "counters": [
+        { "label": "Queue", "chips": [], "note": "empty" },
+        { "label": "Finished", "chips": ["A", "B", "C", "D", "E", "F"] }
+      ]
+    }
+  ]
+}

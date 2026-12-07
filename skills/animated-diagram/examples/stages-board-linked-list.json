@@ -1,0 +1,197 @@
+{
+  "title": "Linked list",
+  "subtitle": "Insert a node by changing two pointers",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": ["Data structures", "Beginner"],
+  "outcomes": [
+    "What a node is and how a list follows its pointers",
+    "Why the order of the two pointer writes matters"
+  ],
+  "code": [
+    "insert_after(prev, value):",
+    "  node ← a new node holding value",
+    "  node.next ← prev.next",
+    "  prev.next ← node"
+  ],
+  "counterTitle": "Work done",
+  "steps": [
+    {
+      "title": "A chain of nodes",
+      "tag": "Setup",
+      "body": "Each node holds a value and the address of the next node. The nodes can sit anywhere in memory.\n\nhead points at the first node. The last node points at nothing.",
+      "stage": {
+        "type": "board",
+        "unit": "list",
+        "boards": [{ "from": [-0.6, -0.6], "to": [9, 3.4] }],
+        "cubes": [
+          { "id": "a", "x": 0, "y": 0, "value": 12 },
+          { "id": "b", "x": 2.6, "y": 0, "value": 27 },
+          { "id": "c", "x": 5.2, "y": 0, "value": 45 }
+        ],
+        "arrows": [{ "from": "a", "to": "b" }, { "from": "b", "to": "c" }],
+        "null": "c",
+        "pointers": [{ "at": "a", "text": "head" }]
+      },
+      "counters": [{ "label": "Hops to reach 45", "value": 0 }, { "label": "Pointer writes", "value": 0 }],
+      "memory": {
+        "columns": ["Address", "Value", "Next"],
+        "rows": [["0x14", "45", "null"], ["0x2C", "12", "0x58"], ["0x58", "27", "0x14"]]
+      }
+    },
+    {
+      "title": "Follow the pointers",
+      "tag": "Read",
+      "body": "To reach 45, start at head and follow next twice.\n\nThere is no index to jump to. Each node knows only where the next one lives.",
+      "callout": { "kind": "tip", "title": "Cost", "text": "Reaching the 100th node takes 100 hops." },
+      "stage": {
+        "type": "board",
+        "unit": "list",
+        "boards": [{ "from": [-0.6, -0.6], "to": [9, 3.4] }],
+        "cubes": [
+          { "id": "a", "x": 0, "y": 0, "value": 12, "state": "hot" },
+          { "id": "b", "x": 2.6, "y": 0, "value": 27, "state": "hot" },
+          { "id": "c", "x": 5.2, "y": 0, "value": 45, "state": "hot" }
+        ],
+        "arrows": [{ "from": "a", "to": "b" }, { "from": "b", "to": "c" }],
+        "null": "c",
+        "pointers": [{ "at": "a", "text": "head" }]
+      },
+      "counters": [
+        { "label": "Hops to reach 45", "value": 2, "hot": true },
+        { "label": "Pointer writes", "value": 0 }
+      ],
+      "memory": {
+        "columns": ["Address", "Value", "Next"],
+        "rows": [["0x14", "45", "null"], ["0x2C", "12", "0x58"], ["0x58", "27", "0x14"]]
+      }
+    },
+    {
+      "title": "A new node",
+      "tag": "Insert 1 of 3",
+      "body": "Insert 33 after 27. First make a node for it in free memory, at 0x70.\n\nIts next is empty for now, and nothing points to it yet.",
+      "stage": {
+        "type": "board",
+        "unit": "list",
+        "boards": [{ "from": [-0.6, -0.6], "to": [9, 3.4] }],
+        "cubes": [
+          { "id": "a", "x": 0, "y": 0, "value": 12 },
+          { "id": "b", "x": 2.6, "y": 0, "value": 27, "state": "hot" },
+          { "id": "c", "x": 5.2, "y": 0, "value": 45 },
+          { "id": "n", "x": 3.9, "y": 2.2, "value": 33, "state": "hot" }
+        ],
+        "arrows": [{ "from": "a", "to": "b" }, { "from": "b", "to": "c" }],
+        "null": "c",
+        "pointers": [{ "at": "a", "text": "head" }, { "at": "b", "text": "prev" }]
+      },
+      "code": [2],
+      "counters": [{ "label": "Hops to reach 45", "value": 2 }, { "label": "Pointer writes", "value": 0 }],
+      "memory": {
+        "columns": ["Address", "Value", "Next"],
+        "rows": [["0x14", "45", "null"], ["0x2C", "12", "0x58"], ["0x58", "27", "0x14"], ["0x70", "33", "null"]],
+        "changed": [4, 3]
+      },
+      "guess": {
+        "q": "Two pointers must change. Which one goes first?",
+        "options": ["27 points at 33", "33 points at 45"],
+        "answer": 1,
+        "why": "33 points at 45 first. Re-point 27 first and nothing leads to 45 any more."
+      }
+    },
+    {
+      "title": "Point it forward",
+      "tag": "Insert 2 of 3",
+      "body": "Copy 27’s next into the new node, so 33 points at 45.\n\nThe list still reads 12, 27, 45. Nothing is broken, and nothing can see 33 yet.",
+      "callout": {
+        "kind": "warn",
+        "title": "Order matters",
+        "text": "Do this first, or the only way to reach 45 is lost."
+      },
+      "stage": {
+        "type": "board",
+        "unit": "list",
+        "boards": [{ "from": [-0.6, -0.6], "to": [9, 3.4] }],
+        "cubes": [
+          { "id": "a", "x": 0, "y": 0, "value": 12 },
+          { "id": "b", "x": 2.6, "y": 0, "value": 27, "state": "hot" },
+          { "id": "c", "x": 5.2, "y": 0, "value": 45 },
+          { "id": "n", "x": 3.9, "y": 2.2, "value": 33, "state": "hot" }
+        ],
+        "arrows": [{ "from": "a", "to": "b" }, { "from": "b", "to": "c" }, { "from": "n", "to": "c" }],
+        "null": "c",
+        "pointers": [{ "at": "a", "text": "head" }, { "at": "b", "text": "prev" }]
+      },
+      "code": [3],
+      "counters": [
+        { "label": "Hops to reach 45", "value": 2 },
+        { "label": "Pointer writes", "value": 1, "hot": true }
+      ],
+      "memory": {
+        "columns": ["Address", "Value", "Next"],
+        "rows": [["0x14", "45", "null"], ["0x2C", "12", "0x58"], ["0x58", "27", "0x14"], ["0x70", "33", "0x14"]],
+        "changed": [4, 3]
+      }
+    },
+    {
+      "title": "Re-link",
+      "tag": "Insert 3 of 3",
+      "body": "Point 27 at the new node.\n\nThe list now reads 12, 27, 33, 45. It took two pointer writes, and no value moved.",
+      "stage": {
+        "type": "board",
+        "unit": "list",
+        "boards": [{ "from": [-0.6, -0.6], "to": [9, 3.4] }],
+        "cubes": [
+          { "id": "a", "x": 0, "y": 0, "value": 12 },
+          { "id": "b", "x": 2.6, "y": 0, "value": 27, "state": "hot" },
+          { "id": "c", "x": 5.2, "y": 0, "value": 45 },
+          { "id": "n", "x": 3.9, "y": 2.2, "value": 33, "state": "done" }
+        ],
+        "arrows": [{ "from": "a", "to": "b" }, { "from": "b", "to": "n" }, { "from": "n", "to": "c" }],
+        "null": "c",
+        "pointers": [{ "at": "a", "text": "head" }, { "at": "b", "text": "prev" }]
+      },
+      "code": [4],
+      "counters": [
+        { "label": "Hops to reach 45", "value": 3 },
+        { "label": "Pointer writes", "value": 2, "hot": true }
+      ],
+      "memory": {
+        "columns": ["Address", "Value", "Next"],
+        "rows": [["0x14", "45", "null"], ["0x2C", "12", "0x58"], ["0x58", "27", "0x70"], ["0x70", "33", "0x14"]],
+        "changed": [3, 3]
+      }
+    },
+    {
+      "title": "Why it is cheap",
+      "tag": "Cost",
+      "body": "The picture tidies up, but no node moved in memory. Only two addresses changed.\n\nHolding prev, an insert costs O(1). An array must shift every later item, which costs O(n).",
+      "callout": {
+        "kind": "tip",
+        "title": "Elsewhere",
+        "text": "An LRU cache moves items to the front this way on every read."
+      },
+      "stage": {
+        "type": "board",
+        "unit": "list",
+        "boards": [{ "from": [-0.6, -0.6], "to": [9, 3.4] }],
+        "cubes": [
+          { "id": "a", "x": 0, "y": 0, "value": 12 },
+          { "id": "b", "x": 2.6, "y": 0, "value": 27 },
+          { "id": "n", "x": 5.2, "y": 0, "value": 33 },
+          { "id": "c", "x": 7.8, "y": 0, "value": 45 }
+        ],
+        "arrows": [{ "from": "a", "to": "b" }, { "from": "b", "to": "n" }, { "from": "n", "to": "c" }],
+        "null": "c",
+        "pointers": [{ "at": "a", "text": "head" }]
+      },
+      "counters": [
+        { "label": "Hops to reach 45", "value": 3 },
+        { "label": "Pointer writes", "value": 2, "hot": true }
+      ],
+      "memory": {
+        "columns": ["Address", "Value", "Next"],
+        "rows": [["0x14", "45", "null"], ["0x2C", "12", "0x58"], ["0x58", "27", "0x70"], ["0x70", "33", "0x14"]]
+      }
+    }
+  ]
+}

@@ -1,0 +1,1104 @@
+{
+  "title": "Board stress",
+  "subtitle": "The limits of the board stage and the side panels",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": [
+    "Stress"
+  ],
+  "code": [
+    "line 1 of the stress code, forty chars!!",
+    "line 2 of the stress code, forty chars!!",
+    "line 3 of the stress code, forty chars!!",
+    "line 4 of the stress code, forty chars!!",
+    "line 5 of the stress code, forty chars!!",
+    "line 6 of the stress code, forty chars!!",
+    "line 7 of the stress code, forty chars!!",
+    "line 8 of the stress code, forty chars!!",
+    "line 9 of the stress code, forty chars!!",
+    "line 10 of the stress code, forty chars!",
+    "line 11 of the stress code, forty chars!",
+    "line 12 of the stress code, forty chars!",
+    "line 13 of the stress code, forty chars!",
+    "line 14 of the stress code, forty chars!",
+    "line 15 of the stress code, forty chars!",
+    "line 16 of the stress code, forty chars!"
+  ],
+  "counterTitle": "Twenty four chars ok!!",
+  "steps": [
+    {
+      "title": "Eighty cubes on four boards",
+      "body": "The largest drawing. Long labels, long counts, a goal and a tag.",
+      "tag": "Stress",
+      "stage": {
+        "type": "board",
+        "unit": "a",
+        "boards": [
+          {
+            "id": "g0",
+            "from": [
+              -0.1,
+              -0.1
+            ],
+            "to": [
+              4.05,
+              5.05
+            ],
+            "label": "Stack one",
+            "note": "20 steps in all"
+          },
+          {
+            "id": "g1",
+            "from": [
+              5.4,
+              -0.1
+            ],
+            "to": [
+              9.55,
+              5.05
+            ],
+            "label": "Stack two",
+            "note": "of 80 cubes"
+          },
+          {
+            "id": "g2",
+            "from": [
+              10.9,
+              -0.1
+            ],
+            "to": [
+              15.05,
+              5.05
+            ],
+            "label": "Stack three",
+            "note": "sixteen chars ok"
+          },
+          {
+            "id": "g3",
+            "from": [
+              16.4,
+              -0.1
+            ],
+            "to": [
+              20.55,
+              5.05
+            ],
+            "label": "Stack four!",
+            "note": "done"
+          }
+        ],
+        "cubes": [
+          {
+            "id": "s0-0",
+            "x": 0,
+            "y": 0,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s0-1",
+            "x": 1,
+            "y": 0,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s0-2",
+            "x": 2,
+            "y": 0,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s0-3",
+            "x": 3,
+            "y": 0,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s0-4",
+            "x": 0,
+            "y": 1,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s0-5",
+            "x": 1,
+            "y": 1,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s0-6",
+            "x": 2,
+            "y": 1,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s0-7",
+            "x": 3,
+            "y": 1,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s0-8",
+            "x": 0,
+            "y": 2,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s0-9",
+            "x": 1,
+            "y": 2,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s0-10",
+            "x": 2,
+            "y": 2,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s0-11",
+            "x": 3,
+            "y": 2,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s0-12",
+            "x": 0,
+            "y": 3,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s0-13",
+            "x": 1,
+            "y": 3,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s0-14",
+            "x": 2,
+            "y": 3,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s0-15",
+            "x": 3,
+            "y": 3,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s0-16",
+            "x": 0,
+            "y": 4,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s0-17",
+            "x": 1,
+            "y": 4,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s0-18",
+            "x": 2,
+            "y": 4,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s0-19",
+            "x": 3,
+            "y": 4,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s1-0",
+            "x": 5.5,
+            "y": 0,
+            "size": 0.85,
+            "height": 0.7,
+            "state": "hot"
+          },
+          {
+            "id": "s1-1",
+            "x": 6.5,
+            "y": 0,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s1-2",
+            "x": 7.5,
+            "y": 0,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s1-3",
+            "x": 8.5,
+            "y": 0,
+            "size": 0.85,
+            "height": 0.7,
+            "state": "hot"
+          },
+          {
+            "id": "s1-4",
+            "x": 5.5,
+            "y": 1,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s1-5",
+            "x": 6.5,
+            "y": 1,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s1-6",
+            "x": 7.5,
+            "y": 1,
+            "size": 0.85,
+            "height": 0.7,
+            "state": "hot"
+          },
+          {
+            "id": "s1-7",
+            "x": 8.5,
+            "y": 1,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s1-8",
+            "x": 5.5,
+            "y": 2,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s1-9",
+            "x": 6.5,
+            "y": 2,
+            "size": 0.85,
+            "height": 0.7,
+            "state": "hot"
+          },
+          {
+            "id": "s1-10",
+            "x": 7.5,
+            "y": 2,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s1-11",
+            "x": 8.5,
+            "y": 2,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s1-12",
+            "x": 5.5,
+            "y": 3,
+            "size": 0.85,
+            "height": 0.7,
+            "state": "hot"
+          },
+          {
+            "id": "s1-13",
+            "x": 6.5,
+            "y": 3,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s1-14",
+            "x": 7.5,
+            "y": 3,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s1-15",
+            "x": 8.5,
+            "y": 3,
+            "size": 0.85,
+            "height": 0.7,
+            "state": "hot"
+          },
+          {
+            "id": "s1-16",
+            "x": 5.5,
+            "y": 4,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s1-17",
+            "x": 6.5,
+            "y": 4,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s1-18",
+            "x": 7.5,
+            "y": 4,
+            "size": 0.85,
+            "height": 0.7,
+            "state": "hot"
+          },
+          {
+            "id": "s1-19",
+            "x": 8.5,
+            "y": 4,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s2-0",
+            "x": 11,
+            "y": 0,
+            "size": 0.85,
+            "height": 0.7,
+            "state": "out"
+          },
+          {
+            "id": "s2-1",
+            "x": 12,
+            "y": 0,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s2-2",
+            "x": 13,
+            "y": 0,
+            "size": 0.85,
+            "height": 0.7,
+            "state": "out"
+          },
+          {
+            "id": "s2-3",
+            "x": 14,
+            "y": 0,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s2-4",
+            "x": 11,
+            "y": 1,
+            "size": 0.85,
+            "height": 0.7,
+            "state": "out"
+          },
+          {
+            "id": "s2-5",
+            "x": 12,
+            "y": 1,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s2-6",
+            "x": 13,
+            "y": 1,
+            "size": 0.85,
+            "height": 0.7,
+            "state": "out"
+          },
+          {
+            "id": "s2-7",
+            "x": 14,
+            "y": 1,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s2-8",
+            "x": 11,
+            "y": 2,
+            "size": 0.85,
+            "height": 0.7,
+            "state": "out"
+          },
+          {
+            "id": "s2-9",
+            "x": 12,
+            "y": 2,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s2-10",
+            "x": 13,
+            "y": 2,
+            "size": 0.85,
+            "height": 0.7,
+            "state": "out"
+          },
+          {
+            "id": "s2-11",
+            "x": 14,
+            "y": 2,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s2-12",
+            "x": 11,
+            "y": 3,
+            "size": 0.85,
+            "height": 0.7,
+            "state": "out"
+          },
+          {
+            "id": "s2-13",
+            "x": 12,
+            "y": 3,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s2-14",
+            "x": 13,
+            "y": 3,
+            "size": 0.85,
+            "height": 0.7,
+            "state": "out"
+          },
+          {
+            "id": "s2-15",
+            "x": 14,
+            "y": 3,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s2-16",
+            "x": 11,
+            "y": 4,
+            "size": 0.85,
+            "height": 0.7,
+            "state": "out"
+          },
+          {
+            "id": "s2-17",
+            "x": 12,
+            "y": 4,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s2-18",
+            "x": 13,
+            "y": 4,
+            "size": 0.85,
+            "height": 0.7,
+            "state": "out"
+          },
+          {
+            "id": "s2-19",
+            "x": 14,
+            "y": 4,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s3-0",
+            "x": 16.5,
+            "y": 0,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s3-1",
+            "x": 17.5,
+            "y": 0,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s3-2",
+            "x": 18.5,
+            "y": 0,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s3-3",
+            "x": 19.5,
+            "y": 0,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s3-4",
+            "x": 16.5,
+            "y": 1,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s3-5",
+            "x": 17.5,
+            "y": 1,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s3-6",
+            "x": 18.5,
+            "y": 1,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s3-7",
+            "x": 19.5,
+            "y": 1,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s3-8",
+            "x": 16.5,
+            "y": 2,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s3-9",
+            "x": 17.5,
+            "y": 2,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s3-10",
+            "x": 18.5,
+            "y": 2,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s3-11",
+            "x": 19.5,
+            "y": 2,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s3-12",
+            "x": 16.5,
+            "y": 3,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s3-13",
+            "x": 17.5,
+            "y": 3,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s3-14",
+            "x": 18.5,
+            "y": 3,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s3-15",
+            "x": 19.5,
+            "y": 3,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s3-16",
+            "x": 16.5,
+            "y": 4,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s3-17",
+            "x": 17.5,
+            "y": 4,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s3-18",
+            "x": 18.5,
+            "y": 4,
+            "size": 0.85,
+            "height": 0.7
+          },
+          {
+            "id": "s3-19",
+            "x": 19.5,
+            "y": 4,
+            "size": 0.85,
+            "height": 0.7
+          }
+        ],
+        "tag": "n = 80 cubes",
+        "goal": "a goal of 28 chars is fine"
+      },
+      "code": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "counters": [
+        {
+          "label": "A counter label of 28 char",
+          "value": "123456789012",
+          "hot": true,
+          "note": "sixteen chars ok"
+        },
+        {
+          "label": "Second",
+          "chips": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "F",
+            "G",
+            "H",
+            "I",
+            "J"
+          ],
+          "hot": true
+        },
+        {
+          "label": "Third",
+          "chips": []
+        },
+        {
+          "label": "Fourth",
+          "value": 7
+        }
+      ]
+    },
+    {
+      "title": "A numbered row with four tags",
+      "body": "Twelve cells, four tags that stand close, and a callout that is as long as the limit.",
+      "tag": "Stress",
+      "stage": {
+        "type": "board",
+        "unit": "b",
+        "boards": [
+          {
+            "from": [
+              -0.1,
+              -0.1
+            ],
+            "to": [
+              12,
+              1.5
+            ],
+            "index": 12
+          }
+        ],
+        "cubes": [
+          {
+            "id": "r0",
+            "x": 0,
+            "y": 0,
+            "value": "10",
+            "state": "plain"
+          },
+          {
+            "id": "r1",
+            "x": 1,
+            "y": 0,
+            "value": "11",
+            "state": "plain"
+          },
+          {
+            "id": "r2",
+            "x": 2,
+            "y": 0,
+            "value": "12",
+            "state": "plain"
+          },
+          {
+            "id": "r3",
+            "x": 3,
+            "y": 0,
+            "value": "13",
+            "state": "plain"
+          },
+          {
+            "id": "r4",
+            "x": 4,
+            "y": 0,
+            "value": "14",
+            "state": "plain"
+          },
+          {
+            "id": "r5",
+            "x": 5,
+            "y": 0,
+            "value": "15",
+            "state": "hot"
+          },
+          {
+            "id": "r6",
+            "x": 6,
+            "y": 0,
+            "value": "16",
+            "state": "plain"
+          },
+          {
+            "id": "r7",
+            "x": 7,
+            "y": 0,
+            "value": "17",
+            "state": "plain"
+          },
+          {
+            "id": "r8",
+            "x": 8,
+            "y": 0,
+            "value": "18",
+            "state": "plain"
+          },
+          {
+            "id": "r9",
+            "x": 9,
+            "y": 0,
+            "value": "19",
+            "state": "out"
+          },
+          {
+            "id": "r10",
+            "x": 10,
+            "y": 0,
+            "value": "20",
+            "state": "out"
+          },
+          {
+            "id": "r11",
+            "x": 11,
+            "y": 0,
+            "value": "21",
+            "state": "out"
+          }
+        ],
+        "pointers": [
+          {
+            "at": "r4",
+            "text": "twelve chars"
+          },
+          {
+            "at": "r5",
+            "text": "right"
+          },
+          {
+            "at": "r6",
+            "text": "left"
+          },
+          {
+            "at": "r7",
+            "text": "mid"
+          }
+        ],
+        "callout": {
+          "at": "r5",
+          "text": "a callout of exactly 28 ch",
+          "hot": true
+        }
+      },
+      "memory": {
+        "title": "Twenty four chars ok!!",
+        "columns": [
+          "Address",
+          "Value",
+          "Next",
+          "Prev"
+        ],
+        "rows": [
+          [
+            "0x14",
+            "45",
+            "null",
+            "0x2C"
+          ],
+          [
+            "0x2C",
+            "12",
+            "0x58",
+            "null"
+          ],
+          [
+            "0x58",
+            "27",
+            "0x14",
+            "0x2C"
+          ],
+          [
+            "0x70",
+            "33",
+            "null",
+            "null"
+          ],
+          [
+            "0x84",
+            "51",
+            "0x14",
+            "0x58"
+          ],
+          [
+            "0x98",
+            "60",
+            "null",
+            "0x84"
+          ]
+        ],
+        "changed": [
+          6,
+          4
+        ]
+      },
+      "guess": {
+        "q": "A question of one hundred characters, which fills the whole line and wraps again more than once ok?",
+        "options": [
+          "An option of thirty two chars",
+          "Second option",
+          "Third option",
+          "Fourth option"
+        ],
+        "answer": 3,
+        "why": "An explanation of two hundred characters. An explanation of two hundred characters. An explanation of two hundred characters. An explanation of two hundred characters. "
+      }
+    },
+    {
+      "title": "Twelve nodes, 19 edges, 12 badges",
+      "body": "A graph with every badge, a null tag and a callout.",
+      "tag": "Stress",
+      "stage": {
+        "type": "board",
+        "unit": "c",
+        "cubes": [
+          {
+            "id": "n0",
+            "x": 0,
+            "y": 0,
+            "value": "A"
+          },
+          {
+            "id": "n1",
+            "x": 2.5,
+            "y": 0,
+            "value": "B"
+          },
+          {
+            "id": "n2",
+            "x": 5,
+            "y": 0,
+            "value": "C"
+          },
+          {
+            "id": "n3",
+            "x": 7.5,
+            "y": 0,
+            "value": "D"
+          },
+          {
+            "id": "n4",
+            "x": 0,
+            "y": 2.5,
+            "value": "E"
+          },
+          {
+            "id": "n5",
+            "x": 2.5,
+            "y": 2.5,
+            "value": "F"
+          },
+          {
+            "id": "n6",
+            "x": 5,
+            "y": 2.5,
+            "value": "G"
+          },
+          {
+            "id": "n7",
+            "x": 7.5,
+            "y": 2.5,
+            "value": "H"
+          },
+          {
+            "id": "n8",
+            "x": 0,
+            "y": 5,
+            "value": "I"
+          },
+          {
+            "id": "n9",
+            "x": 2.5,
+            "y": 5,
+            "value": "J"
+          },
+          {
+            "id": "n10",
+            "x": 5,
+            "y": 5,
+            "value": "K"
+          },
+          {
+            "id": "n11",
+            "x": 7.5,
+            "y": 5,
+            "value": "L"
+          }
+        ],
+        "edges": [
+          {
+            "from": "n0",
+            "to": "n1",
+            "hot": true
+          },
+          {
+            "from": "n1",
+            "to": "n2",
+            "hot": false
+          },
+          {
+            "from": "n2",
+            "to": "n3",
+            "hot": false
+          },
+          {
+            "from": "n3",
+            "to": "n4",
+            "hot": true
+          },
+          {
+            "from": "n4",
+            "to": "n5",
+            "hot": false
+          },
+          {
+            "from": "n5",
+            "to": "n6",
+            "hot": false
+          },
+          {
+            "from": "n6",
+            "to": "n7",
+            "hot": true
+          },
+          {
+            "from": "n7",
+            "to": "n8",
+            "hot": false
+          },
+          {
+            "from": "n8",
+            "to": "n9",
+            "hot": false
+          },
+          {
+            "from": "n9",
+            "to": "n10",
+            "hot": true
+          },
+          {
+            "from": "n10",
+            "to": "n11",
+            "hot": false
+          },
+          {
+            "from": "n0",
+            "to": "n4"
+          },
+          {
+            "from": "n1",
+            "to": "n5"
+          },
+          {
+            "from": "n2",
+            "to": "n6"
+          },
+          {
+            "from": "n3",
+            "to": "n7"
+          },
+          {
+            "from": "n4",
+            "to": "n8"
+          },
+          {
+            "from": "n5",
+            "to": "n9"
+          },
+          {
+            "from": "n6",
+            "to": "n10"
+          },
+          {
+            "from": "n7",
+            "to": "n11"
+          }
+        ],
+        "badges": {
+          "n0": 0,
+          "n1": 1,
+          "n2": 2,
+          "n3": 3,
+          "n4": 4,
+          "n5": 5,
+          "n6": 6,
+          "n7": 7,
+          "n8": 8,
+          "n9": 9,
+          "n10": 10,
+          "n11": 11
+        },
+        "null": "n3",
+        "callout": {
+          "at": "n6",
+          "text": "goal",
+          "hot": false
+        }
+      },
+      "code": [
+        16
+      ]
+    }
+  ]
+}

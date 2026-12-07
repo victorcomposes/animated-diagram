@@ -1,0 +1,195 @@
+{
+  "title": "Two pointers",
+  "subtitle": "Find a pair in a sorted row with two markers",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": ["Algorithms", "Beginner"],
+  "outcomes": [
+    "Why a sorted row lets two markers meet in the middle",
+    "How many looks the markers need against trying every pair"
+  ],
+  "code": [
+    "find_pair(a, target):",
+    "  left ← 0, right ← last index",
+    "  while left < right:",
+    "    sum ← a[left] + a[right]",
+    "    if sum = target: return left, right",
+    "    if sum < target: left ← left + 1",
+    "    else: right ← right − 1",
+    "  return not found"
+  ],
+  "counterTitle": "How many looks",
+  "steps": [
+    {
+      "title": "A sorted row",
+      "tag": "Problem",
+      "body": "Seven numbers, in order. Which two of them add up to 14?\n\nTrying every pair takes 21 looks. Because the row is sorted, two markers can do it in far fewer.",
+      "callout": { "kind": "warn", "title": "Needs", "text": "This works only on sorted data." },
+      "stage": {
+        "type": "board",
+        "unit": "row",
+        "boards": [{ "from": [-0.1, -0.1], "to": [7, 1.5], "index": 7 }],
+        "cubes": [
+          { "id": "c0", "x": 0, "y": 0, "value": 1 },
+          { "id": "c1", "x": 1, "y": 0, "value": 4 },
+          { "id": "c2", "x": 2, "y": 0, "value": 5 },
+          { "id": "c3", "x": 3, "y": 0, "value": 7 },
+          { "id": "c4", "x": 4, "y": 0, "value": 10 },
+          { "id": "c5", "x": 5, "y": 0, "value": 12 },
+          { "id": "c6", "x": 6, "y": 0, "value": 15 }
+        ],
+        "goal": "target = 14"
+      },
+      "counters": [
+        { "label": "Looks so far", "value": 0, "hot": true },
+        { "label": "Pairs to try one by one", "value": 21 }
+      ]
+    },
+    {
+      "title": "Start at both ends",
+      "tag": "Compare",
+      "body": "Put left on the smallest value and right on the largest, then add them.\n\n1 + 15 = 16. That is more than 14.",
+      "stage": {
+        "type": "board",
+        "unit": "row",
+        "boards": [{ "from": [-0.1, -0.1], "to": [7, 1.5], "index": 7 }],
+        "cubes": [
+          { "id": "c0", "x": 0, "y": 0, "value": 1, "state": "hot" },
+          { "id": "c1", "x": 1, "y": 0, "value": 4 },
+          { "id": "c2", "x": 2, "y": 0, "value": 5 },
+          { "id": "c3", "x": 3, "y": 0, "value": 7 },
+          { "id": "c4", "x": 4, "y": 0, "value": 10 },
+          { "id": "c5", "x": 5, "y": 0, "value": 12 },
+          { "id": "c6", "x": 6, "y": 0, "value": 15, "state": "hot" }
+        ],
+        "pointers": [{ "at": "c0", "text": "left" }, { "at": "c6", "text": "right" }],
+        "callout": { "at": "c6", "text": "1 + 15 = 16, too big", "hot": true }
+      },
+      "code": [2, 3, 4],
+      "counters": [
+        { "label": "Looks so far", "value": 1, "hot": true },
+        { "label": "Pairs to try one by one", "value": 21 }
+      ],
+      "guess": {
+        "q": "The sum is too big. Which marker moves?",
+        "options": ["Left steps right", "Right steps left"],
+        "answer": 1,
+        "why": "Right moves. 15 is too big even next to the smallest value, so 15 can never be in the pair."
+      }
+    },
+    {
+      "title": "Too big: right steps in",
+      "short": "Too big: right in",
+      "tag": "Narrow",
+      "body": "15 is out for good. Right moves one place in, and we add again.\n\n1 + 12 = 13. Now the sum is less than 14.",
+      "callout": { "kind": "idea", "title": "So", "text": "1 is too small to pair with anything that is left." },
+      "stage": {
+        "type": "board",
+        "unit": "row",
+        "boards": [{ "from": [-0.1, -0.1], "to": [7, 1.5], "index": 7 }],
+        "cubes": [
+          { "id": "c0", "x": 0, "y": 0, "value": 1, "state": "hot" },
+          { "id": "c1", "x": 1, "y": 0, "value": 4 },
+          { "id": "c2", "x": 2, "y": 0, "value": 5 },
+          { "id": "c3", "x": 3, "y": 0, "value": 7 },
+          { "id": "c4", "x": 4, "y": 0, "value": 10 },
+          { "id": "c5", "x": 5, "y": 0, "value": 12, "state": "hot" },
+          { "id": "c6", "x": 6, "y": 0, "value": 15, "state": "out" }
+        ],
+        "pointers": [{ "at": "c0", "text": "left" }, { "at": "c5", "text": "right" }],
+        "callout": { "at": "c5", "text": "1 + 12 = 13, too small", "hot": true }
+      },
+      "code": [7],
+      "counters": [
+        { "label": "Looks so far", "value": 2, "hot": true },
+        { "label": "Pairs to try one by one", "value": 21 }
+      ]
+    },
+    {
+      "title": "Too small: left steps in",
+      "short": "Too small: left in",
+      "tag": "Narrow",
+      "body": "1 is out. Left moves one place in.\n\n4 + 12 = 16. Too big again, so right moves next.",
+      "stage": {
+        "type": "board",
+        "unit": "row",
+        "boards": [{ "from": [-0.1, -0.1], "to": [7, 1.5], "index": 7 }],
+        "cubes": [
+          { "id": "c0", "x": 0, "y": 0, "value": 1, "state": "out" },
+          { "id": "c1", "x": 1, "y": 0, "value": 4, "state": "hot" },
+          { "id": "c2", "x": 2, "y": 0, "value": 5 },
+          { "id": "c3", "x": 3, "y": 0, "value": 7 },
+          { "id": "c4", "x": 4, "y": 0, "value": 10 },
+          { "id": "c5", "x": 5, "y": 0, "value": 12, "state": "hot" },
+          { "id": "c6", "x": 6, "y": 0, "value": 15, "state": "out" }
+        ],
+        "pointers": [{ "at": "c1", "text": "left" }, { "at": "c5", "text": "right" }],
+        "callout": { "at": "c5", "text": "4 + 12 = 16, too big", "hot": true }
+      },
+      "code": [6],
+      "counters": [
+        { "label": "Looks so far", "value": 3, "hot": true },
+        { "label": "Pairs to try one by one", "value": 21 }
+      ]
+    },
+    {
+      "title": "Found",
+      "tag": "Result",
+      "body": "12 is out, and right steps in to 10.\n\n4 + 10 = 14. The pair sits at indexes 1 and 4.",
+      "callout": {
+        "kind": "note",
+        "title": "If not",
+        "text": "Had the markers met without a match, no such pair exists."
+      },
+      "stage": {
+        "type": "board",
+        "unit": "row",
+        "boards": [{ "from": [-0.1, -0.1], "to": [7, 1.5], "index": 7 }],
+        "cubes": [
+          { "id": "c0", "x": 0, "y": 0, "value": 1, "state": "out" },
+          { "id": "c1", "x": 1, "y": 0, "value": 4, "state": "done" },
+          { "id": "c2", "x": 2, "y": 0, "value": 5 },
+          { "id": "c3", "x": 3, "y": 0, "value": 7 },
+          { "id": "c4", "x": 4, "y": 0, "value": 10, "state": "done" },
+          { "id": "c5", "x": 5, "y": 0, "value": 12, "state": "out" },
+          { "id": "c6", "x": 6, "y": 0, "value": 15, "state": "out" }
+        ],
+        "pointers": [{ "at": "c1", "text": "left" }, { "at": "c4", "text": "right" }],
+        "callout": { "at": "c4", "text": "4 + 10 = 14", "hot": true }
+      },
+      "code": [5],
+      "counters": [
+        { "label": "Looks so far", "value": 4, "hot": true },
+        { "label": "Pairs to try one by one", "value": 21 }
+      ]
+    },
+    {
+      "title": "Why it is fast",
+      "tag": "Cost",
+      "body": "Every look ruled one value out for good, and a marker never moves back.\n\nSo the markers meet after at most n looks. That is O(n), against O(n²) for trying every pair.",
+      "callout": {
+        "kind": "tip",
+        "title": "Elsewhere",
+        "text": "The same squeeze reverses a list in place and checks a palindrome."
+      },
+      "stage": {
+        "type": "board",
+        "unit": "row",
+        "boards": [{ "from": [-0.1, -0.1], "to": [7, 1.5], "index": 7 }],
+        "cubes": [
+          { "id": "c0", "x": 0, "y": 0, "value": 1, "state": "out" },
+          { "id": "c1", "x": 1, "y": 0, "value": 4, "state": "done" },
+          { "id": "c2", "x": 2, "y": 0, "value": 5, "state": "out" },
+          { "id": "c3", "x": 3, "y": 0, "value": 7, "state": "out" },
+          { "id": "c4", "x": 4, "y": 0, "value": 10, "state": "done" },
+          { "id": "c5", "x": 5, "y": 0, "value": 12, "state": "out" },
+          { "id": "c6", "x": 6, "y": 0, "value": 15, "state": "out" }
+        ]
+      },
+      "counters": [
+        { "label": "Looks it took", "value": 4, "hot": true },
+        { "label": "Pairs to try one by one", "value": 21 }
+      ]
+    }
+  ]
+}
