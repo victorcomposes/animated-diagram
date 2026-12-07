@@ -12,7 +12,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const CORE = require(path.join(here, 'engine', 'core.js'));
 const STAGES = require(path.join(here, 'engine', 'stages.js'));
-const files = process.argv.length > 2 ? process.argv.slice(2) : ['stages-bars-stress', 'stages-bars-stress-2', 'stages-mixed', 'stages-bars-worlds', 'stages-bars-lens', 'sunk-cost', 'stages-panels', 'stages-panels-stress', 'stages-line', 'stages-line-stress', 'stages-path', 'stages-path-stress', 'stages-dig', 'stages-dig-stress', 'stages-scales', 'stages-scales-stress', 'stages-pull', 'stages-pull-stress', 'stages-board-two-pointers', 'stages-board-big-o', 'stages-board-linked-list', 'stages-board-bfs', 'stages-board-stress'].map((f) => path.join(here, 'examples', f + '.json'));
+const files = process.argv.length > 2 ? process.argv.slice(2) : ['stages-bars-stress', 'stages-bars-stress-2', 'stages-mixed', 'stages-bars-worlds', 'stages-bars-lens', 'sunk-cost', 'stages-panels', 'stages-panels-stress', 'stages-line', 'stages-line-stress', 'stages-path', 'stages-path-stress', 'stages-dig', 'stages-dig-stress', 'stages-scales', 'stages-scales-stress', 'stages-pull', 'stages-pull-stress', 'stages-board-two-pointers', 'stages-board-big-o', 'stages-board-linked-list', 'stages-board-bfs', 'stages-board-stress', 'stages-timeline', 'stages-timeline-stress'].map((f) => path.join(here, 'examples', f + '.json'));
 
 // style 'paper' or 'blueprint' changes the estimated width a little, so both run
 const GEOMS = [
@@ -712,6 +712,74 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
   expect('side panels in the network layout are a note, not an error', net.length === 0 && net.notes.some((n) => /"code" shows only in the lesson layout/.test(n)) && net.notes.some((n) => /"guess" in a step show only in the lesson layout/.test(n)), net.join(' | ') + ' ' + net.notes.join(' | '));
   const M = CORE.buildModel(mk({ counters: [{ label: 'A', value: 3 }, { label: 'Q', chips: ['A'] }], memory: mem({}), guess: gs(), code: [2] }));
   expect('side panels reach the model', M.hasSide && M.steps[0].counters[0].value === '3' && M.steps[0].counters[1].chips[0] === 'A' && M.steps[0].memory.title === 'In memory' && M.steps[0].guess.answer === 1 && M.steps[0].codeOn[0] === 2 && M.code.length === 3);
+}
+/* ---------- timeline stage (stage-timeline.js): validation messages, geometry and motion checked from outside ---------- */
+{
+  const ev = (id, at, lane, text, o) => Object.assign({ id, at, lane, text }, o || {});
+  const lanes = [{ id: 't1', label: 'T1' }, { id: 't2', label: 'T2' }];
+  const T = (o) => Object.assign({ type: 'timeline', lanes, events: [ev('a', 10, 't1', 'T1 reads'), ev('b', 30, 't2', 'T2 reads'), ev('c', 60, 't1', 'Result', { result: true })] }, o);
+  const brk = (st) => { try { return CORE.validate({ title: 'T', layout: 'lesson', steps: [{ title: 'S', body: 'b', stage: st }] }).join(' | '); } catch (e) { return 'THROW ' + e.message; } };
+  const msgs = [
+    ['lanes missing', { lanes: undefined }, /missing required field "lanes"/], ['lanes 3', { lanes: [1, 2, 3].map((i) => ({ id: 'l' + i, label: 'L' + i })) }, /"lanes" has 3 lanes. The limit is 2/], ['lane object', { lanes: [5] }, /lane 1 must be an object/],
+    ['lane label', { lanes: [{ id: 'x' }] }, /lane 1: missing required field "label"/], ['lane dup', { lanes: [{ id: 'x', label: 'A' }, { id: 'x', label: 'B' }] }, /duplicate lane id "x"/],
+    ['events missing', { events: undefined }, /missing required field "events"/], ['events 9', { events: Array.from({ length: 9 }, (_, i) => ev('e' + i, i, 't1', 'E')) }, /"events" has 9 events. The limit is 8/], ['event object', { events: [3] }, /event 1 must be an object/],
+    ['at missing', { events: [{ lane: 't1', text: 'x' }] }, /event 1: missing required field "at"/], ['at text', { events: [ev('a', '10', 't1', 'x')] }, /"at" must be a number.*Remove the quotes/], ['at order', { events: [ev('a', 30, 't1', 'x'), ev('b', 10, 't2', 'y')] }, /earlier than the event before it \(30\)/],
+    ['at outside', { min: 0, max: 20, events: [ev('a', 30, 't1', 'x')] }, /outside min..max \(0 to 20\)/], ['same time', { events: [ev('a', 10, 't1', 'x'), ev('b', 10, 't1', 'y')] }, /on lane "t1" at the same time \(10\)/],
+    ['text missing', { events: [{ at: 1, lane: 't1' }] }, /missing required field "text"/], ['text long', { events: [ev('a', 1, 't1', 'x '.repeat(13))] }, /"text" is 26 characters, the limit is 24/], ['text word', { events: [ev('a', 1, 't1', 'x'.repeat(15))] }, /the word "x{15}" \(15 characters\).*limit is 14 per word/],
+    ['lane missing', { events: [{ at: 1, text: 'x' }] }, /missing required field "lane".*Lane ids: "t1", "t2"/], ['lane unknown', { events: [ev('a', 1, 't3', 'x')] }, /"lane" is "t3", which is not a lane id.*Lane ids: "t1", "t2"/], ['lane typo', { events: [ev('a', 1, 'T1', 'x')] }, /Did you mean "t1"/],
+    ['event id', { events: [ev('1a', 1, 't1', 'x')] }, /"id" must be a short word/], ['event dup', { events: [ev('a', 1, 't1', 'x'), ev('a', 2, 't2', 'y')] }, /duplicate id "a"/],
+    ['result type', { events: [ev('a', 1, 't1', 'x', { result: 'yes' })] }, /"result" must be true or false/], ['result not last', { events: [ev('a', 1, 't1', 'x', { result: true }), ev('b', 2, 't2', 'y')] }, /"result" is only for the last event, which is event 2/], ['two results', { events: [ev('a', 1, 't1', 'x', { result: true }), ev('b', 2, 't2', 'y', { result: true })] }, /2 events are marked "result"/],
+    ['now unknown', { now: 'zz' }, /"now" is "zz", which is not an event id.*Event ids: "a", "b", "c", or "start"/], ['now typo', { now: 'cc' }, /Did you mean "c"/], ['now type', { now: 3 }, /"now" must be an event id/],
+    ['min above max', { min: 50, max: 10 }, /"min" \(50\) must be less than "max" \(10\)/], ['ticks order', { ticks: [50, 20] }, /must be greater than the tick before it/], ['ticks type', { ticks: 'x' }, /"ticks" must be an array/], ['ticks 8', { ticks: [0, 1, 2, 3, 4, 5, 6, 7] }, /"ticks" has 8 values. The limit is 7/],
+    ['caption long', { caption: 'x '.repeat(46) }, /"caption" is 92 characters/], ['type alias', { type: 'schedule' }, /Use "timeline"/], ['unknown key', { colour: 'red' }, /unknown field "colour"/], ['key alias', { events: undefined, moments: [ev('a', 1, 't1', 'x')] }, /Rename it to "events"/], ['unit blank', { unit: ' ' }, /"unit" is blank/]
+  ];
+  for (const [name, st, re] of msgs) { const e = brk(T(st)); expect('timeline message: ' + name, re.test(e), e.slice(0, 220)); }
+  expect('timeline valid', brk(T({ unit: 'ms', x: 'time', ticks: [0, 50, 100], now: 'b', caption: 'ok' })) === '');
+  expect('timeline one lane needs no lane name', brk({ type: 'timeline', lanes: [{ label: 'Caller' }], events: [{ at: 1, text: 'a' }, { at: 4, text: 'b', result: true }] }) === '');
+  for (const v of [null, [], 5, 'x', NaN, { lanes: null, events: {}, now: [] }, { lanes: [null, 5, []], events: [null, 5, []] }, { lanes: [{ label: {} }], events: [{ at: [], text: 5, lane: {}, result: 3 }], ticks: [null, 'a'] }, { unit: 'x'.repeat(5000), caption: 7, x: 4, min: 'a' }]) {
+    let ok = true; try { CORE.validate({ title: 'T', layout: 'lesson', steps: [{ title: 'S', body: 'b', stage: v === null || typeof v !== 'object' || Array.isArray(v) ? v : Object.assign({ type: 'timeline' }, v) }] }); } catch (e) { ok = false; }
+    expect('timeline malformed input does not crash: ' + JSON.stringify(v).slice(0, 40), ok);
+  }
+  { const sn = CORE.buildModel({ title: 'T', layout: 'lesson', style: 'paper', steps: [{ title: 'S', body: 'b', stage: T({ unit: 'ms', now: 'c' }) }] }).steps[0].sn, d = STAGES.describe(sn);
+    expect('timeline describe: lanes, events, result and cursor', d.includes('2 lanes (T1 and T2)') && d.includes('T1, at 10 ms: T1 reads.') && d.includes('at 60 ms: Result (the result).') && d.includes('The cursor stands at "Result".'), d); }
+  // geometry, from outside: every text and dot inside the stage, no overlap, one scale over a run, the cursor ends on the current event, the result is the last event
+  const geoms = GEOMS.concat([['wide 600', { W: 600, H: 560, top: 84, bottom: 12, screen: 'desk' }], ['phone 320', { W: 320, top: 150, bottom: 12, screen: 'phone', grow: true }]]);
+  for (const f of ['stages-timeline', 'stages-timeline-stress']) {
+    const data = JSON.parse(fs.readFileSync(path.join(here, 'examples', f + '.json'), 'utf8'));
+    for (const style of ['paper', 'blueprint']) {
+      const M = CORE.buildModel(Object.assign({}, data, { style }));
+      for (const [gn, g] of geoms) {
+        let si = 0;
+        while (si < M.steps.length) {
+          if (!M.steps[si].flat) { si++; continue; }
+          const run = STAGES.runOf(M, si), o = Object.assign({ style }, g); o.H = g.H || STAGES.need(M, run, o, 640);
+          const r = STAGES.layoutRun(M, run, o);
+          for (let s = run.from; s <= run.to; s++) {
+            const L = r.layouts[s], nm = `${f} ${style} ${gn} step ${s + 1}`, fails = [], fr = STAGES.frameOf(L), sn = M.steps[s].sn, F = r.layouts[run.from];
+            if (!L.fits) fails.push('does not fit: ' + L.problems.slice(0, 2).join('; '));
+            if (L.G.px0 !== F.G.px0 || L.G.px1 !== F.G.px1 || L.G.laneY[0] !== F.G.laneY[0]) fails.push('the geometry changes inside a run');
+            L.events.forEach((e) => { const want = L.G.px0 + (e.at - L.G.lo) / (L.G.hi - L.G.lo) * (L.G.px1 - L.G.px0); if (Math.abs(e.x - want) > 1e-6) fails.push('event ' + e.key + ' is off the time scale'); });
+            const idx = (id) => sn.events.findIndex((q) => q.id === id), now = sn.now;
+            const shown = fr.g.events.filter((e) => e.op > 0.99).map((e) => idx(e.key)).sort((a, b) => a - b);
+            if (shown.length !== now + 1 || shown.some((k, i) => k !== i)) fails.push('the end frame does not show the events up to the cursor');
+            if (Math.abs(fr.g.cursor.x - (now >= 0 ? L.G.px0 + (sn.events[now].at - L.G.lo) / (L.G.hi - L.G.lo) * (L.G.px1 - L.G.px0) : L.G.px0)) > 1e-6) fails.push('the cursor is not on the current event');
+            if (fr.texts.some((t, i) => L.texts[i].ek === undefined && t.op < 0.99)) fails.push('the end frame hides a text');
+            // motion: the cursor only moves toward the event, an event shows only after the cursor passes it, and the timeline ends on the end frame
+            const prev = s > run.from ? r.layouts[s - 1] : null, x0 = prev ? prev.nowX : L.G.px0; let last = x0, ok = true, early = false;
+            for (let q = 0; q <= 60; q++) { const t = q / 60, fm = STAGES.interp(prev, L, t, t), cx = fm.g.cursor.x, dir = Math.sign(L.nowX - x0) || 1;
+              if ((cx - last) * dir < -1e-6 || (cx - L.nowX) * dir > 1e-6) ok = false; last = cx;
+              fm.g.events.forEach((e) => { const was = prev && prev.events.some((p) => p.key === e.key && p.idx <= prev.now); if (e.op > 0.01 && !was && idx(e.key) <= now && e.x > cx + 1e-6) early = true; }); }
+            if (!ok) fails.push('the cursor does not move toward the current event'); if (early) fails.push('an event shows before the cursor reaches it');
+            if (JSON.stringify(STAGES.interp(prev, L, 1, 1).g.events.map((e) => [e.key, e.op])) !== JSON.stringify(fr.g.events.map((e) => [e.key, e.op]))) fails.push('the timeline does not end on the end frame');
+            const last2 = sn.events[sn.events.length - 1]; if (sn.events.some((e) => e.result) && !last2.result) fails.push('the result is not the last event');
+            if (sn.caption && !L.dropped.length && !L.texts.some((t) => t.cls === 'g')) fails.push('the caption is neither shown nor listed');
+            checked++; if (fails.length) { bad++; console.log('FAIL ' + nm + ': ' + fails.slice(0, 3).join('; ')); }
+          }
+          si = run.to + 1;
+        }
+      }
+    }
+  }
 }
 // R1-07 contrast of the flat stage tokens
 {

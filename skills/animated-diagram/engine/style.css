@@ -688,6 +688,24 @@ li:not(:last-child) > .st::after { content: ""; position: absolute; left: 19px; 
 .ft-pl { font-family: var(--f-name); fill: var(--head); font-weight: 700; }
 [data-style="blueprint"] .ft-pl { font-weight: 600; letter-spacing: .02em; }
 /* end stage pull */
+/* stage timeline: events on a time scale, one or two lanes, and a cursor. The cursor and the result use the accent of the board stage (--b-acc). */
+.f-timeline { pointer-events: none; }
+.tl-ln { fill: none; stroke: var(--muted); stroke-width: 3; stroke-linecap: round; opacity: .55; }
+.tl-gr { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 5; opacity: .4; }
+.tl-ax { fill: none; stroke: var(--text); stroke-width: 2; stroke-linecap: round; opacity: .85; }
+.tl-ld { stroke: var(--muted); stroke-width: 1.4; opacity: .8; }
+.tl-d { fill: var(--head); stroke: var(--stage); stroke-width: 2; }
+.tl-rg { fill: none; stroke: var(--b-acc); stroke-width: 2; display: none; }
+.tl-e.res .tl-d { fill: var(--b-acc); } .tl-e.res .tl-rg { display: block; }
+.tl-cu { fill: none; stroke: var(--b-acc); stroke-width: 2; stroke-dasharray: 5 4; }
+.tl-ct { fill: var(--b-acc); stroke-linejoin: round; }
+/* the texts of the timeline sit over the cursor and the grid: a halo in the stage colour keeps a line from running through a letter */
+.ft-tl, .ft-tr, .ft-tn, .ft-pt, .ft-px { paint-order: stroke; stroke: var(--stage); stroke-width: 4px; stroke-linejoin: round; }
+.ft-tl { fill: var(--text); font-weight: 700; } .ft-tr { fill: var(--head); font-weight: 700; }
+.ft-tn { font-family: var(--f-name); fill: var(--head); font-weight: 700; }
+[data-style="blueprint"] .ft-tn { font-weight: 600; letter-spacing: .02em; }
+.ft-px { fill: var(--muted); }
+/* end stage timeline */
 
 /* stage board: an isometric board of cubes. The tokens are the same in both styles, so cubes look alike everywhere. Outlines and pills follow the page style. */
 :root { --b-acc: #e25c42; --b-acc-fill: #cc4529; }

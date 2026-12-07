@@ -413,6 +413,7 @@ A chart that draws itself over time. Use it for a value that changes over time, 
 | two sides weighed against each other, the heavier side wins | `scales` |
 | an anchor and how far a value moved from it, a guess that stops short | `pull` |
 | an algorithm stepped through: an array, a linked list, a graph, the growth of work | `board`, with `code`, `counters` and `guess` |
+| events in time order, who acts when, retries and backoff, a race | `timeline` |
 
 Change the stage only when the idea changes. Keep bar `id`s the same across a run so bars move. Use one unit in the bars of one step, and give a step with another unit its own `unit` field. Put numbers in `value` and shown text in `text`.
 
@@ -587,6 +588,39 @@ An isometric board of cubes, for algorithm lessons. Use it for an array, a list 
 - Examples: `examples/stages-board-two-pointers.json`, `stages-board-big-o.json`, `stages-board-linked-list.json` and `stages-board-bfs.json`. `stages-board-stress.json` holds every limit.
 <!-- end stage board -->
 
+<!-- stage timeline -->
+### timeline
+
+Events on a true time scale in one or two labelled lanes, with a cursor that walks to the current event. Use it for a sequence where the gaps matter: a race between two actors, retries and backoff, the history of an idea, an incident. The last event can be marked as the result.
+
+```json
+{
+  "title": "One update is lost",
+  "body": "Two adds of 10 should give 120. The balance is 110.",
+  "stage": {
+    "type": "timeline", "unit": "ms", "x": "time", "min": 0, "max": 100, "ticks": [0, 50, 100],
+    "lanes": [{ "id": "t1", "label": "T1" }, { "id": "t2", "label": "T2" }],
+    "events": [
+      { "id": "r1", "at": 10, "lane": "t1", "text": "T1 reads 100" },
+      { "id": "r2", "at": 25, "lane": "t2", "text": "T2 reads 100" },
+      { "id": "res", "at": 85, "lane": "t1", "text": "Result 110, not 120", "result": true }
+    ],
+    "now": "res"
+  }
+}
+```
+
+- Fields: `type` (`"timeline"`), `unit` (as in `bars`), `x` (the name of the axis, shown under it), `min` and `max`, `ticks`, `lanes` (required), `events` (required), `now` and `caption`.
+- A lane has `label` (required) and `id`. A lane without `id` uses its `label`. An event has `at` (required number), `text` (required), `lane` (a lane id: needed only when there are two lanes), `id` and `result`.
+- Write every event in every step of a run, in time order, and change only `now`. `now` is the `id` of the event the cursor stands on, or `"start"`. Without `now` the cursor stands on the last event. A step shows the events up to the cursor.
+- `at` is a number. The spacing of the events is the spacing of the times, so the scale is true. `min` and `max` default to the first and last `at`, or the first and last tick. `ticks` are up to 7 numbers on the axis. The tick text is the number and the `unit`. The engine formats nothing else.
+- `result: true` marks the last event as the result: a larger coral dot with a ring and a bold label. Only the last event may carry it.
+- Labels sit above the line. With two lanes the first lane's labels sit above its line and the second lane's below its line. With one lane they use both sides. Events that stand close in time stack their labels on short leader lines.
+- A run (consecutive `timeline` steps with equal `unit`) shares one scale and one geometry, so an event keeps its place. The cursor walks from its old place to the new event and each event shows as the cursor reaches it. When `now` goes back, the later events fade out.
+- Limits: 1 to 2 lanes, `label` 12 characters. 1 to 8 events, `text` 24 characters and no word over 14. `x` 16. `unit` 12. `caption` 90 and no word over 30. Two events of one lane may not share a time. Events a few pixels apart on a phone may not all find a place: the build prints a note.
+- Example: `examples/stages-timeline.json`. `stages-timeline-stress.json` holds the limits.
+<!-- end stage timeline -->
+
 ## Icons
 
 `laptop`, `phone`, `desktop`, `server`, `server-rack`, `database`, `router`, `switch`, `firewall`, `cloud`, `dns`, `load-balancer`, `cache`, `queue`, `api-gateway`, `storage`, `cdn`, `container`, `function`, `user`, `browser-window`, `mail`, `lock`, `generic-box`.
@@ -637,6 +671,9 @@ Run `node $SK/build.mjs --icon-sheet icons.html` to see every icon in all four s
 | `"cubes" is empty` or `missing required field "cubes"` | Give the stage at least one cube: `{"id": "c0", "x": 0, "y": 0, "value": 4}`. |
 | `"to" is unknown cube "c"` (in `edges`, `arrows`, `pointers`, `callout`, `badges` or `null`) | Use a cube `id` of the same step, as the message lists. Every step names its own cubes. |
 | `duplicate id` or `stands on the same place as cube` (cubes) | Give each cube its own `id` and its own `x`, `y`. |
+| `"now" is "x", which is not an event id` (timeline) | Use an event `id` of the same step, or `"start"`. Give the events an `id`. |
+| `"result" is only for the last event` or `events are marked "result"` | Put `"result": true` on the last event only. |
+| `earlier than the event before it` or `at the same time` (timeline) | List the events in time order, and give two events of one lane different times. |
 | `"answer" is 2, but there are 2 options` | `answer` counts from 0. Use 0 for the first option. |
 | `"code" names line N, but the lesson code has M lines` | Step `code` counts from 1 and may not pass the number of root `code` lines. |
 | `"code" lists the active lines, but the top level has no "code"` | Add `"code": [...]` with the program lines to the root. |
@@ -644,6 +681,7 @@ Run `node $SK/build.mjs --icon-sheet icons.html` to see every icon in all four s
 | `"changed" is [r, c], but the table has` | `changed` is `[row, column]`, counted from 1, inside the table. |
 | `give either "value" or "chips", not both` | A counter has a number or a list of chips, not both. |
 | `does not fit its stage. Remove a cube or shorten the pill texts` | Read the cause in the note: a value too wide for its cube, or a pill that finds no free place. Use fewer or smaller values, or fewer cubes. |
+| `does not fit its stage. Remove an event or shorten the event texts` | A label finds no free place beside its event. Shorten the event texts, remove an event or move events that stand close in time apart. |
 | `is only N px long, so its arrow is hard to see` | Put the two nodes 3 rows or 3 columns apart. |
 | `a second link between "a" and "b"` | Delete the second link. Set `"arrow": "both"` on the first one. |
 
@@ -663,6 +701,7 @@ Each FAIL line names the frame, such as `390x844-dark step03-p1`, and the text i
 | `console error` | Read the message. It is an engine fault if your JSON built cleanly. |
 | `the bars stage does not fit` or `does not fit its stage` | Remove a row or shorten the texts. For `pull`, also drop some `ticks`. If the limits are met, report an engine fault. |
 | `the board stage does not fit` or `covers the cube` | A pill or badge has no free place beside the cubes, or a value is too wide for its cube. Remove a cube, shorten the texts or use shorter values. If the limits are met, report an engine fault. |
+| `the timeline stage does not fit` or `the event texts do not fit without overlap` | Shorten the event texts, remove an event or move two close events apart in time. If the limits are met, report an engine fault. |
 | `this is an engine fault` | Report it with the JSON file. |
 
 ## Notes

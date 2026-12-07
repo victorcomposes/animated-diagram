@@ -1,0 +1,140 @@
+{
+  "title": "Timeline stress",
+  "subtitle": "Long texts, close events and both lanes",
+  "layout": "lesson",
+  "style": "paper",
+  "steps": [
+    {
+      "title": "Eight events, two lanes",
+      "tag": "Dense",
+      "body": "Every limit at once: eight events, long texts, two lanes, close times and a caption that wraps.",
+      "stage": {
+        "type": "timeline",
+        "unit": "min",
+        "x": "minutes",
+        "ticks": [0, 10, 20, 30],
+        "lanes": [{"id": "a", "label": "Shop"}, {"id": "b", "label": "Courier"}],
+        "events": [
+          { "id": "e1", "at": 0, "text": "Order accepted, queued", "lane": "a" },
+          { "id": "e2", "at": 3, "text": "Payment check starts", "lane": "b" },
+          { "id": "e3", "at": 5, "text": "Stock reserved for them", "lane": "a" },
+          { "id": "e4", "at": 6, "text": "Courier asked to collect", "lane": "b" },
+          { "id": "e5", "at": 9, "text": "Scanned at the depot", "lane": "a" },
+          { "id": "e6", "at": 11, "text": "Sorted on the belt", "lane": "b" },
+          { "id": "e7", "at": 14, "text": "Loaded on night truck", "lane": "a" },
+          { "id": "e8", "at": 15, "text": "Arrived at the local hub", "lane": "b", "result": true }
+        ],
+        "now": "e8",
+        "caption": "A caption of some length that may wrap onto a second line of the stage."
+      }
+    },
+    {
+      "title": "The cursor walks back",
+      "tag": "Back",
+      "body": "The same run with the cursor on an earlier event. The later events fade out.",
+      "stage": {
+        "type": "timeline",
+        "unit": "min",
+        "x": "minutes",
+        "ticks": [0, 10, 20, 30],
+        "lanes": [{"id": "a", "label": "Shop"}, {"id": "b", "label": "Courier"}],
+        "events": [
+          { "id": "e1", "at": 0, "text": "Order accepted, queued", "lane": "a" },
+          { "id": "e2", "at": 3, "text": "Payment check starts", "lane": "b" },
+          { "id": "e3", "at": 5, "text": "Stock reserved for them", "lane": "a" },
+          { "id": "e4", "at": 6, "text": "Courier asked to collect", "lane": "b" },
+          { "id": "e5", "at": 9, "text": "Scanned at the depot", "lane": "a" },
+          { "id": "e6", "at": 11, "text": "Sorted on the belt", "lane": "b" },
+          { "id": "e7", "at": 14, "text": "Loaded on night truck", "lane": "a" },
+          { "id": "e8", "at": 15, "text": "Arrived at the local hub", "lane": "b", "result": true }
+        ],
+        "now": "e5",
+        "caption": "A caption of some length that may wrap onto a second line of the stage."
+      }
+    },
+    {
+      "title": "At the start",
+      "tag": "Start",
+      "body": "The cursor waits at the start of the axis and no event shows.",
+      "stage": {
+        "type": "timeline",
+        "unit": "min",
+        "x": "minutes",
+        "ticks": [0, 10, 20, 30],
+        "lanes": [{"id": "a", "label": "Shop"}, {"id": "b", "label": "Courier"}],
+        "events": [
+          { "id": "e1", "at": 0, "text": "Order accepted, queued", "lane": "a" },
+          { "id": "e2", "at": 3, "text": "Payment check starts", "lane": "b" },
+          { "id": "e3", "at": 5, "text": "Stock reserved for them", "lane": "a" },
+          { "id": "e4", "at": 6, "text": "Courier asked to collect", "lane": "b" },
+          { "id": "e5", "at": 9, "text": "Scanned at the depot", "lane": "a" },
+          { "id": "e6", "at": 11, "text": "Sorted on the belt", "lane": "b" },
+          { "id": "e7", "at": 14, "text": "Loaded on night truck", "lane": "a" },
+          { "id": "e8", "at": 15, "text": "Arrived at the local hub", "lane": "b", "result": true }
+        ],
+        "now": "start",
+        "caption": "A caption of some length that may wrap onto a second line of the stage."
+      }
+    },
+    {
+      "title": "One lane, eight events",
+      "tag": "One lane",
+      "body": "One lane gives the labels both sides of the line.",
+      "stage": {
+        "type": "timeline",
+        "unit": "hours",
+        "x": "minutes",
+        "ticks": [0, 10, 20, 30],
+        "lanes": [{"id": "a", "label": "Parcel"}],
+        "events": [
+          { "id": "e1", "at": 0, "text": "Order accepted, queued" },
+          { "id": "e2", "at": 4, "text": "Payment check starts" },
+          { "id": "e3", "at": 8, "text": "Stock reserved for them" },
+          { "id": "e4", "at": 12, "text": "Courier asked to collect" },
+          { "id": "e5", "at": 17, "text": "Scanned at the depot" },
+          { "id": "e6", "at": 21, "text": "Sorted on the belt" },
+          { "id": "e7", "at": 26, "text": "Loaded on night truck" },
+          { "id": "e8", "at": 30, "text": "Arrived at the local hub", "result": true }
+        ],
+        "now": "e8"
+      }
+    },
+    {
+      "title": "Close events",
+      "tag": "Close",
+      "body": "Events a hair apart on one lane stack their labels on leaders.",
+      "stage": {
+        "type": "timeline",
+        "unit": "ms",
+        "x": "time",
+        "min": 0,
+        "max": 1000,
+        "lanes": [{"id": "a", "label": "Log"}],
+        "events": [
+          { "id": "a1", "at": 380, "text": "Disk fills up" },
+          { "id": "a2", "at": 440, "text": "Writes start to fail" },
+          { "id": "a3", "at": 500, "text": "Alert fires" },
+          { "id": "a4", "at": 560, "text": "Nobody sees it" },
+          { "id": "a5", "at": 900, "text": "Outage ends", "result": true }
+        ],
+        "now": "a5"
+      }
+    },
+    {
+      "title": "Equal times",
+      "tag": "Same time",
+      "body": "Two lanes may share a time. Each lane keeps its own line.",
+      "stage": {
+        "type": "timeline",
+        "unit": "ticks",
+        "lanes": [{"id": "a", "label": "Reader"}, {"id": "b", "label": "Writer"}],
+        "events": [
+          { "id": "x1", "at": 5, "lane": "a", "text": "Read" },
+          { "id": "x2", "at": 5, "lane": "b", "text": "Write" },
+          { "id": "x3", "at": 6, "lane": "a", "text": "Read again" }
+        ],
+        "now": "x3"
+      }
+    }
+  ]
+}

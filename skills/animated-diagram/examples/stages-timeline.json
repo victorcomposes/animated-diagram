@@ -1,0 +1,181 @@
+{
+  "title": "Events on a time scale",
+  "subtitle": "A lesson that uses the timeline stage",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": ["Timeline stage", "Beginner"],
+  "steps": [
+    {
+      "title": "T1 reads the balance",
+      "tag": "T1 reads",
+      "body": "Two transactions start at almost the same time. T1 reads a balance of **100**.",
+      "stage": {
+        "type": "timeline",
+        "unit": "ms",
+        "x": "time",
+        "min": 0,
+        "max": 100,
+        "ticks": [0, 50, 100],
+        "lanes": [{"id": "t1", "label": "T1"}, {"id": "t2", "label": "T2"}],
+        "events": [
+          { "id": "r1", "at": 10, "lane": "t1", "text": "T1 reads 100" },
+          { "id": "r2", "at": 25, "lane": "t2", "text": "T2 reads 100" },
+          { "id": "w1", "at": 45, "lane": "t1", "text": "T1 writes 110" },
+          { "id": "w2", "at": 65, "lane": "t2", "text": "T2 writes 110" },
+          { "id": "res", "at": 85, "lane": "t1", "text": "Result 110, not 120", "result": true }
+        ],
+        "now": "r1"
+      }
+    },
+    {
+      "title": "T2 reads the same balance",
+      "tag": "T2 reads",
+      "body": "T2 reads the balance before T1 has written anything. It also sees **100**.",
+      "stage": {
+        "type": "timeline",
+        "unit": "ms",
+        "x": "time",
+        "min": 0,
+        "max": 100,
+        "ticks": [0, 50, 100],
+        "lanes": [{"id": "t1", "label": "T1"}, {"id": "t2", "label": "T2"}],
+        "events": [
+          { "id": "r1", "at": 10, "lane": "t1", "text": "T1 reads 100" },
+          { "id": "r2", "at": 25, "lane": "t2", "text": "T2 reads 100" },
+          { "id": "w1", "at": 45, "lane": "t1", "text": "T1 writes 110" },
+          { "id": "w2", "at": 65, "lane": "t2", "text": "T2 writes 110" },
+          { "id": "res", "at": 85, "lane": "t1", "text": "Result 110, not 120", "result": true }
+        ],
+        "now": "r2"
+      }
+    },
+    {
+      "title": "T1 writes its answer",
+      "tag": "T1 writes",
+      "body": "T1 adds 10 and writes **110**. The cursor walks along the true time scale.",
+      "stage": {
+        "type": "timeline",
+        "unit": "ms",
+        "x": "time",
+        "min": 0,
+        "max": 100,
+        "ticks": [0, 50, 100],
+        "lanes": [{"id": "t1", "label": "T1"}, {"id": "t2", "label": "T2"}],
+        "events": [
+          { "id": "r1", "at": 10, "lane": "t1", "text": "T1 reads 100" },
+          { "id": "r2", "at": 25, "lane": "t2", "text": "T2 reads 100" },
+          { "id": "w1", "at": 45, "lane": "t1", "text": "T1 writes 110" },
+          { "id": "w2", "at": 65, "lane": "t2", "text": "T2 writes 110" },
+          { "id": "res", "at": 85, "lane": "t1", "text": "Result 110, not 120", "result": true }
+        ],
+        "now": "w1"
+      }
+    },
+    {
+      "title": "T2 writes its answer",
+      "tag": "T2 writes",
+      "body": "T2 also adds 10 to the 100 it read. It writes **110**, on top of T1.",
+      "stage": {
+        "type": "timeline",
+        "unit": "ms",
+        "x": "time",
+        "min": 0,
+        "max": 100,
+        "ticks": [0, 50, 100],
+        "lanes": [{"id": "t1", "label": "T1"}, {"id": "t2", "label": "T2"}],
+        "events": [
+          { "id": "r1", "at": 10, "lane": "t1", "text": "T1 reads 100" },
+          { "id": "r2", "at": 25, "lane": "t2", "text": "T2 reads 100" },
+          { "id": "w1", "at": 45, "lane": "t1", "text": "T1 writes 110" },
+          { "id": "w2", "at": 65, "lane": "t2", "text": "T2 writes 110" },
+          { "id": "res", "at": 85, "lane": "t1", "text": "Result 110, not 120", "result": true }
+        ],
+        "now": "w2"
+      }
+    },
+    {
+      "title": "One update is lost",
+      "tag": "The result",
+      "body": "Two adds of 10 should give **120**. The balance is 110, so one update was lost.",
+      "stage": {
+        "type": "timeline",
+        "unit": "ms",
+        "x": "time",
+        "min": 0,
+        "max": 100,
+        "ticks": [0, 50, 100],
+        "lanes": [{"id": "t1", "label": "T1"}, {"id": "t2", "label": "T2"}],
+        "events": [
+          { "id": "r1", "at": 10, "lane": "t1", "text": "T1 reads 100" },
+          { "id": "r2", "at": 25, "lane": "t2", "text": "T2 reads 100" },
+          { "id": "w1", "at": 45, "lane": "t1", "text": "T1 writes 110" },
+          { "id": "w2", "at": 65, "lane": "t2", "text": "T2 writes 110" },
+          { "id": "res", "at": 85, "lane": "t1", "text": "Result 110, not 120", "result": true }
+        ],
+        "now": "res",
+        "caption": "The order of the events decides the result."
+      }
+    },
+    {
+      "title": "A new scale",
+      "tag": "Retries",
+      "body": "A step with another unit starts a new run on its own scale. The wait doubles after each failure.",
+      "stage": {
+        "type": "timeline",
+        "unit": "s",
+        "x": "seconds",
+        "ticks": [0, 2, 4, 6, 8],
+        "lanes": [{"id": "call", "label": "Caller"}],
+        "events": [
+          { "id": "a", "at": 0, "text": "First try fails" },
+          { "id": "b", "at": 1, "text": "Retry 1 fails" },
+          { "id": "c", "at": 3, "text": "Retry 2 fails" },
+          { "id": "d", "at": 7, "text": "Retry 3 works" },
+          { "id": "e", "at": 8, "text": "Delivered", "result": true }
+        ],
+        "now": "start"
+      }
+    },
+    {
+      "title": "Waits that double",
+      "tag": "Backoff",
+      "body": "The gaps are 1, 2 and 4 seconds. The space between two events shows the wait.",
+      "stage": {
+        "type": "timeline",
+        "unit": "s",
+        "x": "seconds",
+        "ticks": [0, 2, 4, 6, 8],
+        "lanes": [{"id": "call", "label": "Caller"}],
+        "events": [
+          { "id": "a", "at": 0, "text": "First try fails" },
+          { "id": "b", "at": 1, "text": "Retry 1 fails" },
+          { "id": "c", "at": 3, "text": "Retry 2 fails" },
+          { "id": "d", "at": 7, "text": "Retry 3 works" },
+          { "id": "e", "at": 8, "text": "Delivered", "result": true }
+        ],
+        "now": "d"
+      }
+    },
+    {
+      "title": "It works at last",
+      "tag": "Delivered",
+      "body": "The fourth try works. The last event is marked as the result.",
+      "stage": {
+        "type": "timeline",
+        "unit": "s",
+        "x": "seconds",
+        "ticks": [0, 2, 4, 6, 8],
+        "lanes": [{"id": "call", "label": "Caller"}],
+        "events": [
+          { "id": "a", "at": 0, "text": "First try fails" },
+          { "id": "b", "at": 1, "text": "Retry 1 fails" },
+          { "id": "c", "at": 3, "text": "Retry 2 fails" },
+          { "id": "d", "at": 7, "text": "Retry 3 works" },
+          { "id": "e", "at": 8, "text": "Delivered", "result": true }
+        ],
+        "now": "e",
+        "caption": "One lane needs no lane name on its events."
+      }
+    }
+  ]
+}
