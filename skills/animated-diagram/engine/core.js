@@ -26,6 +26,7 @@
   // the line stage lives in stage-line.js: required in node, a global in the page (loaded before the page starts)
   function stageLine() { return typeof module === 'object' && module.exports ? require('./stage-line.js') : window.AD_STAGE_LINE; }
   var DIAGRAM_FIELDS = ['packets', 'show', 'focus', 'labels', 'status'];
+  var SIDE = { codeLines: 16, codeLen: 40, activeLines: 8, counterTitle: 24, counters: 4, counterLabel: 28, counterNote: 16, counterValue: 12, chips: 10, chipLen: 4, memTitle: 24, memCols: 4, memRows: 6, memCell: 10, guessQ: 100, guessOpts: 4, guessOpt: 32, guessWhy: 200 };
   var BARS = { rows: 6, label: 24, text: 16, note: 40, caption: 90, side: 12, word: 30, max: 1e12, group: 24, groups: 2, readings: 2, readingName: 20, unit: 12 };
   // shared-change path: the path stage keeps its keys, aliases, limits and checks in stage-path.js. Node loads it here (it reaches core only when called).
   // The page loads it after core and never validates, so it finds the module when it builds the model (pathM).
@@ -78,11 +79,11 @@
     return best !== null && bs <= lim && bs < s.length ? best : null;
   }
   var ALIAS = {
-    top: { name: 'title', heading: 'title', header: 'title', type: 'layout', mode: 'theme', node: 'nodes', edges: 'links', edge: 'links', connections: 'links', arrows: 'links', stages: 'steps', step: 'steps', scenes: 'steps', colors: 'kinds', colours: 'kinds', legend: 'kinds', packettypes: 'kinds', types: 'kinds', intro: 'description', overview: 'description', tags: 'meta', pills: 'meta', goals: 'outcomes', objectives: 'outcomes', learn: 'outcomes', wrapup: 'summary', conclusion: 'summary', chips: 'metrics', counters: 'metrics', info: 'facts' },
+    top: { name: 'title', heading: 'title', header: 'title', type: 'layout', mode: 'theme', node: 'nodes', edges: 'links', edge: 'links', connections: 'links', arrows: 'links', stages: 'steps', step: 'steps', scenes: 'steps', colors: 'kinds', colours: 'kinds', legend: 'kinds', packettypes: 'kinds', types: 'kinds', intro: 'description', overview: 'description', tags: 'meta', pills: 'meta', goals: 'outcomes', objectives: 'outcomes', learn: 'outcomes', wrapup: 'summary', conclusion: 'summary', chips: 'metrics', counters: 'metrics', info: 'facts', pseudocode: 'code', program: 'code', listing: 'code', countertitle: 'counterTitle', counterlabel: 'counterTitle', counterheading: 'counterTitle' },
     node: { name: 'label', title: 'label', text: 'label', type: 'icon', kind: 'icon', shape: 'icon', description: 'sub', subtitle: 'sub', detail: 'sub', address: 'sub', ip: 'sub', host: 'sub', caption: 'sub', color: 'tone', colour: 'tone', column: 'col', key: 'id' },
     link: { source: 'from', target: 'to', src: 'from', dst: 'to', start: 'from', end: 'to', text: 'label', name: 'label', protocol: 'label', style: 'dashed', dash: 'dashed', arrows: 'arrow', direction: 'arrow', head: 'arrow', route: 'bend', curve: 'bend', shape: 'bend', key: 'id' },
     kind: { name: 'label', text: 'label', title: 'label', colour: 'color', tone: 'color' },
-    step: { description: 'body', text: 'body', content: 'body', details: 'body', narration: 'body', explanation: 'body', name: 'title', heading: 'title', note: 'callout', tip: 'callout', warning: 'callout', nodes: 'show', reveal: 'show', add: 'show', appear: 'show', camera: 'focus', zoom: 'focus', frame: 'focus', annotations: 'labels', callouts: 'labels', notes: 'labels', messages: 'packets', events: 'packets', flows: 'packets', requests: 'packets', packet: 'packets', states: 'status', badges: 'status', badge: 'status', table: 'info', facts: 'info', detailstable: 'info', new: 'changed', changes: 'changed', whatchanged: 'changed', label: 'tag', pill: 'tag', badgetext: 'tag', caption: 'subtitle', summary: 'subtitle', shorttitle: 'short', nav: 'short', scene: 'stage', visual: 'stage', chart: 'stage', picture: 'stage' },
+    step: { description: 'body', text: 'body', content: 'body', details: 'body', narration: 'body', explanation: 'body', name: 'title', heading: 'title', note: 'callout', tip: 'callout', warning: 'callout', nodes: 'show', reveal: 'show', add: 'show', appear: 'show', camera: 'focus', zoom: 'focus', frame: 'focus', annotations: 'labels', callouts: 'labels', notes: 'labels', messages: 'packets', events: 'packets', flows: 'packets', requests: 'packets', packet: 'packets', states: 'status', badges: 'status', badge: 'status', table: 'info', facts: 'info', detailstable: 'info', new: 'changed', changes: 'changed', whatchanged: 'changed', label: 'tag', pill: 'tag', badgetext: 'tag', caption: 'subtitle', summary: 'subtitle', shorttitle: 'short', nav: 'short', scene: 'stage', visual: 'stage', chart: 'stage', picture: 'stage', activelines: 'code', codelines: 'code', highlight: 'code', highlights: 'code', counts: 'counters', tally: 'counters', costs: 'counters', mem: 'memory', ram: 'memory', heap: 'memory', quiz: 'guess', question: 'guess', predict: 'guess', prediction: 'guess' },
     packet: { type: 'kind', source: 'from', target: 'to', src: 'from', dst: 'to', name: 'label', text: 'label', title: 'label', message: 'label', description: 'info', detail: 'info', details: 'info', bytes: 'size', length: 'size', duration: 'time', latency: 'time', timestamp: 'time', at: 'time', dropped: 'drop', lost: 'drop', fail: 'drop', failed: 'drop', parallel: 'together', concurrent: 'together', withprevious: 'together', via: 'path', route: 'path', hops: 'path' },
     label: { node: 'at', target: 'at', on: 'at', id: 'at', link: 'at', anchor: 'at', label: 'text', name: 'text', title: 'text', type: 'tone', kind: 'tone', color: 'tone', status: 'tone', glyph: 'icon' },
     callout: { type: 'kind', tone: 'kind', label: 'title', heading: 'title', body: 'text', description: 'text', content: 'text' },
@@ -93,6 +94,9 @@
     barrow: { lane: 'group', world: 'group', section: 'group', category: 'group', name: 'label', title: 'label', text: 'label', description: 'note', detail: 'note', comment: 'note', caption: 'note', key: 'id', before: 'left', after: 'right' },
     panels: { units: 'unit', kind: 'type', people: 'panels', speakers: 'panels', frames: 'panels', items: 'panels', story: 'panels', highlight: 'lit', active: 'lit', speaker: 'lit', focus: 'lit', current: 'lit' },
     panel: { name: 'who', speaker: 'who', person: 'who', role: 'who', text: 'says', line: 'says', quote: 'says', speech: 'says', say: 'says', bubble: 'says', colour: 'tone', color: 'tone', key: 'id' },
+    counter: { name: 'label', title: 'label', text: 'label', number: 'value', count: 'value', amount: 'value', items: 'chips', list: 'chips', queue: 'chips', highlight: 'hot', active: 'hot', lit: 'hot', sub: 'note', caption: 'note', hint: 'note' },
+    memory: { name: 'title', heading: 'title', headers: 'columns', header: 'columns', head: 'columns', cols: 'columns', data: 'rows', cells: 'rows', changedcell: 'changed', change: 'changed', highlight: 'changed', hot: 'changed' },
+    guess: { question: 'q', prompt: 'q', ask: 'q', choices: 'options', answers: 'options', opts: 'options', correct: 'answer', right: 'answer', solution: 'answer', index: 'answer', explanation: 'why', reason: 'why', because: 'why' },
     barseg: { amount: 'value', number: 'value', size: 'value', label: 'text', display: 'text', shown: 'text', color: 'tone', colour: 'tone', style: 'look', fill: 'look', pattern: 'look', name: 'id', key: 'id' }
   };
   var VALUE_ALIAS = {
@@ -155,11 +159,11 @@
 
   /* ---------- validation ---------- */
   var KEYS = {
-    top: ['title', 'subtitle', 'description', 'facts', 'layout', 'style', 'theme', 'meta', 'kinds', 'nodes', 'links', 'steps', 'metrics', 'outcomes', 'summary'],
+    top: ['title', 'subtitle', 'description', 'facts', 'layout', 'style', 'theme', 'meta', 'kinds', 'nodes', 'links', 'steps', 'metrics', 'outcomes', 'summary', 'code', 'counterTitle'],
     node: ['id', 'label', 'sub', 'icon', 'x', 'y', 'col', 'row', 'tone'],
     link: ['id', 'from', 'to', 'label', 'dashed', 'arrow', 'bend'],
     kind: ['label', 'color'],
-    step: ['title', 'short', 'subtitle', 'tag', 'body', 'callout', 'changed', 'show', 'focus', 'labels', 'status', 'packets', 'metrics', 'info', 'stage'],
+    step: ['title', 'short', 'subtitle', 'tag', 'body', 'callout', 'changed', 'show', 'focus', 'labels', 'status', 'packets', 'metrics', 'info', 'stage', 'code', 'counters', 'memory', 'guess'],
     packet: ['from', 'to', 'path', 'kind', 'label', 'info', 'size', 'time', 'drop', 'together'],
     label: ['at', 'text', 'tone', 'icon'],
     callout: ['kind', 'title', 'text'],
@@ -170,7 +174,10 @@
     reading: ['name', 'rows'],
     barseg: ['id', 'value', 'text', 'tone', 'look'],
     panels: ['type', 'unit', 'panels', 'lit'],
-    panel: ['id', 'who', 'says', 'tone']
+    panel: ['id', 'who', 'says', 'tone'],
+    counter: ['label', 'value', 'chips', 'hot', 'note'],
+    memory: ['title', 'columns', 'rows', 'changed'],
+    guess: ['q', 'options', 'answer', 'why']
   };
 
   if (PATHM) { // shared-change path: add the path stage to the tables above
@@ -196,6 +203,16 @@
     Object.keys(PULLM.KEYS).forEach(function (k) { KEYS[k] = PULLM.KEYS[k]; });
     Object.keys(PULLM.ALIAS).forEach(function (k) { ALIAS[k] = PULLM.ALIAS[k]; });
     Object.keys(PULLM.VALUE_ALIAS).forEach(function (k) { VALUE_ALIAS[k] = VALUE_ALIAS[k] || {}; Object.keys(PULLM.VALUE_ALIAS[k]).forEach(function (v) { VALUE_ALIAS[k][v] = PULLM.VALUE_ALIAS[k][v]; }); });
+  }
+
+  // hook board: the board stage keeps its keys, aliases, limits and checks in stage-board.js, loaded the same way
+  var BOARDM = typeof module === 'object' && module.exports ? require('./stage-board.js') : null;
+  function boardM() { return BOARDM || self.AD_STAGE_BOARD; }
+  if (BOARDM) {
+    STAGE_TYPES.push('board');
+    Object.keys(BOARDM.KEYS).forEach(function (k) { KEYS[k] = BOARDM.KEYS[k]; });
+    Object.keys(BOARDM.ALIAS).forEach(function (k) { ALIAS[k] = BOARDM.ALIAS[k]; });
+    Object.keys(BOARDM.VALUE_ALIAS).forEach(function (k) { VALUE_ALIAS[k] = VALUE_ALIAS[k] || {}; Object.keys(BOARDM.VALUE_ALIAS[k]).forEach(function (v) { VALUE_ALIAS[k][v] = BOARDM.VALUE_ALIAS[k][v]; }); });
   }
 
   function aliasFor(obj, kind, field) {
@@ -270,6 +287,105 @@
     if (layout === 'network' && data.outcomes !== undefined) notes.push('note (no action needed): "outcomes" shows only in the lesson layout. This page does not show it.');
     if (layout === 'network' && data.metrics !== undefined) notes.push('note (no action needed): "metrics" shows only in the lesson layout. This page does not show the chips.');
     if (layout === 'lesson' && data.summary !== undefined) notes.push('note (no action needed): "summary" shows only in the network layout. This lesson does not show it.');
+
+    // side panels of a lesson step: code (lines at the top, active lines in each step), counters, memory, and a guess that locks Next
+    var codeN = 0, sideSeen = false;
+    if (data.code !== undefined) {
+      if (!Array.isArray(data.code) || data.code.some(function (x) { return typeof x !== 'string'; })) err('root: "code" must be an array of strings, one per line, for example ["find_pair(a, target):", "  left = 0"].');
+      else if (!data.code.length) err('root: "code" is empty. Write 1 to ' + SIDE.codeLines + ' lines, or remove it.');
+      else {
+        codeN = data.code.length;
+        if (codeN > SIDE.codeLines) err('root: "code" has ' + codeN + ' lines. The limit is ' + SIDE.codeLines + '. Remove ' + (codeN - SIDE.codeLines) + '.');
+        data.code.forEach(function (ln, i) { if (ln.length > SIDE.codeLen) err('root: "code" line ' + (i + 1) + ' is ' + ln.length + ' characters, the limit is ' + SIDE.codeLen + '. Shorten it, so the line fits the side panel.'); });
+      }
+      if (layout === 'network') notes.push('note (no action needed): "code" shows only in the lesson layout. This page does not show it.');
+    }
+    str(data, 'counterTitle', 'root', { max: SIDE.counterTitle });
+    // one text or number for a counter value or a memory cell
+    function cellText(v, where, field, max) {
+      if (typeof v !== 'string' && !(typeof v === 'number' && isFinite(v))) { err(where + ': "' + field + '" must be a short text or a number, got ' + typeName(v) + '.'); return; }
+      if (String(v).length > max) err(where + ': "' + field + '" is ' + String(v).length + ' characters, the limit is ' + max + '. Shorten it.');
+    }
+    function sideStep(s, w) {
+      ['code', 'counters', 'memory', 'guess'].forEach(function (f) { if (s[f] !== undefined) sideSeen = true; });
+      if (s.code !== undefined) {
+        if (!codeN) err(w + ': "code" lists the active lines, but the top level has no "code". Add "code": ["first line", "second line"] to the root.');
+        if (!Array.isArray(s.code) || s.code.some(function (n) { return typeof n !== 'number' || n % 1 || !isFinite(n); })) err(w + ': "code" must be an array of line numbers, counted from 1, for example [2, 3].');
+        else if (codeN) {
+          if (s.code.length > SIDE.activeLines) err(w + ': "code" lists ' + s.code.length + ' lines. The limit is ' + SIDE.activeLines + '.');
+          s.code.forEach(function (n, i) {
+            if (n < 1 || n > codeN) err(w + ': "code" names line ' + n + ', but the lesson code has ' + codeN + ' line' + (codeN === 1 ? '' : 's') + '. Use 1 to ' + codeN + (n === 0 ? '. Lines count from 1' : '') + '.');
+            else if (s.code.indexOf(n) !== i) err(w + ': "code" names line ' + n + ' twice. Remove one.');
+          });
+        }
+      }
+      if (s.counters !== undefined) {
+        if (!Array.isArray(s.counters) || !s.counters.length) err(w + ': "counters" must be an array of 1 to ' + SIDE.counters + ' rows like {"label": "Looks so far", "value": 3}.');
+        else {
+          if (s.counters.length > SIDE.counters) err(w + ': "counters" has ' + s.counters.length + ' rows. The limit is ' + SIDE.counters + '. Remove ' + (s.counters.length - SIDE.counters) + '.');
+          s.counters.forEach(function (c, i) {
+            var cw = w + ', counter ' + (i + 1);
+            if (!isObj(c)) { err(cw + ' must be an object like {"label": "Looks so far", "value": 3}, got ' + typeName(c) + '.'); return; }
+            checkKeys(c, 'counter', cw);
+            str(c, 'label', cw, { req: true, max: SIDE.counterLabel, kind: 'counter', what: 'the name of the row' });
+            str(c, 'note', cw, { max: SIDE.counterNote });
+            var hasV = c.value !== undefined, hasC = c.chips !== undefined;
+            if (hasV && hasC) err(cw + ': give either "value" or "chips", not both. Use "chips" for a list such as a queue.');
+            else if (!hasV && !hasC && aliasFor(c, 'counter', 'value') === undefined && aliasFor(c, 'counter', 'chips') === undefined) err(cw + ': missing "value" (a number) or "chips" (a list of short texts).');
+            if (hasV) cellText(c.value, cw, 'value', SIDE.counterValue);
+            if (hasC) {
+              if (!Array.isArray(c.chips) || c.chips.some(function (x) { return typeof x !== 'string' && typeof x !== 'number'; })) err(cw + ': "chips" must be an array of short texts, for example ["A", "B"].');
+              else {
+                if (c.chips.length > SIDE.chips) err(cw + ': "chips" has ' + c.chips.length + ' items. The limit is ' + SIDE.chips + '.');
+                c.chips.forEach(function (x, k) { if (String(x).length > SIDE.chipLen) err(cw + ': chip ' + (k + 1) + ' is ' + String(x).length + ' characters, the limit is ' + SIDE.chipLen + '. Shorten it.'); });
+              }
+            }
+            if (c.hot !== undefined && typeof c.hot !== 'boolean') err(cw + ': "hot" must be true or false without quotes, got ' + typeName(c.hot) + '.');
+          });
+        }
+      }
+      if (s.memory !== undefined) {
+        var mw = w + ', memory', m = s.memory;
+        if (!isObj(m)) err(mw + ' must be an object like {"columns": ["Address", "Value"], "rows": [["0x14", "45"]]}, got ' + typeName(m) + '.');
+        else {
+          checkKeys(m, 'memory', mw);
+          str(m, 'title', mw, { max: SIDE.memTitle });
+          var cols = Array.isArray(m.columns) ? m.columns : null;
+          if (m.columns === undefined) { if (aliasFor(m, 'memory', 'columns') === undefined) err(mw + ': missing required field "columns" (2 to ' + SIDE.memCols + ' column names), for example "columns": ["Address", "Value", "Next"].'); }
+          else if (!cols || cols.length < 2 || cols.length > SIDE.memCols || cols.some(function (x) { return typeof x !== 'string' || !x.trim() || x.length > SIDE.memCell; })) { err(mw + ': "columns" must be 2 to ' + SIDE.memCols + ' names of ' + SIDE.memCell + ' characters or fewer, for example ["Address", "Value", "Next"].'); cols = null; }
+          if (m.rows === undefined) { if (aliasFor(m, 'memory', 'rows') === undefined) err(mw + ': missing required field "rows" (1 to ' + SIDE.memRows + ' rows), for example "rows": [["0x14", "45", "null"]].'); }
+          else if (!Array.isArray(m.rows) || !m.rows.length) err(mw + ': "rows" must be an array of 1 to ' + SIDE.memRows + ' rows, each an array of cells.');
+          else {
+            if (m.rows.length > SIDE.memRows) err(mw + ': "rows" has ' + m.rows.length + ' rows. The limit is ' + SIDE.memRows + '. Remove ' + (m.rows.length - SIDE.memRows) + '.');
+            m.rows.forEach(function (r, i) {
+              if (!Array.isArray(r)) { err(mw + ', row ' + (i + 1) + ' must be an array of cells like ["0x14", "45", "null"], got ' + typeName(r) + '.'); return; }
+              if (cols && r.length !== cols.length) err(mw + ', row ' + (i + 1) + ' has ' + r.length + ' cells, but there are ' + cols.length + ' columns. Give every row one cell per column.');
+              r.forEach(function (x, k) { cellText(x, mw + ', row ' + (i + 1) + ', cell ' + (k + 1), 'cell', SIDE.memCell); });
+            });
+          }
+          if (m.changed !== undefined) {
+            var okc = Array.isArray(m.changed) && m.changed.length === 2 && m.changed.every(function (n) { return typeof n === 'number' && n % 1 === 0; });
+            if (!okc) err(mw + ': "changed" must be [row, column], two whole numbers counted from 1, for example [2, 3].');
+            else if (Array.isArray(m.rows) && cols && (m.changed[0] < 1 || m.changed[0] > m.rows.length || m.changed[1] < 1 || m.changed[1] > cols.length)) err(mw + ': "changed" is ' + JSON.stringify(m.changed) + ', but the table has ' + m.rows.length + ' row' + (m.rows.length === 1 ? '' : 's') + ' and ' + cols.length + ' column' + (cols.length === 1 ? '' : 's') + '. Both numbers count from 1.');
+          }
+        }
+      }
+      if (s.guess !== undefined) {
+        var gw = w + ', guess', g = s.guess;
+        if (!isObj(g)) err(gw + ' must be an object like {"q": "Which moves?", "options": ["Left", "Right"], "answer": 1, "why": "Right moves."}, got ' + typeName(g) + '.');
+        else {
+          checkKeys(g, 'guess', gw);
+          str(g, 'q', gw, { req: true, max: SIDE.guessQ, kind: 'guess', what: 'the question' });
+          str(g, 'why', gw, { req: true, max: SIDE.guessWhy, kind: 'guess', what: 'the explanation that shows after the answer' });
+          var op = g.options;
+          if (op === undefined) { if (aliasFor(g, 'guess', 'options') === undefined) err(gw + ': missing required field "options" (2 to ' + SIDE.guessOpts + ' short answers), for example "options": ["Left steps right", "Right steps left"].'); }
+          else if (!Array.isArray(op) || op.length < 2 || op.length > SIDE.guessOpts || op.some(function (x) { return typeof x !== 'string' || !x.trim() || x.length > SIDE.guessOpt; })) err(gw + ': "options" must be 2 to ' + SIDE.guessOpts + ' answers of ' + SIDE.guessOpt + ' characters or fewer.' + (Array.isArray(op) && op.length > SIDE.guessOpts ? ' It has ' + op.length + '.' : ''));
+          if (g.answer === undefined) { if (aliasFor(g, 'guess', 'answer') === undefined) err(gw + ': missing required field "answer" (the number of the right option, counted from 0: 0 is the first option).'); }
+          else if (typeof g.answer !== 'number' || g.answer % 1 || g.answer < 0) err(gw + ': "answer" must be the number of the right option, counted from 0 (0 is the first option), got ' + (typeof g.answer === 'number' ? g.answer : typeName(g.answer)) + '.');
+          else if (Array.isArray(op) && g.answer >= op.length) err(gw + ': "answer" is ' + g.answer + ', but there are ' + op.length + ' options, numbered 0 to ' + (op.length - 1) + '. Options count from 0.');
+        }
+      }
+    }
 
     // kinds
     var kindIds = [];
@@ -479,6 +595,7 @@
       if (st.type === 'line') { stageLine().check(st, sw, { err: err, str: str, oneOf: oneOf, suggest: suggest, typeName: typeName, isObj: isObj, tones: BTONES }); return ids; }
       if (st.type === 'path') return PATHM.check(st, sw, { err: err, str: str, oneOf: oneOf, checkKeys: checkKeys, aliasFor: aliasFor, isObj: isObj, typeName: typeName, valueHint: valueHint, tones: BTONES }); // shared-change path: its checks live in stage-path.js
       if (st.type === 'scales') return SCALESM.check(st, sw, { err: err, str: str, oneOf: oneOf, checkKeys: checkKeys, aliasFor: aliasFor, isObj: isObj, typeName: typeName, tones: BTONES }); // hook scales: its checks live in stage-scales.js
+      if (st.type === 'board') return BOARDM.check(st, sw, { err: err, str: str, oneOf: oneOf, checkKeys: checkKeys, aliasFor: aliasFor, isObj: isObj, typeName: typeName, suggest: suggest }); // hook board: its checks live in stage-board.js
       if (st.type === 'pull') return PULLM.check(st, sw, { err: err, str: str, oneOf: oneOf, checkKeys: checkKeys, aliasFor: aliasFor, isObj: isObj, typeName: typeName, suggest: suggest, tones: BTONES }); // hook pull: its checks live in stage-pull.js
       checkKeys(st, 'bars', sw);
       ['left', 'right', 'zero'].forEach(function (k) { str(st, k, sw, { max: BARS.side }); });
@@ -517,6 +634,7 @@
           else { checkKeys(s.callout, 'callout', w + ' callout'); oneOf(s.callout, 'kind', CALLOUTS, w + ' callout', 'callout'); str(s.callout, 'title', w + ' callout', { max: LIMITS.calloutTitle }); str(s.callout, 'text', w + ' callout', { req: true, max: LIMITS.calloutText, kind: 'callout' }); }
         }
         strList(s.changed, w, 'changed', LIMITS.changedItems, LIMITS.changed, '["Cache added", "Latency: 20 ms"]');
+        sideStep(s, w);
         if (!flat && s.show !== undefined) {
           if (typeof s.show === 'string') err(w + ': "show" must be an array. Write "show": [' + JSON.stringify(s.show) + '].');
           else if (!Array.isArray(s.show)) err(w + ': "show" must be an array of node or link ids.');
@@ -664,6 +782,7 @@
         if (Array.isArray(s.focus)) s.focus.forEach(function (id) { chk(id, w + ', focus'); });
       });
     }
+    if (layout === 'network' && sideSeen) notes.push('note (no action needed): "code", "counters", "memory" and "guess" in a step show only in the lesson layout. This page does not show them.');
     if (data.summary !== undefined) {
       if (!isObj(data.summary)) err('root: "summary" must be an object {"title", "body", "rows"}.');
       else {
@@ -692,6 +811,7 @@
   NORM_STAGE.dig = function (stage) { return digM().norm(stage); }; // hook dig
   NORM_STAGE.scales = function (stage) { return scalesM().norm(stage); }; // hook scales
   NORM_STAGE.pull = function (stage) { return pullM().norm(stage); }; // hook pull
+  NORM_STAGE.board = function (stage) { return boardM().norm(stage); }; // hook board
   function normStage(stage) {
     var n = NORM_STAGE[stage.type](stage);
     n.type = stage.type; n.unit = stage.unit || '';
@@ -716,7 +836,8 @@
       style: data.style || (layout === 'lesson' ? 'paper' : 'blueprint'), theme: data.theme || 'auto',
       meta: data.meta || [], facts: toPairs(data.facts || []) || [], outcomes: data.outcomes || [],
       summary: data.summary ? { title: data.summary.title, subtitle: data.summary.subtitle || '', body: data.summary.body || '', rows: toPairs(data.summary.rows || []) || [] } : null,
-      metrics: data.metrics || [], kinds: {}, nodes: [], links: [], steps: [], beats: [], packets: []
+      metrics: data.metrics || [], kinds: {}, nodes: [], links: [], steps: [], beats: [], packets: [],
+      code: data.code || [], counterTitle: data.counterTitle || 'Counters', hasSide: false
     };
     Object.keys(data.kinds || {}).forEach(function (k) { m.kinds[k] = { id: k, label: data.kinds[k].label || k, color: data.kinds[k].color }; });
     var byId = {};
@@ -754,8 +875,13 @@
         callout: s.callout ? { kind: s.callout.kind || 'idea', title: s.callout.title || '', text: s.callout.text } : null,
         changed: s.changed || [], labels: (s.labels || []).map(function (l, i) { return { i: i, at: l.at, text: l.text, tone: l.tone || 'info', icon: l.icon || '' }; }),
         status: s.status || {}, metrics: s.metrics || {}, info: toPairs(s.info || []) || [], show: s.show || [], focusSpec: s.focus, packets: [],
-        flat: s.stage !== undefined, sn: s.stage !== undefined ? normStage(s.stage) : null
+        flat: s.stage !== undefined, sn: s.stage !== undefined ? normStage(s.stage) : null,
+        codeOn: s.code || [],
+        counters: (s.counters || []).map(function (c) { return { label: c.label, value: c.chips === undefined ? String(c.value) : null, chips: c.chips === undefined ? null : c.chips.map(String), hot: !!c.hot, note: c.note || '' }; }),
+        memory: s.memory ? { title: s.memory.title || 'In memory', columns: s.memory.columns, rows: s.memory.rows.map(function (r) { return r.map(String); }), changed: s.memory.changed || null } : null,
+        guess: s.guess ? { q: s.guess.q, options: s.guess.options, answer: s.guess.answer, why: s.guess.why } : null
       };
+      if (st.counters.length || st.memory || st.guess) m.hasSide = true;
       (s.packets || []).forEach(function (p) {
         var path = p.path || [p.from, p.to], hops = [];
         for (var h = 0; h + 1 < path.length; h++) { var b = between(path[h], path[h + 1]); hops.push({ link: b.link.id, dir: b.dir, a: path[h], b: path[h + 1] }); if (b.dir > 0) b.link.fwd = true; else b.link.back = true; }
@@ -764,6 +890,7 @@
       });
       m.steps.push(st);
     });
+    if (m.code.length) m.hasSide = true;
     m.links.forEach(function (l) { if (!l.arrowSet && l.fwd && l.back) l.arrow = 'both'; });
     m.hasTime = m.packets.some(function (p) { return p.time; });
     m.hasSize = m.packets.some(function (p) { return p.size; });

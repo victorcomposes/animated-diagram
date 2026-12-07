@@ -11,6 +11,7 @@
     var LV = root.AD_STAGEVIEW_LINE ? root.AD_STAGEVIEW_LINE(env, svg, gTexts) : null; // the line stage: stageview-line.js
     var pv = root.AD_STAGEVIEW_PATH ? root.AD_STAGEVIEW_PATH(svg, env) : null; // shared-change path: the path stage draws into its own group of this layer
     var sv = root.AD_STAGEVIEW_SCALES ? root.AD_STAGEVIEW_SCALES(svg, env, gTexts) : null; // hook scales: its drawing lies under the texts
+    var bv = root.AD_STAGEVIEW_BOARD ? root.AD_STAGEVIEW_BOARD(svg, env, gTexts) : null; // hook board: its drawing lies under the texts
     var pl = root.AD_STAGEVIEW_PULL ? root.AD_STAGEVIEW_PULL(svg, env, gTexts) : null; // hook pull: its drawing lies under the texts
     var els = { bars: Object.create(null), texts: Object.create(null), lines: Object.create(null) }, last = { bars: [], texts: [], lines: [] };
     var PV = root.AD_STAGEVIEW_PANELS ? root.AD_STAGEVIEW_PANELS({ SV: SV, f2: f2, svg: svg, before: gTexts }) : null; // hook panels: its shapes lie under the texts
@@ -28,6 +29,7 @@
       if (pv) { pv.render(frame.kind === 'path' ? frame : null); if (frame.kind === 'path') frame = { bars: [], texts: [], lines: [] }; } // shared-change path
       if (sv) sv.render(frame.kind === 'scales' ? frame : null); // hook scales
       if (pl) pl.render(frame.kind === 'pull' ? frame : null); // hook pull
+      if (bv) bv.render(frame.kind === 'board' ? frame : null); // hook board
       last = frame;
       if (PV) PV.render(frame.panels || []); // hook panels
       if (DV) DV.render(frame.dig || null); // hook dig

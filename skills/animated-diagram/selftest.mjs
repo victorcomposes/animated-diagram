@@ -12,7 +12,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const CORE = require(path.join(here, 'engine', 'core.js'));
 const STAGES = require(path.join(here, 'engine', 'stages.js'));
-const files = process.argv.length > 2 ? process.argv.slice(2) : ['stages-bars-stress', 'stages-bars-stress-2', 'stages-mixed', 'stages-bars-worlds', 'stages-bars-lens', 'sunk-cost', 'stages-panels', 'stages-panels-stress', 'stages-line', 'stages-line-stress', 'stages-path', 'stages-path-stress', 'stages-dig', 'stages-dig-stress', 'stages-scales', 'stages-scales-stress', 'stages-pull', 'stages-pull-stress'].map((f) => path.join(here, 'examples', f + '.json'));
+const files = process.argv.length > 2 ? process.argv.slice(2) : ['stages-bars-stress', 'stages-bars-stress-2', 'stages-mixed', 'stages-bars-worlds', 'stages-bars-lens', 'sunk-cost', 'stages-panels', 'stages-panels-stress', 'stages-line', 'stages-line-stress', 'stages-path', 'stages-path-stress', 'stages-dig', 'stages-dig-stress', 'stages-scales', 'stages-scales-stress', 'stages-pull', 'stages-pull-stress', 'stages-board-two-pointers', 'stages-board-big-o', 'stages-board-linked-list', 'stages-board-bfs', 'stages-board-stress'].map((f) => path.join(here, 'examples', f + '.json'));
 
 // style 'paper' or 'blueprint' changes the estimated width a little, so both run
 const GEOMS = [
@@ -615,6 +615,103 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
     expect('pull a row that stays starts where it stood', Math.abs(low0.dot.x - lowEnd.dot.x) < 1e-6 && low0.dot.op === 1);
     const fadeOut = STAGES.interp(r.layouts[1], r3.layouts[2], 0.5, 0.1);
     expect('pull another run fades the old drawing out first', fadeOut.g.op < 1 && fadeOut.g.rows.some((x) => x.key === 'low')); }
+}
+/* ---------- board stage (stage-board.js): validation, geometry from outside, motion, and the side panels of a lesson step ---------- */
+{
+  const mk = (stage, extra) => Object.assign({ title: 'T', layout: 'lesson', style: 'paper', steps: [{ title: 'S', body: 'b', stage }] }, extra || {});
+  const cu = (id, x, o) => Object.assign({ id, x, y: 0, value: '1' }, o || {});
+  const msg = (stage, extra) => { try { return CORE.validate(mk(stage, extra)).join(' | '); } catch (e) { return 'THROW ' + e.message; } };
+  const B = (o) => Object.assign({ type: 'board', cubes: [cu('a', 0), cu('b', 1)] }, o);
+  const cases = [
+    ['no cubes', { type: 'board' }, /missing required field "cubes"/], ['empty cubes', B({ cubes: [] }), /"cubes" is empty/], ['81 cubes', B({ cubes: Array.from({ length: 81 }, (_, i) => cu('c' + i, i)) }), /has 81 items. The limit is 80/],
+    ['no id', B({ cubes: [{ x: 0, y: 0 }] }), /missing required field "id"/], ['duplicate id', B({ cubes: [cu('a', 0), cu('a', 1)] }), /duplicate id "a"/], ['bad id', B({ cubes: [cu('1a', 0)] }), /"id" must be a short word/],
+    ['no x', B({ cubes: [{ id: 'a', y: 0 }] }), /missing required field "x"/], ['text x', B({ cubes: [cu('a', '2')] }), /Remove the quotes: "x": 2/], ['same place', B({ cubes: [cu('a', 0), cu('b', 0)] }), /same place as cube 1/],
+    ['long value', B({ cubes: [cu('a', 0, { value: 'x'.repeat(7) })] }), /"value" is 7 characters, the limit is 6/], ['state typo', B({ cubes: [cu('a', 0, { state: 'hott' })] }), /Did you mean "hot"/], ['state alias', B({ cubes: [cu('a', 0, { state: 'active' })] }), /Use "hot"/],
+    ['size', B({ cubes: [cu('a', 0, { size: 5 })] }), /"size" is 5. Use a number from 0.2 to 1.5/], ['alias key', B({ cubes: [{ id: 'a', x: 0, y: 0, v: 1 }] }), /Rename it to "value"/],
+    ['unknown cube', B({ edges: [{ from: 'a', to: 'c' }] }), /"to" is unknown cube "c"/], ['cube typo', B({ pointers: [{ at: 'aa', text: 'p' }] }), /Did you mean "a"/], ['self edge', B({ edges: [{ from: 'a', to: 'a' }] }), /"from" and "to" are both "a"/],
+    ['null ref', B({ null: 'zz' }), /"null" is unknown cube "zz"/], ['callout ref', B({ callout: { at: 'zz', text: 't' } }), /"at" is unknown cube "zz"/], ['badge ref', B({ badges: { zz: 1 } }), /unknown cube "zz"/],
+    ['badge long', B({ badges: { a: 'xxxxx' } }), /the text is 5 characters, the limit is 4/], ['pointer text', B({ pointers: [{ at: 'a', text: 'x'.repeat(13) }] }), /"text" is 13 characters, the limit is 12/], ['5 pointers', B({ pointers: [1, 2, 3, 4, 5].map(() => ({ at: 'a', text: 'p' })) }), /"pointers" has 5 items. The limit is 4/],
+    ['board corners', B({ boards: [{ from: [3, 3], to: [1, 1] }] }), /must lie beyond "from"/], ['board pair', B({ boards: [{ from: 3, to: [1, 1] }] }), /"from" must be \[x, y\], two numbers/], ['board index', B({ boards: [{ from: [0, 0], to: [4, 1], index: 13 }] }), /"index" must be a whole number from 1 to 12/],
+    ['board note only', B({ boards: [{ from: [0, 0], to: [4, 1], note: 'n' }] }), /has a "note" but no "label"/], ['5 boards', B({ boards: [1, 2, 3, 4, 5].map((k) => ({ from: [k * 5, 0], to: [k * 5 + 4, 3] })) }), /"boards" has 5 items. The limit is 4/],
+    ['goal long', B({ goal: 'x'.repeat(29) }), /"goal" is 29 characters, the limit is 28/], ['tag blank', B({ tag: '  ' }), /"tag" is blank/], ['type alias', { type: 'iso', cubes: [cu('a', 0)] }, /Use "board"/], ['key alias', B({ blocks: [] }), /Rename it to "cubes"|unknown field "blocks"/], ['callout hot', B({ callout: { at: 'a', text: 't', hot: 'yes' } }), /"hot" must be true or false/]
+  ];
+  for (const [name, stage, re] of cases) { const m = msg(stage); expect('board message: ' + name, re.test(m), m.slice(0, 220)); }
+  expect('board valid', msg(B({ boards: [{ from: [-0.1, -0.1], to: [2, 1.5], index: 2, label: 'Row', note: '2 steps' }], edges: [{ from: 'a', to: 'b', hot: true }], arrows: [{ from: 'a', to: 'b' }], null: 'b', pointers: [{ at: 'a', text: 'head' }], callout: { at: 'b', text: 'target', hot: true }, badges: { a: 0, b: '1' }, tag: 'n = 2', goal: 'target = 14' })) === '');
+  for (const bad of [null, [], 5, { type: 'board', cubes: null }, { type: 'board', cubes: [null, 5, [], {}] }, B({ boards: [null, 3, { from: 'x', to: [] }] }), B({ edges: 'x', arrows: [null], pointers: [7], badges: [], callout: 4, null: 3 }), B({ goal: 7, tag: {} }), { type: 'board', cubes: 'x' }]) {
+    const m = msg(bad); expect('board malformed input does not crash: ' + JSON.stringify(bad).slice(0, 40), !/^THROW/.test(m), m.slice(0, 100));
+  }
+  // a cube id that is a name on Object.prototype: validation, layout and motion
+  { const d = mk(B({ cubes: [cu('constructor', 0), cu('toString', 1)], edges: [{ from: 'constructor', to: 'toString' }] })); expect('board prototype ids validate', CORE.validate(d).length === 0, CORE.validate(d)[0]);
+    const M = CORE.buildModel(d), r = STAGES.layoutRun(M, STAGES.runOf(M, 0), { W: 1050, H: 640, top: 84, bottom: 12, screen: 'desk', style: 'paper' }), L = r.layouts[0], f = STAGES.interp(null, L, 0.5, 0.5);
+    expect('board prototype ids move', f.g.cubes.length === 2, f.g.cubes.length + ' cubes'); }
+  // geometry from outside: one scale for the run, a cube that stays keeps its pixels, every cube and pill inside the stage and clear of the others
+  const hitB = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+  const GEO = GEOMS.concat([['wide 600', { W: 600, H: 560, top: 84, bottom: 12, screen: 'desk' }], ['phone 320', { W: 320, top: 150, bottom: 12, screen: 'phone', grow: true }]]);
+  for (const f of ['stages-board-two-pointers', 'stages-board-big-o', 'stages-board-linked-list', 'stages-board-bfs', 'stages-board-stress']) {
+    const data = JSON.parse(fs.readFileSync(path.join(here, 'examples', f + '.json'), 'utf8'));
+    for (const style of ['paper', 'blueprint']) {
+      const M = CORE.buildModel(Object.assign({}, data, { style }));
+      for (const [gn, g] of GEO) {
+        let si = 0;
+        while (si < M.steps.length) {
+          if (!M.steps[si].flat) { si++; continue; }
+          const run = STAGES.runOf(M, si), o = Object.assign({ style }, g); o.H = g.H || STAGES.need(M, run, o, 640);
+          const r = STAGES.layoutRun(M, run, o), A = r.layouts[run.from].area;
+          for (let s2 = run.from; s2 <= run.to; s2++) {
+            const L = r.layouts[s2], fails = [], P = r.layouts[run.from];
+            if (L.G.u !== P.G.u || L.G.ox !== P.G.ox || L.G.oy !== P.G.oy) fails.push('the drawing scale or origin changes inside a run');
+            Object.keys(L.hexes).forEach((id) => { const xs = L.hexes[id].map((q) => q[0]), ys = L.hexes[id].map((q) => q[1]); if (Math.min(...xs) < A.x0 - 0.5 || Math.max(...xs) > A.x1 + 0.5 || Math.min(...ys) < A.y0 - 0.5 || Math.max(...ys) > A.y1 + 0.5) fails.push('cube ' + id + ' is outside the stage'); });
+            L.late.pills.forEach((p) => { if (p.x0 < A.x0 - 0.5 || p.x1 > A.x1 + 0.5 || p.y0 < A.y0 - 0.5 || p.y1 > A.y1 + 0.5) fails.push('pill ' + p.key + ' is outside the stage'); });
+            const bx = L.late.pills.concat(L.late.badges); bx.forEach((p, i) => bx.slice(i + 1).forEach((q) => { if (hitB(p, q)) fails.push(p.key + ' overlaps ' + q.key); }));
+            if (L.cubes.some((c) => c.v && c.vf < (g.screen === 'phone' ? 9.5 : 11.5) - 0.01)) fails.push('a value is smaller than the floor');
+            if (s2 > run.from) { const Q = r.layouts[s2 - 1], q = new Map(Q.cubes.map((c) => [c.key, c])); M.steps[s2].sn.cubes.forEach((c) => { const old = M.steps[s2 - 1].sn.cubes.find((z) => z.id === c.id); if (old && old.x === c.x && old.y === c.y && old.s === c.s && old.h === c.h) { const n = L.cubes.find((z) => z.key === c.id), p0 = q.get(c.id); if (Math.abs(n.x - p0.x) > 1e-6 || Math.abs(n.y - p0.y) > 1e-6) fails.push('cube ' + c.id + ' does not keep its place'); } }); }
+            expect('board ' + f + ' ' + style + ' ' + gn + ' step ' + (s2 + 1), !fails.length && L.fits, fails.slice(0, 3).concat(L.problems.slice(0, 2)).join('; '));
+          }
+          si = run.to + 1;
+        }
+      }
+    }
+  }
+  // the label of a stack never stands on a cube: the fault of the mockup (Big-O at n = 8, the "8 steps" label behind the cubes)
+  { const M = CORE.buildModel(JSON.parse(fs.readFileSync(path.join(here, 'examples', 'stages-board-big-o.json'), 'utf8'))), L = STAGES.layoutRun(M, STAGES.runOf(M, 0), { W: 1050, H: 640, top: 84, bottom: 12, screen: 'desk', style: 'paper' }).layouts[2];
+    const lab = L.texts.find((t) => t.text === '8 steps'), CC = CORE.polyHitsBox ? CORE : null;
+    expect('board Big-O 8 steps label is clear of every cube', !!lab && !Object.keys(L.hexes).some((id) => CC.polyHitsBox(L.hexes[id], lab.box, 0)), lab ? JSON.stringify(lab.box) : 'no label'); }
+  // motion: a cube that stays slides to its place, a new cube drops and fades in, a cube that goes fades out, the late layer fades in over the second half, the timeline ends on the end frame
+  { const M = CORE.buildModel(JSON.parse(fs.readFileSync(path.join(here, 'examples', 'stages-board-linked-list.json'), 'utf8'))), r = STAGES.layoutRun(M, STAGES.runOf(M, 0), { W: 1050, H: 640, top: 84, bottom: 12, screen: 'desk', style: 'paper' });
+    const a = r.layouts[4], b = r.layouts[5], fa = STAGES.frameOf(a), fb = STAGES.frameOf(b), mid = STAGES.interp(a, b, 0.5, 0.5), n0 = fa.g.cubes.find((c) => c.key === 'n'), n1 = fb.g.cubes.find((c) => c.key === 'n'), nm = mid.g.cubes.find((c) => c.key === 'n');
+    expect('board a cube that stays slides', nm.x > Math.min(n0.x, n1.x) - 1e-6 && nm.x < Math.max(n0.x, n1.x) + 1e-6 && Math.abs(nm.x - (n0.x + n1.x) / 2) < 1e-6, n0.x + ' ' + nm.x + ' ' + n1.x);
+    expect('board the late layer is hidden halfway', mid.g.lateOp === 0 && mid.texts.every((t) => t.op === 0), mid.g.lateOp);
+    const e = STAGES.interp(a, b, 1, 1); expect('board the timeline ends on the end frame', JSON.stringify(e.g.cubes) === JSON.stringify(fb.g.cubes) && e.g.lateOp === 1);
+    const first = STAGES.interp(null, r.layouts[0], 0.4, 0.4); expect('board a new cube drops in and fades in', first.g.cubes.every((c, i) => c.op < 1 && c.y < STAGES.frameOf(r.layouts[0]).g.cubes.find((z) => z.key === c.key).y), '');
+    const gone = JSON.parse(JSON.stringify(M)); void gone;
+    const s0 = r.layouts[0], s2x = r.layouts[2]; expect('board a cube that is new appears with the step', !STAGES.frameOf(s0).g.cubes.some((c) => c.key === 'n') && STAGES.frameOf(s2x).g.cubes.some((c) => c.key === 'n'));
+    const rm = STAGES.interp(s2x, s0, 0.5, 0.5); expect('board a cube that goes fades out', rm.g.cubes.find((c) => c.key === 'n').op < 1 && rm.g.cubes.find((c) => c.key === 'n').op > 0);
+    const ap = STAGES.interp(r.layouts[0], { ...STAGES.layoutRun(CORE.buildModel(Object.assign(JSON.parse(fs.readFileSync(path.join(here, 'examples', 'stages-board-bfs.json'), 'utf8')), { style: 'paper' })), { from: 0, to: 4, type: 'board' }, { W: 1050, H: 640, top: 84, bottom: 12, screen: 'desk', style: 'paper' }).layouts[0], run: 99 }, 0.5, 0.2);
+    expect('board another run fades the old drawing out first', ap.g.op < 1 && ap.g.cubes.some((c) => c.key === 'a')); }
+  // the text alternative names the cubes, the pointers and the goal
+  { const d = mk(B({ pointers: [{ at: 'a', text: 'head' }], null: 'b', goal: 'target = 14', badges: { a: 0 } })), t = STAGES.describe(CORE.buildModel(d).steps[0].sn);
+    expect('board describe', /Isometric board of 2 cubes/.test(t) && /Tag "head" is on the cube 1/.test(t) && /points to null/.test(t) && /Goal: target = 14/.test(t), t); }
+}
+/* ---------- side panels of a lesson step: code, counters, memory and guess ---------- */
+{
+  const mk = (step, extra) => Object.assign({ title: 'T', layout: 'lesson', style: 'paper', nodes: [{ id: 'a', label: 'A', icon: 'server', col: 0, row: 0 }], code: ['a', 'b', 'c'], steps: [Object.assign({ title: 'S', body: 'b' }, step)] }, extra || {});
+  const msg = (step, extra) => { try { return CORE.validate(mk(step, extra)).join(' | '); } catch (e) { return 'THROW ' + e.message; } };
+  const mem = (o) => Object.assign({ columns: ['Address', 'Value'], rows: [['0x14', '45']] }, o), gs = (o) => Object.assign({ q: 'Which?', options: ['One', 'Two'], answer: 1, why: 'Because.' }, o);
+  const cases = [
+    ['code long line', {}, /"code" line 1 is 41 characters, the limit is 40/, { code: ['x'.repeat(41)] }], ['code type', {}, /"code" must be an array of strings/, { code: 'a' }], ['code 17', {}, /has 17 lines. The limit is 16/, { code: Array.from({ length: 17 }, () => 'a') }],
+    ['step code no root', { code: [1] }, /the top level has no "code"/, { code: undefined }], ['step code out', { code: [4] }, /names line 4, but the lesson code has 3 lines. Use 1 to 3/], ['step code zero', { code: [0] }, /Lines count from 1/], ['step code twice', { code: [1, 1] }, /names line 1 twice/], ['step code text', { code: ['1'] }, /must be an array of line numbers, counted from 1/],
+    ['counter none', { counters: [{ label: 'L' }] }, /missing "value" \(a number\) or "chips"/], ['counter both', { counters: [{ label: 'L', value: 1, chips: ['a'] }] }, /either "value" or "chips", not both/], ['counter label', { counters: [{ value: 1 }] }, /missing required field "label"/], ['counter 5', { counters: [1, 2, 3, 4, 5].map((k) => ({ label: 'L' + k, value: k })) }, /has 5 rows. The limit is 4/],
+    ['counter chip long', { counters: [{ label: 'L', chips: ['abcde'] }] }, /chip 1 is 5 characters, the limit is 4/], ['counter hot', { counters: [{ label: 'L', value: 1, hot: 'yes' }] }, /"hot" must be true or false/], ['counter value type', { counters: [{ label: 'L', value: {} }] }, /"value" must be a short text or a number/],
+    ['memory cells', { memory: mem({ rows: [['0x14']] }) }, /row 1 has 1 cells, but there are 2 columns/], ['memory changed', { memory: mem({ changed: [2, 1] }) }, /"changed" is \[2,1\], but the table has 1 row and 2 columns/], ['memory changed type', { memory: mem({ changed: 'x' }) }, /"changed" must be \[row, column\]/], ['memory columns', { memory: mem({ columns: ['A'] }) }, /"columns" must be 2 to 4 names/], ['memory 7 rows', { memory: mem({ rows: Array.from({ length: 7 }, () => ['a', 'b']) }) }, /has 7 rows. The limit is 6/],
+    ['guess answer high', { guess: gs({ answer: 2 }) }, /"answer" is 2, but there are 2 options, numbered 0 to 1/], ['guess answer type', { guess: gs({ answer: 'two' }) }, /"answer" must be the number of the right option, counted from 0/], ['guess options 1', { guess: gs({ options: ['One'] }) }, /"options" must be 2 to 4 answers/], ['guess options 5', { guess: gs({ options: ['a', 'b', 'c', 'd', 'e'] }) }, /It has 5/], ['guess no why', { guess: { q: 'Q', options: ['a', 'b'], answer: 0 } }, /missing required field "why"/], ['guess no q', { guess: { options: ['a', 'b'], answer: 0, why: 'w' } }, /missing required field "q"/], ['guess alias', { guess: { question: 'Q', options: ['a', 'b'], answer: 0, why: 'w' } }, /Rename it to "q"/], ['guess long option', { guess: gs({ options: ['x'.repeat(33), 'b'] }) }, /"options" must be 2 to 4 answers of 32 characters/]
+  ];
+  for (const [name, step, re, extra] of cases) { const m = msg(step, extra); expect('side panel message: ' + name, re.test(m), m.slice(0, 220)); }
+  expect('side panels valid', msg({ code: [1, 3], counters: [{ label: 'A', value: 1, hot: true }, { label: 'Q', chips: ['A', 'B'], note: 'front first' }], memory: mem({ changed: [1, 2] }), guess: gs() }) === '');
+  for (const bad of [{ code: null }, { counters: [null, 5, []] }, { counters: 'x' }, { memory: [] }, { memory: { columns: null, rows: [null] } }, { guess: null }, { guess: { q: 5, options: [{}], answer: NaN, why: [] } }]) { const m = msg(bad); expect('side panels do not crash: ' + JSON.stringify(bad).slice(0, 40), !/^THROW/.test(m), m.slice(0, 100)); }
+  const net = CORE.validate({ title: 'T', layout: 'network', nodes: [{ id: 'a', label: 'A', icon: 'server', col: 0, row: 0 }], code: ['x'], steps: [{ title: 'S', guess: gs() }] });
+  expect('side panels in the network layout are a note, not an error', net.length === 0 && net.notes.some((n) => /"code" shows only in the lesson layout/.test(n)) && net.notes.some((n) => /"guess" in a step show only in the lesson layout/.test(n)), net.join(' | ') + ' ' + net.notes.join(' | '));
+  const M = CORE.buildModel(mk({ counters: [{ label: 'A', value: 3 }, { label: 'Q', chips: ['A'] }], memory: mem({}), guess: gs(), code: [2] }));
+  expect('side panels reach the model', M.hasSide && M.steps[0].counters[0].value === '3' && M.steps[0].counters[1].chips[0] === 'A' && M.steps[0].memory.title === 'In memory' && M.steps[0].guess.answer === 1 && M.steps[0].codeOn[0] === 2 && M.code.length === 3);
 }
 // R1-07 contrast of the flat stage tokens
 {

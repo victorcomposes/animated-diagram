@@ -61,6 +61,7 @@
   function applyTheme() { root.setAttribute('data-theme', effTheme()); syncThemeButtons(); }
   root.setAttribute('data-style', M.style);
   root.setAttribute('data-layout', M.layout);
+  if (M.hasSide) root.setAttribute('data-side', '1'); // the lesson has code, counters, memory or a guess: the step panel needs the room
   if (mq && mq.addEventListener) mq.addEventListener('change', function () { if (themeMode === 'auto') applyTheme(); });
 
   /* ---------- embed mode: the host sets the theme, the page reports each step ---------- */
@@ -491,7 +492,7 @@
         await tween(280, function (p) { setLayers(1 - p, p); }, E.sine);
       }
       setLayers(0, 1); FL.moving = true;
-      await tween(L.type === 'pull' ? L.dur : 650, function (p, raw) { if (FL.gen === gen) FL.view.render(ST.interp(from, first || L, p, raw)); }, L.type === 'pull' ? E.lin : E.cub); // a pull stage plays its own timeline (interp reads raw) over its own duration
+      await tween(L.dur || 650, function (p, raw) { if (FL.gen === gen) FL.view.render(ST.interp(from, first || L, p, raw)); }, L.type === 'pull' ? E.lin : E.cub); // a pull stage plays its own timeline (interp reads raw) over its own duration
       if (FL.gen !== gen) return; // the stage was resized: showFlat drew the end state of the new layout, or carries on
     }
     if (first) {
@@ -733,6 +734,7 @@
       '<div class="keys"><kbd>&larr;</kbd><kbd>&rarr;</kbd> step <kbd>R</kbd> replay <kbd>Space</kbd> pause</div>';
     ui.narrTop = narr.querySelector('.eyebrow'); ui.narrTag = narr.querySelector('.pill.tag'); ui.narrBody = narr.querySelector('.narr-body');
     ui.prev = narr.querySelector('[data-a=prev]'); ui.next = narr.querySelector('[data-a=next]');
+    if (M.hasSide) ui.narrBody.setAttribute('data-scroller', ''); // a step with code, counters, memory or a guess may need more room than the panel has: the panel scrolls by design
     ui.srStep = H('div', 'sr-only', narr); // the diagram in words, for screen readers
     ui.prev.addEventListener('click', function () { gotoStep(Math.max(0, S.active - 1), false); });
     ui.next.addEventListener('click', function () { var s = Math.max(0, S.active); gotoStep(s < M.steps.length - 1 ? s + 1 : 0, false); });
@@ -765,9 +767,61 @@
     if (key && !app.contains(a)) { var b = app.querySelector(key); if (b && !b.disabled) b.focus({ preventScroll: true }); }
     else if (a && a.disabled && key) { var alt = app.querySelector(key.indexOf('prev') >= 0 ? '[data-a="next"]' : key.indexOf('back') >= 0 ? '[data-a="step"]' : key); if (alt && !alt.disabled) alt.focus({ preventScroll: true }); }
   }
-  function fitNextLabel(btn, span, text) {
+  function fitNextLabel(btn, span, text, alt) {
     span.textContent = text;
-    if (span.scrollWidth > span.clientWidth + 1) span.textContent = text === 'Replay' ? text : 'Next';
+    if (span.scrollWidth > span.clientWidth + 1) span.textContent = alt || (text === 'Replay' ? text : 'Next');
+  }
+  /* ---------- side panels of a lesson step: guess, code, counters, memory ---------- */
+  var GUESS = {}; // the option the reader chose, by step
+  function guessLocked(si) { return !isNet && si >= 0 && !!M.steps[si].guess && GUESS[si] === undefined; }
+  function guessHTML(si) {
+    var g = M.steps[si].guess; if (!g) return '';
+    var a = GUESS[si];
+    return '<div class="guess" role="group" aria-label="Guess first"><span class="g-k">Guess first</span><span class="g-q">' + esc(g.q) + '</span><div class="g-opts">' +
+      g.options.map(function (o, j) { return '<button type="button" class="g-opt' + (a === undefined ? '' : j === g.answer ? ' right' : j === a ? ' wrong' : '') + '" data-j="' + j + '"' + (a !== undefined ? ' aria-disabled="true"' : '') + '>' + esc(o) + '</button>'; }).join('') + '</div>' +
+      (a !== undefined ? '<p class="g-why" role="status"><b>' + (a === g.answer ? 'Right. ' : 'Not quite. ') + '</b>' + esc(g.why) + '</p>' : '') + '</div>';
+  }
+  function codeHTML(st) {
+    if (!M.code.length) return '';
+    return '<section class="sp"><small class="sp-h">Code</small><ol class="sp-code" data-scroller aria-label="Code">' + M.code.map(function (ln, j) { var on = st.codeOn.indexOf(j + 1) >= 0; return '<li' + (on ? ' class="on" aria-current="true"' : '') + '><i>' + (j + 1) + '</i><span>' + esc(ln) + '</span></li>'; }).join('') + '</ol></section>';
+  }
+  function countersHTML(st) {
+    if (!st.counters.length) return '';
+    return '<section class="sp"><small class="sp-h">' + esc(M.counterTitle) + '</small><ul class="sp-cnt">' + st.counters.map(function (c) {
+      return '<li' + (c.hot ? ' class="hot"' : '') + '><span class="cl">' + esc(c.label) + (c.note ? '<em>' + esc(c.note) + '</em>' : '') + '</span>' +
+        (c.chips ? '<span class="sp-chips">' + (c.chips.length ? c.chips.map(function (x) { return '<b>' + esc(x) + '</b>'; }).join('') : '<small>none</small>') + '</span>' : '<b class="num">' + esc(c.value) + '</b>') + '</li>';
+    }).join('') + '</ul></section>';
+  }
+  function memoryHTML(st) {
+    var m = st.memory; if (!m) return '';
+    return '<section class="sp"><small class="sp-h">' + esc(m.title) + '</small><table class="sp-mem"><thead><tr>' + m.columns.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      m.rows.map(function (r, i) { return '<tr>' + r.map(function (x, k) { var ch = m.changed && m.changed[0] === i + 1 && m.changed[1] === k + 1; return '<td' + (ch ? ' class="chg"' : '') + '>' + esc(x) + (ch ? '<span class="sr-only"> (changed)</span>' : '') + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></section>';
+  }
+  // Next stays locked until the reader answers the guess of the step. The stepper dots and the Back button stay free.
+  function applyLock(si) {
+    if (isNet) return;
+    var lk = guessLocked(si), next = M.steps[si + 1], text = lk ? 'Answer to continue' : next ? next.short : 'Replay', alt = lk ? 'Answer first' : undefined;
+    ui.next.disabled = lk;
+    ui.next.setAttribute('aria-label', lk ? 'Answer the question to continue' : next ? 'Next step: ' + next.title : 'Replay from step 1');
+    fitNextLabel(ui.next, ui.next.querySelector('.nx-t'), text, alt);
+    if (ui.mbar) {
+      var mn = ui.mbar.querySelector('[data-m=next]'); mn.disabled = lk;
+      mn.setAttribute('aria-label', lk ? 'Answer the question to continue' : next ? 'Next step: ' + next.title : 'Replay from step 1');
+      fitNextLabel(mn, ui.mbar.querySelector('.mb-next'), text, alt);
+    }
+  }
+  function bindGuess(si) {
+    var el = ui.narrBody.querySelector('.guess'); if (!el) return;
+    [].forEach.call(el.querySelectorAll('.g-opt'), function (b) {
+      b.addEventListener('click', function () {
+        if (GUESS[si] !== undefined) return;
+        var j = +b.getAttribute('data-j'), g = M.steps[si].guess;
+        GUESS[si] = j;
+        el.outerHTML = guessHTML(si); bindGuess(si);
+        var again = ui.narrBody.querySelector('.g-opt[data-j="' + j + '"]'); if (again) again.focus({ preventScroll: true });
+        applyLock(si); announce((j === g.answer ? 'Right. ' : 'Not quite. ') + g.why); updateMore();
+      });
+    });
   }
   function srSummary(si) {
     var st = M.steps[si], nodesNow = M.nodes.filter(function (n) { return n.appear <= si; }).map(function (n) { return n.label + (n.sub ? ' (' + n.sub + ')' : ''); });
@@ -797,12 +851,11 @@
         var s = si < 0 ? 0 : si, st2 = M.steps[s], next = M.steps[s + 1];
         ui.narrTop.textContent = 'Step ' + (s + 1) + ' of ' + M.steps.length;
         ui.narrTag.textContent = st2.tag; ui.narrTag.hidden = !st2.tag; ui.narrTag.className = 'pill tag t' + (s % 4);
-        ui.narrBody.innerHTML = '<h3>' + esc(st2.title) + '</h3>' + paras(st2.body) + calloutHTML(st2.callout) + panelCallouts(s) +
+        ui.narrBody.innerHTML = '<h3>' + esc(st2.title) + '</h3>' + paras(st2.body) + calloutHTML(st2.callout) + guessHTML(s) + panelCallouts(s) + codeHTML(st2) + countersHTML(st2) + memoryHTML(st2) +
           (st2.changed.length ? '<div class="changed"><small>New this step</small><ul>' + st2.changed.map(function (c) { return '<li><i>+</i><span>' + rich(c) + '</span></li>'; }).join('') + '</ul></div>' : '');
         ui.prev.disabled = s === 0;
-        ui.next.setAttribute('aria-label', next ? 'Next step: ' + next.title : 'Replay from step 1');
-        fitNextLabel(ui.next, ui.next.querySelector('.nx-t'), next ? next.short : 'Replay');
         ui.next.querySelector('.nx-g').innerHTML = glyph(next ? 'arrow' : 'retry');
+        bindGuess(s);
         var nodesNow = M.nodes.filter(function (n) { return n.appear <= s; }).map(function (n) { return n.label + (n.sub ? ' (' + n.sub + ')' : ''); });
         ui.srStep.textContent = st2.flat ? ST.describe(st2.sn) : 'Diagram: ' + nodesNow.join(', ') + '. ' + st2.packets.map(function (pk) { return M.nodeById[pk.from].label + ' sends ' + (pk.label || M.kinds[pk.kind].label) + ' to ' + M.nodeById[pk.to].label + (pk.drop ? ', and it is lost' : '') + '.'; }).join(' ') + ' ' + st2.labels.map(function (l) { return (M.nodeById[l.at] ? M.nodeById[l.at].label : l.at) + ': ' + l.text + '.'; }).join(' ');
         swapAnim(ui.narrBody);
@@ -811,9 +864,8 @@
         if (ui.mbar) {
           ui.mbar.querySelector('.mb-count').textContent = (s + 1) + ' of ' + M.steps.length;
           ui.mbar.querySelector('[data-m=prev]').disabled = s === 0;
-          ui.mbar.querySelector('[data-m=next]').setAttribute('aria-label', next ? 'Next step: ' + next.title : 'Replay from step 1');
-          fitNextLabel(ui.mbar.querySelector('[data-m=next]'), ui.mbar.querySelector('.mb-next'), next ? next.short : 'Replay');
         }
+        applyLock(s);
       }
     });
     updateMore();
@@ -1403,7 +1455,7 @@
     }
     if (/INPUT|SELECT|TEXTAREA/.test(tag)) return;
     if (e.key === ' ' && (tag === 'BUTTON' || tag === 'A') && kbFocus) return; // keyboard focus: Space presses the button
-    if (e.key === 'ArrowRight') { if (isNet) stepBeat(); else if (S.active < M.steps.length - 1) gotoStep(S.active + 1, false); e.preventDefault(); }
+    if (e.key === 'ArrowRight') { if (isNet) stepBeat(); else if (guessLocked(S.active)) announce('Answer the question to continue.'); else if (S.active < M.steps.length - 1) gotoStep(S.active + 1, false); e.preventDefault(); }
     else if (e.key === 'ArrowLeft') { if (isNet) backStep(); else gotoStep(Math.max(0, S.active - 1), false); e.preventDefault(); }
     else if (e.key === 'r' || e.key === 'R') { gotoStep(Math.max(0, S.active), false); }
     else if (e.key === ' ') { e.preventDefault(); if (isNet) onPlayBtn(); else togglePause(); }

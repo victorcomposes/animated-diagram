@@ -12,6 +12,7 @@
   var PATH = typeof module === 'object' && module.exports ? require('./stage-path.js') : self.AD_STAGE_PATH; // shared-change path: the path stage lives in stage-path.js
   var SCALES = typeof module === 'object' && module.exports ? require('./stage-scales.js') : self.AD_STAGE_SCALES; // hook scales: the scales stage lives in stage-scales.js
   var PULL = typeof module === 'object' && module.exports ? require('./stage-pull.js') : self.AD_STAGE_PULL; // hook pull: the pull stage lives in stage-pull.js
+  var BOARD = typeof module === 'object' && module.exports ? require('./stage-board.js') : self.AD_STAGE_BOARD; // hook board: the board stage lives in stage-board.js
   var GAP_LABEL = 16, GAP_TEXT = 6, GAP_NOTE = 16, STUB = 8, MIN_BAR = 3;
   var EMPTY = { bars: [], texts: [], lines: [] };
   // the panels stage (stage-panels.js): in Node a require, in the page a global that build.mjs loads only for a lesson with a panels step
@@ -216,6 +217,7 @@
     if (run.type === 'path') return PATH.layoutRun(M, run, o); // shared-change path
     if (run.type === 'scales') return SCALES.layoutRun(M, run, o); // hook scales
     if (run.type === 'pull') return PULL.layoutRun(M, run, o); // hook pull
+    if (run.type === 'board') return BOARD.layoutRun(M, run, o); // hook board
     var scr = esize(o), padX = scr.pad, area = { x0: padX, x1: o.W - padX, y0: o.top, y1: o.H - o.bottom }, W = area.x1 - area.x0;
     var stats = runStats(M, run, o, scr), res = placeRun(M, run, o, scr, area, stats, pickGeometry(stats, area.x0, W, o));
     if (res.mode === 'stacked' && !allFit(res)) { // the stacked rows are too tall for the stage: try the wide rows, with the notes in the step panel
@@ -270,6 +272,7 @@
     if (run.type === 'path') return PATH.need(M, run, o); // shared-change path
     if (run.type === 'scales') return SCALES.need(M, run, o, cap); // hook scales
     if (run.type === 'pull') return PULL.need(M, run, o, cap); // hook pull
+    if (run.type === 'board') return BOARD.need(M, run, o, cap); // hook board
     function worst(from) { var r = layoutRun(M, run, Object.assign({}, o, { H: 1e6, from: from })), h = 0; for (var s in r.layouts) h = Math.max(h, r.layouts[s].need); return Math.ceil(h); }
     var full = worst('full');
     return full <= cap ? full : worst('compact');
@@ -284,6 +287,7 @@
     if (L.type === 'path') return PATH.frameOf(L); // shared-change path
     if (L.type === 'scales') return SCALES.frameOf(L); // hook scales
     if (L.type === 'pull') return PULL.frameOf(L); // hook pull
+    if (L.type === 'board') return BOARD.frameOf(L); // hook board
     return {
       bars: L.bars.map(function (b) { return { id: b.id, side: b.side, x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, tone: b.tone, look: b.look, own: b.row }; }),
       texts: L.texts.map(function (t) { return { key: t.key, text: t.text, cls: t.cls, px: t.px, x: t.x, cy: t.cy, anchor: t.anchor, own: t.own, op: 1 }; }),
@@ -303,6 +307,7 @@
     if ((b || a) && (b || a).type === 'path') return PATH.interp(a, b, p, raw); // shared-change path
     if ((b || a) && (b || a).type === 'scales') return SCALES.interp(a, b, p, raw); // hook scales
     if ((b || a) && (b || a).type === 'pull') return PULL.interp(a, b, p, raw); // hook pull
+    if ((b || a) && (b || a).type === 'board') return BOARD.interp(a, b, p, raw); // hook board
     if (a && b && a.run !== b.run) a = apart(a);
     var A = frameOf(a), B = frameOf(b), out = { bars: [], texts: [], lines: [] }, ba = byKey(A.bars, 'id'), bb = byKey(B.bars, 'id');
     B.bars.forEach(function (n) {
@@ -349,6 +354,7 @@
     if (sn.type === 'path') return PATH.describe(sn); // shared-change path
     if (sn.type === 'scales') return SCALES.describe(sn); // hook scales
     if (sn.type === 'pull') return PULL.describe(sn); // hook pull
+    if (sn.type === 'board') return BOARD.describe(sn); // hook board
     var out = ['Bar chart.'];
     if (sn.readings) out.push('A lens with two readings: "' + sn.readings[0].name + '", then "' + sn.readings[1].name + '". The chart ends on the second.');
     if (sn.left) out.push('Left side: ' + sn.left + '.');
@@ -399,7 +405,7 @@
           if (L.dropped.some(function (d) { return d.kind === 'note'; })) msgs.push('note (no action needed, estimated): ' + on + 'step ' + (s + 1) + ' lists the row notes in the step panel, because the chart has no room beside the bars. To show them on the chart, shorten them.');
           if (L.dropped.some(function (d) { return d.kind === 'caption'; })) msgs.push('note (no action needed, estimated): ' + on + 'step ' + (s + 1) + ' lists the caption in the step panel, because the chart has no room for it. To show it on the chart, shorten it.');
           if (run.type === 'path') PATH.notes(L, s, on, msgs); // shared-change path
-          if (!L.fits) msgs.push('note (action suggested, estimated): ' + on + 'step ' + (s + 1) + ' does not fit its stage. ' + (run.type === 'scales' ? 'Remove a weight or shorten the weight texts.' : run.type === 'pull' ? 'Remove a row, drop some ticks or shorten the texts.' : 'Remove a row or shorten the texts.'));
+          if (!L.fits) msgs.push('note (action suggested, estimated): ' + on + 'step ' + (s + 1) + ' does not fit its stage. ' + (run.type === 'scales' ? 'Remove a weight or shorten the weight texts.' : run.type === 'pull' ? 'Remove a row, drop some ticks or shorten the texts.' : run.type === 'board' ? 'Remove a cube or shorten the pill texts. ' + L.problems.slice(0, 2).join('; ') + '.' : 'Remove a row or shorten the texts.'));
           msgs.forEach(function (m) { if (!seen[m]) { seen[m] = 1; out.push(m); } });
         }
         si = run.to + 1;

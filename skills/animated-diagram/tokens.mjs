@@ -51,6 +51,20 @@ export function checkTokens(cssFile) {
       need('thin ' + tone + ' bar (tone colour mixed 70% with --text)', worst(mix(tc, 0.7, col('text'))), 3);
     }
     need('hatched and outline bars (--muted outline)', worst(col('muted')), 3);
+    // stage board: the colours of the cubes are the same in both styles. Value text on every face, the numbers on the board front, white text on the accent fill, and the accent line against the stage.
+    {
+      const read = (re) => { const m = re.exec(css); const o = {}; if (m) m[1].replace(/--([\w-]+):\s*([^;]+);/g, (_, k, v) => { o[k] = v.trim(); }); return o; };
+      const BT = Object.assign(read(/\n\.f-board \{([^}]*)\}/), theme === 'dark' ? read(/\[data-theme="dark"\] \.f-board \{([^}]*)\}/) : {}), AC = read(/:root \{ (--b-acc:[^}]*)\}/);
+      if (!BT['b-top'] || !AC['b-acc-fill']) fails.push(tag + ': the stage board tokens were not found');
+      else {
+        const bc = (k) => parseColor(BT[k]), ink = parseColor('#1d1d1d'), faces = { 'plain': 'b-l', 'hot': 'b-hot-l', 'done': 'b-ok' }; // the text stands on the left face of a cube
+        for (const [what, k] of Object.entries(faces)) need('cube value text on the left face of a ' + what + ' cube', ratio(ink, bc(k)), 4.5);
+        need('board numbers on the board front (#f4efe7 on --b-side)', ratio(parseColor('#f4efe7'), bc('b-side')), 4.5);
+        need('white text on the accent fill (pills, badges, counters)', ratio(parseColor('#ffffff'), parseColor(AC['b-acc-fill'])), 4.5);
+        need('the accent line (--b-acc) on the stage', worst(parseColor(AC['b-acc'])), 3);
+        need('the cube outline (--b-ink) on the stage', worst(bc('b-ink')), 3);
+      }
+    }
     // stage panels: the text in a bubble and under a figure, the frames and the figure of each tone colour. The tone hue and saturation come from the .tone-* rules of the stylesheet.
     const quiet = col('panel-2'), bubble = col('pill-bg'), tcol = {};
     for (const m of css.matchAll(/\.tone-(\w+)\s*\{\s*--h:\s*(\d+);\s*--s:\s*(\d+)%;\s*\}/g)) tcol[m[1]] = [+m[2], +m[3]];
