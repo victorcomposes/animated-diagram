@@ -1,0 +1,84 @@
+{
+  "title": "Guessed against actual",
+  "subtitle": "A lesson that uses a guessed line",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": ["Line stage", "Beginner"],
+  "steps": [
+    {
+      "title": "You guessed week 4",
+      "tag": "The guess",
+      "body": "The plan says the work ends at week 4. The dashed line shows the guess.",
+      "stage": {
+        "type": "line",
+        "x": "weeks",
+        "upTo": 4,
+        "series": [
+          {
+            "id": "guess",
+            "label": "You guessed",
+            "points": [[0, 0], [4, 100]],
+            "text": "week 4",
+            "tone": "muted",
+            "guess": true
+          }
+        ]
+      }
+    },
+    {
+      "title": "The work runs on",
+      "tag": "Reality",
+      "body": "The work ran on. The solid line grows toward week 9.",
+      "stage": {
+        "type": "line",
+        "x": "weeks",
+        "upTo": 6,
+        "series": [
+          {
+            "id": "guess",
+            "label": "You guessed",
+            "points": [[0, 0], [4, 100]],
+            "text": "week 4",
+            "tone": "muted",
+            "guess": true
+          },
+          {
+            "id": "real",
+            "label": "It was",
+            "points": [[0, 0], [2, 15], [4, 38], [6, 62], [9, 100]],
+            "text": "week 9",
+            "tone": "error"
+          }
+        ]
+      }
+    },
+    {
+      "title": "It took 9 weeks",
+      "tag": "The result",
+      "body": "The solid line reaches the finish at week 9. The gap between the two end points is five weeks.",
+      "stage": {
+        "type": "line",
+        "x": "weeks",
+        "upTo": 9,
+        "series": [
+          {
+            "id": "guess",
+            "label": "You guessed",
+            "points": [[0, 0], [4, 100]],
+            "text": "week 4",
+            "tone": "muted",
+            "guess": true
+          },
+          {
+            "id": "real",
+            "label": "It was",
+            "points": [[0, 0], [2, 15], [4, 38], [6, 62], [9, 100]],
+            "text": "week 9",
+            "tone": "error"
+          }
+        ],
+        "gap": "+5 weeks"
+      }
+    }
+  ]
+}

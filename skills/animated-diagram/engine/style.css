@@ -579,6 +579,7 @@ li:not(:last-child) > .st::after { content: ""; position: absolute; left: 19px; 
 .fl-mk { stroke: var(--muted); stroke-width: 1.6; stroke-dasharray: 4 5; }
 [data-style="paper"] .fl-dot .fb-r { stroke-width: 2; }
 [data-style="blueprint"] .fl-dot .fb-r { stroke-width: 2; fill: color-mix(in srgb, var(--tc) 70%, transparent); }
+.fl-gp { fill: none; stroke: var(--b-acc); stroke-width: 2.6; stroke-linecap: round; } /* the bracket of the gap between a guess and what happened: the coral accent of the board stage */
 /* end stage line */
 /* stage path */
 .f-path { pointer-events: none; }

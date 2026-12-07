@@ -12,7 +12,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const CORE = require(path.join(here, 'engine', 'core.js'));
 const STAGES = require(path.join(here, 'engine', 'stages.js'));
-const files = process.argv.length > 2 ? process.argv.slice(2) : ['stages-bars-stress', 'stages-bars-stress-2', 'stages-mixed', 'stages-bars-worlds', 'stages-bars-lens', 'sunk-cost', 'stages-panels', 'stages-panels-stress', 'stages-line', 'stages-line-stress', 'stages-path', 'stages-path-stress', 'stages-dig', 'stages-dig-stress', 'stages-scales', 'stages-scales-stress', 'stages-pull', 'stages-pull-stress', 'stages-board-two-pointers', 'stages-board-big-o', 'stages-board-linked-list', 'stages-board-bfs', 'stages-board-stress', 'stages-timeline', 'stages-timeline-stress', 'stages-tally', 'stages-tally-stress', 'stages-subset', 'stages-subset-stress', 'stages-scales-struck', 'stages-scales-struck-stress', 'stages-panels-thought', 'stages-panels-thought-stress', 'stages-path-pastmark'].map((f) => path.join(here, 'examples', f + '.json'));
+const files = process.argv.length > 2 ? process.argv.slice(2) : ['stages-bars-stress', 'stages-bars-stress-2', 'stages-mixed', 'stages-bars-worlds', 'stages-bars-lens', 'sunk-cost', 'stages-panels', 'stages-panels-stress', 'stages-line', 'stages-line-stress', 'stages-path', 'stages-path-stress', 'stages-dig', 'stages-dig-stress', 'stages-scales', 'stages-scales-stress', 'stages-pull', 'stages-pull-stress', 'stages-board-two-pointers', 'stages-board-big-o', 'stages-board-linked-list', 'stages-board-bfs', 'stages-board-stress', 'stages-timeline', 'stages-timeline-stress', 'stages-tally', 'stages-tally-stress', 'stages-subset', 'stages-subset-stress', 'stages-scales-struck', 'stages-scales-struck-stress', 'stages-panels-thought', 'stages-panels-thought-stress', 'stages-path-pastmark', 'stages-line-guess', 'stages-line-guess-stress'].map((f) => path.join(here, 'examples', f + '.json'));
 
 // style 'paper' or 'blueprint' changes the estimated width a little, so both run
 const GEOMS = [
@@ -346,6 +346,59 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
     ['type alias', { type: 'graph', series: good }, /Use "line"/], ['field alias', { type: 'line', series: good, upto: 3 }, /Rename it to "upTo"/], ['field typo', { type: 'line', series: good, mark: [] }, /Did you mean "marks"/]
   ];
   for (const [name, stage, re] of cases) expect('line message: ' + name, re.test(msg(stage)), msg(stage));
+}
+/* ---------- line: a guessed series and the gap to the real one ---------- */
+{
+  const ser = (id, pts, o) => Object.assign({ id, label: id, points: pts }, o || {});
+  const G = ser('g', [[0, 0], [4, 100]], { guess: true, text: 'week 4' }), R = ser('r', [[0, 0], [2, 15], [6, 62], [9, 100]], { text: 'week 9' });
+  const L = (o) => Object.assign({ type: 'line', x: 'weeks', series: [G, R], gap: '+5 weeks' }, o);
+  const brk = (st) => { try { return CORE.validate({ title: 'T', layout: 'lesson', steps: [{ title: 'S', body: 'b', stage: st }] }).join(' | '); } catch (e) { return 'THROW ' + e.message; } };
+  const msgs = [
+    ['guess type', { series: [Object.assign({}, G, { guess: 'yes' }), R] }, /"guess" must be true or false, got the string "yes". Remove the quotes: "guess": true/], ['guess number', { series: [Object.assign({}, G, { guess: 1 }), R] }, /"guess" must be true or false, got number/],
+    ['guess alias', { series: [{ id: 'g', label: 'g', points: [[0, 0], [4, 100]], estimate: true }, R] }, /Rename it to "guess"/], ['gap type', { gap: 5 }, /"gap" must be the text on the gap, for example "\+5 weeks", got number/],
+    ['gap blank', { gap: '  ' }, /"gap" is blank/], ['gap long', { gap: 'x '.repeat(13) }, /"gap" is 26 characters, the limit is 24/], ['gap word', { gap: 'x'.repeat(17) }, /the word "x{17}" \(17 characters\).*limit is 16 per word/],
+    ['gap without a guess', { series: [Object.assign({}, G, { guess: undefined }), R] }, /no series has "guess": true/], ['gap without a real line', { series: [G, Object.assign({}, R, { guess: true })] }, /every series has "guess": true/], ['gap alias', { gap: undefined, delay: '+5 weeks' }, /Rename it to "gap"/]
+  ];
+  for (const [name, st, re] of msgs) { const e = brk(L(st)); expect('line message: ' + name, re.test(e), e.slice(0, 240)); }
+  expect('line guess valid', brk(L()) === '' && brk(L({ gap: undefined })) === '', brk(L()));
+  for (const v of [{ gap: null }, { gap: [] }, { gap: {}, series: 5 }, { series: [{ label: 'x', points: [[0, 0], [1, 1]], guess: {} }], gap: 'x' }]) { const e = brk(Object.assign({ type: 'line' }, v)); expect('line guess input does not crash: ' + JSON.stringify(v).slice(0, 40), !/^THROW/.test(e), e); }
+  // geometry and motion from outside, for the two examples
+  const geoms = GEOMS.concat([['wide 600', { W: 600, H: 560, top: 84, bottom: 12, screen: 'desk' }], ['phone 320', { W: 320, top: 150, bottom: 12, screen: 'phone', grow: true }]]);
+  for (const f of ['stages-line-guess', 'stages-line-guess-stress']) {
+    const data = JSON.parse(fs.readFileSync(path.join(here, 'examples', f + '.json'), 'utf8'));
+    for (const style of ['paper', 'blueprint']) {
+      const M = CORE.buildModel(Object.assign({}, data, { style }));
+      for (const [gn, g] of geoms) {
+        let si = 0;
+        while (si < M.steps.length) {
+          if (!M.steps[si].flat) { si++; continue; }
+          const run = STAGES.runOf(M, si), o = Object.assign({ style }, g); o.H = g.H || STAGES.need(M, run, o, 640);
+          const r = STAGES.layoutRun(M, run, o);
+          for (let s = run.from; s <= run.to; s++) {
+            const Ls = r.layouts[s], nm = `${f} ${style} ${gn} step ${s + 1}`, fails = [], sn = M.steps[s].sn, fr = STAGES.frameOf(Ls), gp = fr.line.gap, prev = s > run.from ? r.layouts[s - 1] : null;
+            if (!Ls.fits) fails.push('does not fit: ' + Ls.problems.slice(0, 2).join('; '));
+            const gs = sn.series.filter((q) => q.guess)[0], rs = sn.series.filter((q) => !q.guess)[0], both = gs && rs && sn.gap && sn.upTo >= Math.max(gs.points[gs.points.length - 1][0], rs.points[rs.points.length - 1][0]);
+            // the gap shows exactly when the lines have reached both end points, joins the two end points, and its text stands over it and inside the stage
+            if (!!gp !== !!both) fails.push('the gap ' + (gp ? 'shows before the lines reach both end points' : 'is missing at the end'));
+            if (gp) {
+              const pa = Ls.paths.find((q) => q.id === gs.id).pts, pb = Ls.paths.find((q) => q.id === rs.id).pts, ea = pa[pa.length - 1], eb = pb[pb.length - 1], dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+              if (dist([gp.x0, gp.y0], ea) > 12 || dist([gp.x1, gp.y1], eb) > 12) fails.push('the gap does not join the two end points');
+              const tx = fr.texts.find((t) => t.key === 'gap'); if (!tx) fails.push('the gap has no text'); else if (tx.box.x0 < Ls.area.x0 - 0.5 || tx.box.x1 > Ls.area.x1 + 0.5) fails.push('the gap text leaves the stage');
+            }
+            // the guess is dashed and the first real line is solid, whatever their order
+            const dashOf = (id) => Ls.paths.find((q) => q.id === id).dash; if (gs && dashOf(gs.id) !== 1) fails.push('the guessed line is not dashed'); if (rs && dashOf(rs.id) !== 0) fails.push('the real line is not solid');
+            // motion: the gap is not on screen while the lines are still drawing toward the end points, and it fades in after them
+            if (sn.gap && gs && rs && !prev) { const f0 = STAGES.interp(null, Ls, 0, 0), f1 = STAGES.interp(null, Ls, 1, 1); if (f0.line.gap) fails.push('the gap shows at the start of its step'); if (both && !f1.line.gap) fails.push('the gap is missing at the end of its move'); }
+            checked++; if (fails.length) { bad++; console.log('FAIL ' + nm + ': ' + fails.slice(0, 3).join('; ')); }
+          }
+          si = run.to + 1;
+        }
+      }
+    }
+  }
+  // a run without a guess keeps its dashes by order, as before
+  { const M = CORE.buildModel({ title: 'T', layout: 'lesson', style: 'paper', steps: [{ title: 'S', body: 'b', stage: { type: 'line', series: [ser('a', [[0, 0], [1, 1]]), ser('b', [[0, 0], [1, 2]]), ser('c', [[0, 0], [1, 3]])] } }] }), run = STAGES.runOf(M, 0), r = STAGES.layoutRun(M, run, { W: 1050, H: 640, top: 84, bottom: 12, screen: 'desk', style: 'paper' });
+    expect('line without a guess: dashes by order', r.layouts[0].paths.map((q) => q.dash).join() === '0,1,2', r.layouts[0].paths.map((q) => q.dash).join()); }
 }
 /* ---------- path stage (stage-path.js): shared helpers, validation messages, geometry checked from outside ---------- */
 {

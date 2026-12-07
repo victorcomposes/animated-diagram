@@ -388,15 +388,35 @@ A chart that draws itself over time. Use it for a value that changes over time, 
 }
 ```
 
-- Stage fields: `type` (`"line"`), `series` (required), `x` (the name of the x axis), `marks`, `upTo` and `unit`.
-- A series has `label` (required), `points` (required), `id`, `text` and `tone`. A point is `[x, y]`. The engine joins the points with straight lines and draws a dot at each point. Give only points a source states.
+- Stage fields: `type` (`"line"`), `series` (required), `x` (the name of the x axis), `marks`, `upTo`, `gap` and `unit`.
+- A series has `label` (required), `points` (required), `id`, `text`, `tone` and `guess`. A point is `[x, y]`. The engine joins the points with straight lines and draws a dot at each point. Give only points a source states.
 - `text` is the value shown at the end of the line, such as `"$650k"`. The engine draws no y axis and formats no number. Write `text` for the step: it may differ from step to step.
 - A mark is `{"at", "text"}`: a vertical dashed line with its text under the chart. It appears when the line passes it.
 - `upTo` is the x where the lines stop in this step. It defaults to the last x of the step. A later step of the same run with a larger `upTo` draws the lines on from the old `upTo`. Give every step of the run the full `points`, and change only `upTo` and `text`.
 - A run (consecutive `line` steps with equal `unit`) shares one x scale and one y scale. The y range covers 0, the lowest and the highest value of the run, so a negative value works and a line never rescales.
 - The first series is solid, the others are dashed or dotted, so meaning never rests on colour alone. `tone`: `info` (default), `ok`, `error`, `warn` or `muted`.
 - End labels stand right of the lines, stacked and kept inside the plot. When they do not fit, or the plot would be under 200 px wide on a phone, a key under the plot lists the lines, and the build prints a note.
-- Limits: 1 to 4 series. 2 to 12 points per series, with rising x. `label` 20 characters. `text` 16. 3 marks, each `text` 24. `x` 16. `unit` 12. Values from -1e12 to 1e12.
+- Limits: 1 to 4 series. 2 to 12 points per series, with rising x. `label` 20 characters. `text` 16. 3 marks, each `text` 24. `x` 16. `unit` 12. `gap` 24 characters and no word over 16. Values from -1e12 to 1e12.
+
+#### A guess against what happened
+
+Mark a series with `"guess": true` to draw it as a guess: a dashed line, whatever its place in the list, while the first real line stays solid. Add `gap` to label the gap between the end of the guess and the end of the real line, for example `"+5 weeks"`. Use it for the planning fallacy, estimates against results, forecasts and budgets.
+
+```json
+"stage": {
+  "type": "line", "x": "weeks", "upTo": 9, "gap": "+5 weeks",
+  "series": [
+    { "id": "guess", "label": "You guessed", "points": [[0, 0], [4, 100]], "text": "week 4", "tone": "muted", "guess": true },
+    { "id": "real", "label": "It was", "points": [[0, 0], [2, 15], [4, 38], [6, 62], [9, 100]], "text": "week 9", "tone": "error" }
+  ]
+}
+```
+
+- `guess` is true or false. A guessed line is drawn dashed. The real lines count from solid, then dotted and dash-dot, as before. A run without a guessed series is drawn as before.
+- `gap` is the text on the gap, 24 characters or fewer. It needs a series with `"guess": true` and a series without it. The gap joins the last point of the first guessed series to the last point of the first real series: a coral bracket with a short tick at each end, and the text over the middle of it. The engine measures nothing, so write the text yourself.
+- The gap shows when the lines have reached both end points, and fades in after them. A step that stops before an end point (`upTo`) shows no gap. Keep `gap` in every step of the run where it should show.
+- The text stands above the higher end point, left of the end labels. Where that spot lies on a line or a dot, it tries the left of the bracket at three heights, and last a band above the plot, which no line reaches. The engine keeps that band free in a run with a `gap`: the marks and the left axis start under it.
+- Examples: `examples/stages-line-guess.json`. `stages-line-guess-stress.json` has ends at different heights, an early finish and negative values.
 <!-- end stage line -->
 
 #### Which stage for which idea
@@ -410,6 +430,7 @@ A chart that draws itself over time. Use it for a value that changes over time, 
 | what people say, a dilemma in words | `panels` |
 | what a person says against what they think | `panels` with a `thought` bubble |
 | a value that changes over time, watched as it grows | `line` |
+| a guess against what happened, with the gap between them | `line` with a `guess` series and a `gap` |
 | effort already spent against effort still to come on the same goal | `dig` |
 | two sides weighed against each other, the heavier side wins | `scales` |
 | a reason shown to be false while the belief stays | `scales` with a `struck` weight and a `ghost` beam |
@@ -763,6 +784,8 @@ Run `node $SK/build.mjs --icon-sheet icons.html` to see every icon in all four s
 | `duplicate id` or `stands on the same place as cube` (cubes) | Give each cube its own `id` and its own `x`, `y`. |
 | `"now" is "x", which is not an event id` (timeline) | Use an event `id` of the same step, or `"start"`. Give the events an `id`. |
 | `the inner circle would be bigger than the outer one` | The `inner` value is above the `outer` value. A subset can never be larger than its set. Fix the numbers, or swap `inner` and `outer`. |
+| `"guess" must be true or false` | Write `"guess": true` without quotes. |
+| `"gap" joins the end of a guessed line and the end of a real line` | Mark the guessed line with `"guess": true` and keep at least one real line without it, or remove `gap`. |
 | `"bubble" is "x", which is not allowed` | Use `"speech"` or `"thought"`. The words go in `says`. |
 | `"struck" must be true or false` | Write `"struck": true` without quotes. |
 | `"ghost": "tips" is "left", the same as the beam` | The ghost beam shows where the beam would sit without the struck weight. Give it another tilt than `tips`. |

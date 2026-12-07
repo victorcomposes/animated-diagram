@@ -1,0 +1,127 @@
+{
+  "title": "Guessed lines stress",
+  "subtitle": "Long gap texts, different ends and negative values",
+  "layout": "lesson",
+  "style": "paper",
+  "steps": [
+    {
+      "title": "Gap between different ends",
+      "tag": "Diagonal",
+      "body": "The two end points are at different heights. The bracket joins them.",
+      "stage": {
+        "type": "line",
+        "unit": "pts",
+        "x": "months",
+        "upTo": 12,
+        "series": [
+          {
+            "id": "g",
+            "label": "The estimate we made",
+            "points": [[0, 0], [2, 20], [5, 80]],
+            "text": "80 points",
+            "tone": "muted",
+            "guess": true
+          },
+          {
+            "id": "r",
+            "label": "What happened then",
+            "points": [[0, 0], [3, 10], [6, 40], [10, 70], [12, 120]],
+            "text": "120 points",
+            "tone": "error"
+          },
+          {
+            "id": "o",
+            "label": "The other team",
+            "points": [[0, 0], [4, 30], [8, 60], [12, 90]],
+            "text": "90 points",
+            "tone": "info"
+          }
+        ],
+        "gap": "Late by 7 months, 40 pts",
+        "marks": [{"at": 5, "text": "month 5: review"}]
+      }
+    },
+    {
+      "title": "Guess only",
+      "tag": "Guess",
+      "body": "Only the guess is drawn. The gap waits for the real line.",
+      "stage": {
+        "type": "line",
+        "unit": "pts",
+        "x": "months",
+        "upTo": 5,
+        "series": [
+          {
+            "id": "g",
+            "label": "The estimate we made",
+            "points": [[0, 0], [2, 20], [5, 80]],
+            "text": "80 points",
+            "tone": "muted",
+            "guess": true
+          },
+          {
+            "id": "r",
+            "label": "What happened then",
+            "points": [[0, 0], [3, 10], [6, 40], [10, 70], [12, 120]],
+            "text": "120 points",
+            "tone": "error"
+          },
+          {
+            "id": "o",
+            "label": "The other team",
+            "points": [[0, 0], [4, 30], [8, 60], [12, 90]],
+            "text": "90 points",
+            "tone": "info"
+          }
+        ],
+        "gap": "Late by 7 months, 40 pts"
+      }
+    },
+    {
+      "title": "Gap when the real line ends first",
+      "tag": "Early",
+      "body": "The real line ends before the guess. The gap runs the other way.",
+      "stage": {
+        "type": "line",
+        "unit": "early",
+        "x": "weeks",
+        "upTo": 10,
+        "series": [
+          {
+            "id": "g",
+            "label": "Guess",
+            "points": [[0, 0], [10, 100]],
+            "text": "week 10",
+            "tone": "muted",
+            "guess": true
+          },
+          { "id": "r", "label": "Result", "points": [[0, 0], [6, 100]], "text": "week 6", "tone": "ok" }
+        ],
+        "gap": "-4 weeks"
+      }
+    },
+    {
+      "title": "A negative guess",
+      "tag": "Below zero",
+      "body": "The guess and the result both go below zero. The text of a steep gap stands beside the bracket.",
+      "stage": {
+        "type": "line",
+        "unit": "loss",
+        "x": "weeks",
+        "upTo": 8,
+        "series": [
+          {
+            "id": "g",
+            "label": "Budget",
+            "points": [[0, 0], [8, -20]],
+            "text": "-$20k",
+            "tone": "muted",
+            "guess": true
+          },
+          { "id": "r", "label": "Spend", "points": [[0, 0], [4, -30], [8, -60]], "text": "-$60k", "tone": "error" }
+        ],
+        "gap": "$40k over"
+      }
+    }
+  ]
+}
