@@ -1,0 +1,77 @@
+{
+  "title": "The past stays behind",
+  "subtitle": "A lesson that uses a past mark next to Now",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": ["Path stage", "Beginner"],
+  "steps": [
+    {
+      "title": "The walker stands at the start",
+      "tag": "Start",
+      "body": "The walker stands at the start of the road. A mark near Now says what was spent.",
+      "stage": {
+        "type": "path",
+        "past": { "label": "behind you: $4k, cannot change", "marks": ["Start", "Spent $4k"] },
+        "now": "Now",
+        "walker": "start"
+      }
+    },
+    {
+      "title": "The walker steps to Now",
+      "tag": "Now",
+      "body": "The walker walks past the mark and stops at Now. The label of the mark never touches the figure.",
+      "stage": {
+        "type": "path",
+        "past": { "label": "behind you: $4k, cannot change", "marks": ["Start", "Spent $4k"] },
+        "now": "Now",
+        "walker": "now"
+      }
+    },
+    {
+      "title": "Two roads ahead",
+      "tag": "The fork",
+      "body": "The walker stays at Now while two roads open ahead.",
+      "stage": {
+        "type": "path",
+        "past": { "label": "behind you: $4k, cannot change", "marks": ["Start", "Spent $4k"] },
+        "now": "Now",
+        "ahead": [
+          { "id": "a", "label": "A: finish it", "sub": "$3k more, then +$1k" },
+          { "id": "b", "label": "B: start again", "sub": "$1k more, then +$2k", "tone": "ok" }
+        ],
+        "walker": "now"
+      }
+    },
+    {
+      "title": "The walker takes a road",
+      "tag": "A road",
+      "body": "The walker walks out along road A and leaves the past behind.",
+      "stage": {
+        "type": "path",
+        "past": { "label": "behind you: $4k, cannot change", "marks": ["Start", "Spent $4k"] },
+        "now": "Now",
+        "ahead": [
+          { "id": "a", "label": "A: finish it", "sub": "$3k more, then +$1k" },
+          { "id": "b", "label": "B: start again", "sub": "$1k more, then +$2k", "tone": "ok" }
+        ],
+        "pull": { "to": "a", "text": "don't waste it" },
+        "walker": "a"
+      }
+    },
+    {
+      "title": "Back to Now",
+      "tag": "Back",
+      "body": "The walker returns to Now and then takes road B. Nothing in the past gets in the way.",
+      "stage": {
+        "type": "path",
+        "past": { "label": "behind you: $4k, cannot change", "marks": ["Start", "Spent $4k"] },
+        "now": "Now",
+        "ahead": [
+          { "id": "a", "label": "A: finish it", "sub": "$3k more, then +$1k" },
+          { "id": "b", "label": "B: start again", "sub": "$1k more, then +$2k", "tone": "ok" }
+        ],
+        "walker": "b"
+      }
+    }
+  ]
+}

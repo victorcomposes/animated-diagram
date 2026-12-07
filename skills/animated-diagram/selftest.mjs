@@ -12,7 +12,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const CORE = require(path.join(here, 'engine', 'core.js'));
 const STAGES = require(path.join(here, 'engine', 'stages.js'));
-const files = process.argv.length > 2 ? process.argv.slice(2) : ['stages-bars-stress', 'stages-bars-stress-2', 'stages-mixed', 'stages-bars-worlds', 'stages-bars-lens', 'sunk-cost', 'stages-panels', 'stages-panels-stress', 'stages-line', 'stages-line-stress', 'stages-path', 'stages-path-stress', 'stages-dig', 'stages-dig-stress', 'stages-scales', 'stages-scales-stress', 'stages-pull', 'stages-pull-stress', 'stages-board-two-pointers', 'stages-board-big-o', 'stages-board-linked-list', 'stages-board-bfs', 'stages-board-stress', 'stages-timeline', 'stages-timeline-stress', 'stages-tally', 'stages-tally-stress', 'stages-subset', 'stages-subset-stress', 'stages-scales-struck', 'stages-scales-struck-stress', 'stages-panels-thought', 'stages-panels-thought-stress'].map((f) => path.join(here, 'examples', f + '.json'));
+const files = process.argv.length > 2 ? process.argv.slice(2) : ['stages-bars-stress', 'stages-bars-stress-2', 'stages-mixed', 'stages-bars-worlds', 'stages-bars-lens', 'sunk-cost', 'stages-panels', 'stages-panels-stress', 'stages-line', 'stages-line-stress', 'stages-path', 'stages-path-stress', 'stages-dig', 'stages-dig-stress', 'stages-scales', 'stages-scales-stress', 'stages-pull', 'stages-pull-stress', 'stages-board-two-pointers', 'stages-board-big-o', 'stages-board-linked-list', 'stages-board-bfs', 'stages-board-stress', 'stages-timeline', 'stages-timeline-stress', 'stages-tally', 'stages-tally-stress', 'stages-subset', 'stages-subset-stress', 'stages-scales-struck', 'stages-scales-struck-stress', 'stages-panels-thought', 'stages-panels-thought-stress', 'stages-path-pastmark'].map((f) => path.join(here, 'examples', f + '.json'));
 
 // style 'paper' or 'blueprint' changes the estimated width a little, so both run
 const GEOMS = [
@@ -385,7 +385,7 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
   const hit2 = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1, inB = (p, b, g) => p[0] > b.x0 - g && p[0] < b.x1 + g && p[1] > b.y0 - g && p[1] < b.y1 + g;
   const near = (L, x, y) => { const chains = [L.G.trunk].concat(Object.keys(L.G.branches).map((k) => L.G.branches[k])); let best = 1e9; chains.forEach((c) => c.pts.forEach((p, i) => { if (!i) return; const q = c.pts[i - 1], dx = p[0] - q[0], dy = p[1] - q[1], u = Math.max(0, Math.min(1, ((x - q[0]) * dx + (y - q[1]) * dy) / (dx * dx + dy * dy || 1))); best = Math.min(best, Math.hypot(q[0] + u * dx - x, q[1] + u * dy - y)); })); return best; }; // the distance to the drawn road (its segments)
   const geoms = GEOMS.concat([['wide 600', { W: 600, H: 560, top: 84, bottom: 12, screen: 'desk' }]]);
-  for (const f of ['stages-path', 'stages-path-stress']) {
+  for (const f of ['stages-path', 'stages-path-stress', 'stages-path-pastmark']) {
     const data = JSON.parse(fs.readFileSync(path.join(here, 'examples', f + '.json'), 'utf8'));
     for (const style of ['paper', 'blueprint']) {
       const M = CORE.buildModel(Object.assign({}, data, { style }));
@@ -450,6 +450,39 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
       expect('path branches part cleanly ' + W + 'x' + H + ' step ' + (L.step + 1), worst <= 3 * L.hw, worst + ' px of overlap, road width ' + 2 * L.hw);
     }
     expect('path grows on ' + W + 'x' + H, W === 1004 || r.layouts[Object.keys(r.layouts)[0]].hw >= 14, 'hw ' + r.layouts[Object.keys(r.layouts)[0]].hw);
+  }
+}
+/* ---------- path: the label of the past mark next to "now" never overlaps the walker ---------- */
+{
+  const geoms = GEOMS.concat([['wide 600', { W: 600, H: 560, top: 84, bottom: 12, screen: 'desk' }], ['wide 1440', { W: 1440, H: 900, top: 84, bottom: 12, screen: 'desk' }], ['phone 320', { W: 320, top: 150, bottom: 12, screen: 'phone', grow: true }]]);
+  const boxHit = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+  const walkerBox = (w) => ({ x0: w.x - w.h * 0.25, x1: w.x + w.h * 0.25, y0: w.y - w.h, y1: w.y });
+  const mk = (walker, marks, ahead) => ({ type: 'path', past: { label: 'behind you: $4k', marks }, now: 'Now', ahead, walker });
+  const A = [{ id: 'a', label: 'A: finish it', sub: '$3k more' }, { id: 'b', label: 'B: start again', sub: '$1k more' }];
+  const cases = [];
+  for (const marks of [['start', 'Spent $4k'], ['start', 'month 4', 'month 8'], ['Spent $4k'], ['a very long mark', 'month 8']]) for (const ahead of [undefined, A]) cases.push([marks, ahead]);
+  for (const style of ['paper', 'blueprint']) for (const [gn, g] of geoms) for (const [marks, ahead] of cases) {
+    const steps = ['start', 'now'].concat(ahead ? ['a', 'b', 'now'] : []).map((w, i) => ({ title: 'S' + i, body: 'b', stage: mk(w, marks, ahead) })), M = CORE.buildModel({ title: 'T', layout: 'lesson', style, steps });
+    const run = STAGES.runOf(M, 0), o = Object.assign({ style }, g); o.H = g.H || STAGES.need(M, run, o, 640);
+    const r = STAGES.layoutRun(M, run, o), fails = [], tag = `${style} ${gn} marks ${marks.length}${ahead ? ' +ahead' : ''}`;
+    for (let s = run.from; s <= run.to; s++) {
+      const L = r.layouts[s], G = L.G, pastTexts = L.texts.filter((t) => !t.own && t.key !== 'pull'); // the marks, "now" and the past label
+      if (!L.fits) fails.push('step ' + (s + 1) + ' does not fit: ' + L.problems.slice(0, 2).join('; '));
+      // the walker never overlaps the text of the past, at any spot or in any frame of a walk
+      for (let q = 0; q <= 40; q++) { const t = q / 40, prev = s > run.from ? r.layouts[s - 1] : null, fr = STAGES.interp(prev, L, t, t), wb = walkerBox(fr.walker);
+        pastTexts.forEach((tx) => { if (boxHit(tx.box, wb)) fails.push('step ' + (s + 1) + ': "' + tx.text + '" overlaps the walker at t=' + t); }); }
+      // wide: with two marks or more on screen the last one stands above the road, higher than the head of the walker, on a leader from the road
+      const mt = L.texts.filter((x) => /^m:/.test(x.key)).sort((a, b) => a.box.x0 - b.box.x0);
+      if (!G.tall && mt.length >= 2) {
+        const tx = mt[mt.length - 1], tk = L.ticks.find((x) => x.key === 'tk:' + tx.text + '#1');
+        if (tx.box.y1 > G.oy - G.wh + 0.5) fails.push('step ' + (s + 1) + ': the last mark "' + tx.text + '" is not above the head of the walker');
+        if (!tk || Math.min(tk.y0, tk.y1) > tx.box.y1 + 3 || Math.max(tk.y0, tk.y1) < G.oy - G.hw - 1.5) fails.push('step ' + (s + 1) + ': the last mark has no leader from the road');
+        if (mt.slice(0, -1).some((x) => x.box.y0 < G.oy)) fails.push('step ' + (s + 1) + ': an earlier mark moved above the road');
+        if (L.texts.some((x) => !x.own && x.key !== 'pull' && x !== tx && boxHit(x.box, tx.box))) fails.push('step ' + (s + 1) + ': the last mark overlaps another text');
+      }
+      if (!G.tall && mt.length === 1 && mt[0].box.y0 < G.oy) fails.push('step ' + (s + 1) + ': a single mark moved above the road');
+    }
+    checked++; if (fails.length) { bad++; console.log('FAIL path past mark ' + tag + ': ' + fails.slice(0, 3).join('; ')); }
   }
 }
 /* ---------- scales stage (stage-scales.js): validation messages, geometry checked from outside ---------- */

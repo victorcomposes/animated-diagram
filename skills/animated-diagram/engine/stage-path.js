@@ -300,7 +300,15 @@
       var xa = Math.max(G.pastX0 + 10, area.x0 + (m ? ms(marks[0], scr.sub, 'mono') / 2 + 2 : 0)), xb = Math.max(xa, G.nowX - 46), xs = [];
       for (var i = 0; i < m; i++) xs.push(m === 1 ? xa : xa + i * (xb - xa) / (m - 1));
       keep = thin(marks, xs, ms, scr.sub);
+      // The last past mark, the one next to "now", puts its label above the road, higher than the head of the walker, on a leader from the road. Below the road it would stand under the walker's
+      // feet and next to the "now" label, and a label at the walker's height would be walked through. The first mark and the others stay below the road.
+      var aboveMark = keep.length >= 2 ? keep[keep.length - 1] : -1, aboveY = oy - wh - 8 - lhS / 2;
       keep.forEach(function (i) {
+        if (i === aboveMark) {
+          slots.push({ id: mkey(i), text: marks[i], x: xs[i], y: aboveY, align: 'middle', maxW: 400, lines: 1, priority: 5, px: scr.sub, font: 'mono', cls: 'p', own: '', row: 'Past' });
+          ticks.push({ key: 'tk:' + marks[i] + '#' + (cnt[marks[i]]), x0: xs[i], y0: oy - hw - 1, x1: xs[i], y1: aboveY + lhS / 2 + 2 });
+          return;
+        }
         slots.push({ id: mkey(i), text: marks[i], x: xs[i], y: rowY, align: 'middle', maxW: 400, lines: 1, priority: 5, px: scr.sub, font: 'mono', cls: 'p', own: '', row: 'Past' });
         ticks.push({ key: 'tk:' + marks[i] + '#' + (cnt[marks[i]]), x0: xs[i], y0: oy + hw + 1, x1: xs[i], y1: oy + hw + 8 });
       });
@@ -309,7 +317,7 @@
       slots.push({ id: 'now', text: sn.now, x: nowCx, y: nowRow, align: 'middle', maxW: 400, lines: 1, priority: 8, px: scr.pill, font: 'name', cls: 'l', own: '', row: 'Now' });
       ticks.push({ key: 'tk:now', x0: G.nowX, y0: oy + hw + 1, x1: G.nowX, y1: nowRow - lhP / 2 - 1 });
       var pl0 = G.pastX0 + 26, pl1 = G.nowX - 26, pMax = Math.max(60, pl1 - pl0), pLines = wrap(sn.past.label, pMax, 3, function (t) { return ms(t, scr.sub, 'monoB'); });
-      slots.push({ id: 'past', text: sn.past.label, x: (pl0 + pl1) / 2, y: oy - wh - 12 - (pLines ? pLines.length : 1) * lhS / 2, align: 'middle', maxW: pMax, lines: 3, priority: 6, px: scr.sub, font: 'monoB', cls: 'g', own: '', row: 'Behind you' });
+      slots.push({ id: 'past', text: sn.past.label, x: (pl0 + pl1) / 2, y: oy - wh - 12 - (aboveMark >= 0 ? lhS + 6 : 0) - (pLines ? pLines.length : 1) * lhS / 2, align: 'middle', maxW: pMax, lines: 3, priority: 6, px: scr.sub, font: 'monoB', cls: 'g', own: '', row: 'Behind you' });
     } else {
       var tx = G.tx, mx = tx + hw + 12, sp = (G.startY - G.nowY - 22 - 34) / Math.max(m - 1, 1); // the marks spread from the road start to just before "now", as on a wide stage
       for (var j = 0; j < m; j++) {
@@ -413,6 +421,11 @@
       if (hit(L.texts[i].box, L.wbox, 0)) out.push('"' + L.texts[i].text + '" overlaps the walker');
     }
     for (i = 0; i < L.plates.length; i++) for (j = i + 1; j < L.plates.length; j++) if (hit(L.plates[i], L.plates[j], 0)) out.push('the ' + L.plates[i].kind + ' plate overlaps the ' + L.plates[j].kind + ' plate');
+    // the walker walks the trunk and the first part of each branch: no past mark, "now" or the past label may lie where its figure passes, so it never overlaps one in a move
+    L.texts.forEach(function (t) {
+      if (t.own || t.key === 'pull') return;
+      walkPoints(L).forEach(function (q) { var hw2 = L.walker.h * 0.25; if (q[0] + hw2 > t.box.x0 && q[0] - hw2 < t.box.x1 && q[1] > t.box.y0 && q[1] - L.walker.h < t.box.y1) out.push('the walker passes over "' + t.text + '"'); });
+    });
     // roads must stay off every text
     var roads = [{ chain: G.trunk, own: null }].concat(L.road.branches.map(function (b) { return { chain: b.chain, own: b.id }; }));
     roads.forEach(function (r) { r.chain.pts.forEach(function (p) { L.texts.forEach(function (t) { if (t.own && t.own === r.own) return; if (p[0] > t.box.x0 - G.hw && p[0] < t.box.x1 + G.hw && p[1] > t.box.y0 - G.hw && p[1] < t.box.y1 + G.hw) out.push('the road runs under "' + t.text + '"'); }); }); });
@@ -493,6 +506,12 @@
     if (a === b) return mkChain([G.spots[a], G.spots[a]]);
     var pts = toNow(a).concat(fromNow(b).slice(1));
     return mkChain(pts);
+  }
+  // The points the walker's feet visit: the whole trunk and the walked part of every branch.
+  function walkPoints(L) {
+    var G = L.G, out = [], chains = [G.trunk].concat(L.road.branches.map(function (b) { return b.chain; })), i;
+    chains.forEach(function (ch, k) { var end = k ? ch.len * WALK : ch.len, d; for (d = 0; d <= end; d += 6) { var q = at(ch, d); out.push([q.x, q.y]); } var e = at(ch, end); out.push([e.x, e.y]); }); // a point every 6 px along the road
+    return out;
   }
   function walkerAt(L, a, b, p) {
     if (a === b) { var s = L.G.spots[b]; return { x: s[0], y: s[1] }; }

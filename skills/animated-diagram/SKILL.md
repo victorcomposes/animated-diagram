@@ -499,8 +499,10 @@ A road through time. Use it for a decision with a history: what lies behind you,
 - Limits: `past.label` 34 characters. 6 marks of 10 characters. `now` 12. 3 branches, `label` 24 and `sub` 34. `pull.text` 20. `pull` needs `ahead`.
 - A run draws one road. Steps of a run may add branches and a pull, and move the walker. Keep each branch `id` the same across the run. A step shows only the branches it names, so write the same `past` and `now` in every step of the run.
 - Wide stage: a road from left to right and the signposts in a column on the right. On a large stage the road, the fork, the walker and the text grow up to a cap, one size for the whole run. The branches part within a few road widths of the fork. A stage under 600 px wide: the road runs from the bottom to the top and the branches fork upward. On a narrow stage some marks are left out so that none overlap.
+- Past marks: on a wide stage the first marks stand under the road, each on a short tick. With two marks or more, the last mark, the one next to "now", stands above the road instead, higher than the head of the walker, on a leader from the road, and the "behind you" label moves up to make room. The label of a past mark never overlaps the walker, at any spot or in any frame of a walk: the layout checks that the walker's route is clear of every past text. On a phone the marks stand beside the road, as before.
 - The past road is hatched with a solid edge and has no centre line. A road ahead is plain with a dashed centre line. The meaning does not rest on colour.
 - The pull arrow may pass over a road. It never crosses a text or a signpost. Its words sit on the arrow. A text with no room moves to the step panel.
+- Example: `examples/stages-path-pastmark.json` walks the walker from the start past a mark to "now" and out along both roads.
 <!-- end stage path -->
 
 <!-- stage scales -->
@@ -798,6 +800,7 @@ Each FAIL line names the frame, such as `390x844-dark step03-p1`, and the text i
 | `the bars stage does not fit` or `does not fit its stage` | Remove a row or shorten the texts. For `pull`, also drop some `ticks`. If the limits are met, report an engine fault. |
 | `the board stage does not fit` or `covers the cube` | A pill or badge has no free place beside the cubes, or a value is too wide for its cube. Remove a cube, shorten the texts or use shorter values. If the limits are met, report an engine fault. |
 | `the subset stage does not fit` | Shorten the labels or bring the outer values of the run closer. If the limits are met, report an engine fault. |
+| `the path stage does not fit (the walker passes over "x"` | A text of the past lies on the road the walker walks. Shorten the mark or the "behind you" label, or remove a mark. If the limits are met, report an engine fault. |
 | `the tally stage does not fit` | Shorten the bin names or count fewer cases. If the limits are met, report an engine fault. |
 | `the timeline stage does not fit` or `the event texts do not fit without overlap` | Shorten the event texts, remove an event or move two close events apart in time. If the limits are met, report an engine fault. |
 | `this is an engine fault` | Report it with the JSON file. |
