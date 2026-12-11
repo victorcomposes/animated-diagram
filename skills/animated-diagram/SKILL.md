@@ -481,7 +481,7 @@ Change the stage only when the idea changes. Keep bar `id`s the same across a ru
 <!-- stage dig -->
 ### dig
 
-The hole scene: a side view of the ground with one or two spots. Each spot has a pit, a dashed line down to a treasure chest and a label above the ground. One spot may have the digger, a figure at the bottom of its pit, with a thought bubble. Use it for one idea: how deep you dug does not move the treasure. It is for effort or money already spent against what is still to come.
+The hole scene, a 3D cut-away of the ground with one or two spots. The ground is a block of earth: the front face is the cut, with layers of soil on it, and the grass on top and the side of the block show its depth. Each spot has a pit cut into the block (you see its wall and its floor), a dashed line down to a treasure chest and a label above the ground. One spot may have the digger, a 3D figure at the bottom of its pit, with a flat thought bubble. Use it for one idea: how deep you dug does not move the treasure. It is for effort or money already spent against what is still to come.
 
 ```json
 "stage": { "type": "dig", "dugLabel": "dug so far", "thought": "If we buy, the $400k was wasted.", "spots": [
@@ -495,6 +495,7 @@ The hole scene: a side view of the ground with one or two spots. Each spot has a
 - At least one depth must be above 0. A spot with `dug` 0 and no digger shows a cross on the ground.
 - A run (consecutive `dig` steps with equal `unit`) shares one depth scale, so a chest keeps its place and the pit deepens toward it or past it. Keep the `id` of a spot equal across the run. A spot keeps its column or row.
 - Motion: the pit deepens, the digger goes down with it, the dashed line follows, the bubble pops. Give a later step a larger `dug` to show it.
+- The 3D look changes no field. The block takes a little width at the right for its side face, and the texts stay flat on the cut face, so no text lies on the grass or the side face. On a phone a long thought may lie over the side face.
 - Two spots stand side by side on a wide stage and one above the other on a phone, where the stage grows. A text with no room moves to the step panel, and the build prints a note.
 - Limits: 1 to 2 spots. `label` 24 characters. `dugText` and `leftText` 16. `prize` 24. `dugLabel` 16. `thought` 60, with words of 16 or fewer. `unit` 12.
 <!-- end stage dig -->
