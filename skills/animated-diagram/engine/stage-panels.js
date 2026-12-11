@@ -1,4 +1,4 @@
-/* animated-diagram stage "panels": story panels. One to four panels in a row (a grid on a phone), each with a figure, a speech bubble above it and a small name under it.
+/* animated-diagram stage "panels": story panels in 3D. One to four panels in a row (a grid on a phone), each with a 3D figure on an isometric floor tile, a flat speech bubble above it and a small name under the tile.
  * One panel is lit: it has the strong frame and fill. Pure logic (no DOM) shared by build.mjs, selftest.mjs and the browser: validation, layout, motion, text alternative.
  * stages.js calls into this file at one hook line per function. The drawing is in stageview-panels.js. */
 (function (root, factory) {
@@ -60,6 +60,7 @@
   }
 
   /* ---------- layout ---------- */
+  // the floor tile under a figure of height fh: an isometric diamond (half-width 0.5 fh) with a side wall. The name stands under it.
   function esize(o) { return C.scaleScreen(C.SCREENS[o.screen] || C.SCREENS.desk, 1); }
   function measureOf(o) { return o.measure || function (t, px, f) { return C.estW(t, px, f, o.style || 'paper'); }; }
   function T(ms, key, text, cls, px, font, x, cy, anchor, own) {
@@ -97,7 +98,7 @@
     if (g.rows === 1 && !g.phone && sn.panels.length) { var cs = sn.panels.map(function (p) { return slot[p.id]; }), c0 = Math.min.apply(null, cs), c1 = Math.max.apply(null, cs); base = g.ax0 + Math.floor((g.aw - ((c1 - c0 + 1) * g.cw + (c1 - c0) * g.gap)) / 2) - c0 * (g.cw + g.gap); }
     sn.panels.forEach(function (p, i) {
       var col = slot[p.id] % g.cols, row = Math.floor(slot[p.id] / g.cols), x = base + col * (g.cw + g.gap), y = y0 + row * (g.ph + g.gap), cx = x + g.cw / 2;
-      var by = y + v.pp, bw = g.cw - 2 * v.pp, bx = x + v.pp, feet = by + g.bh + v.tip + HEAD_GAP + v.fig, ny = feet + NAME_GAP;
+      var by = y + v.pp, bw = g.cw - 2 * v.pp, bx = x + v.pp, feet = by + g.bh + v.tip + HEAD_GAP + v.fig, ny = feet + g.below;
       var sl = C.wrapWords(p.says, g.tw, v.say, 'monoB', 0, ms), nl = C.wrapWords(p.who, g.cw - 2 * v.pp, v.name, 'monoB', 0, ms), top = by + (g.bh - sl.length * lh) / 2;
       var lit = i === sn.lit;
       sl.forEach(function (ln, k) { texts.push(T(ms, 'p:' + p.id + ':s' + k, ln, lit ? 'ps' : 'pu', v.say, 'monoB', bx + v.bp, top + lh * k + lh / 2, 'start', p.id)); });
@@ -120,9 +121,24 @@
       nlines = Math.max(nlines, C.wrapWords(p.who, g.cw - 2 * v.pp, v.name, 'monoB', 0, ms).length);
     });
     g.bh = Math.round(lines * v.say * 1.35) + 2 * v.bv;
-    g.ph = v.pp + g.bh + v.tip + HEAD_GAP + v.fig + NAME_GAP + nlines * Math.round(v.name * 1.3) + v.pp;
+    // the floor slab of one panel (used when one shared slab cannot hold every tile inside the stage): a diamond that fits its own cell, with the side wall under it. The name stands under the slab.
+    g.slhw = Math.min(Math.round(0.72 * v.fig), Math.floor(g.cw / 2) - 6); g.slhh = Math.round(g.slhw * 0.5774); g.slth = Math.max(3, Math.round(0.05 * v.fig));
+    g.below = NAME_GAP + Math.max(Math.round(0.34 * v.fig), g.slhh + g.slth + 2);
+    g.ph = v.pp + g.bh + v.tip + HEAD_GAP + v.fig + g.below + nlines * Math.round(v.name * 1.3) + v.pp;
     g.used = g.rows * g.ph + (g.rows - 1) * g.gap;
     return g;
+  }
+  // The shared floor slab of a run: one isometric diamond under every figure of a single row, as large as the stage allows, with its side wall and a margin of 8 px inside the stage.
+  // It is used only when it also holds every floor tile (the widest the row of a step can be). Otherwise (a phone grid, a row that is too wide) every panel gets a slab of its own, so no slab leaves the stage.
+  // Returns { cx, cy, hw, hh, th } or null.
+  function floorOf(g, v, area, y0) {
+    var H = 0.5774, m = 8, finite = isFinite(area.y1) && area.y1 < 1e5;
+    if (!finite || g.rows !== 1 || g.phone) return null;
+    var cx = area.x0 + (area.x1 - area.x0) / 2, cy = y0 + v.pp + g.bh + v.tip + HEAD_GAP + v.fig, W2 = (area.x1 - area.x0) / 2;
+    var th = Math.max(6, Math.round(W2 * 0.03)), hw = Math.min(W2 - m, (cy - area.y0 - m) / H, (area.y1 - cy - th - m) / H);
+    var need = (g.n - 1) * (g.cw + g.gap) / 2 + 0.5 * v.fig; // the outer tiles of the widest block of panels
+    if (hw < need * 1.05 || hw < 60) return null;
+    return { cx: cx, cy: cy, hw: hw, hh: hw * H, th: Math.max(6, Math.round(hw * 0.03)) };
   }
   // Lays out every step of a run. o = { W, H, top, bottom, screen, measure, style, from }. H may be Infinity. o.from names the size to start at ('roomy' or 'compact'), for need().
   function layoutRun(M, run, o) {
@@ -132,8 +148,10 @@
     var dy = phone ? 0 : Math.max(0, Math.floor((area.y1 - area.y0 - g.used) * 0.4)); // a little above the middle of the free room below the chips
     if (!isFinite(dy)) dy = 0;
     var res = { mode: g.cols + ' columns', layouts: {}, geo: g };
+    var floor = floorOf(g, v, area, area.y0 + dy);
     for (var si = run.from; si <= run.to; si++) {
       var b = buildStep(M.steps[si].sn, g, v, ms, scr, area.y0 + dy, g.slots[si - run.from]);
+      b.panels.forEach(function (p) { p.fl = floor; p.sl = { hw: g.slhw, hh: g.slhh, th: g.slth }; });
       var L = { type: run.type, step: si, run: run.from, mode: res.mode, size: v.size, bars: [], texts: b.texts, lines: [], panels: b.panels, dropped: [], minBar: 0, area: area, W: o.W, H: o.H, scr: o.screen, used: g.used, need: o.top + g.used + o.bottom, first: null };
       L.problems = problems(L, area); L.fits = !L.problems.length;
       res.layouts[si] = L;
@@ -150,7 +168,7 @@
   function problems(L, area) {
     var out = [], eps = 0.5, i, j;
     function inside(b, a, what, where) { if (b.x0 < a.x0 - eps || b.x1 > a.x1 + eps || b.y0 < a.y0 - eps || b.y1 > a.y1 + eps) out.push(what + ' is outside ' + where); }
-    var boxes = L.panels.map(function (p) { return { p: p, frame: { x0: p.x, x1: p.x + p.w, y0: p.y, y1: p.y + p.h }, bubble: { x0: p.bx, x1: p.bx + p.bw, y0: p.by, y1: p.by + p.bh }, tail: { x0: p.tx - 8, x1: p.tx + 8, y0: p.by + p.bh, y1: p.tip }, fig: { x0: p.fx - 0.25 * p.fh, x1: p.fx + 0.25 * p.fh, y0: p.fy - p.fh, y1: p.fy } }; });
+    var boxes = L.panels.map(function (p) { return { p: p, frame: { x0: p.x, x1: p.x + p.w, y0: p.y, y1: p.y + p.h }, bubble: { x0: p.bx, x1: p.bx + p.bw, y0: p.by, y1: p.by + p.bh }, tail: { x0: p.tx - 8, x1: p.tx + 8, y0: p.by + p.bh, y1: p.tip }, fig: { x0: p.fx - 0.25 * p.fh, x1: p.fx + 0.25 * p.fh, y0: p.fy - p.fh, y1: p.fy }, floor: { x0: p.fx - 0.5 * p.fh, x1: p.fx + 0.5 * p.fh, y0: p.fy - 0.29 * p.fh, y1: p.fy + 0.34 * p.fh } }; });
     boxes.forEach(function (b, k) {
       inside(b.frame, area, 'panel "' + b.p.id + '"', 'the stage');
       for (j = k + 1; j < boxes.length; j++) if (C.boxHit(b.frame, boxes[j].frame, 0)) out.push('panel "' + b.p.id + '" overlaps panel "' + boxes[j].p.id + '"');
@@ -160,7 +178,7 @@
       inside(t.box, area, '"' + t.text + '"', 'the stage');
       if (!b) return;
       if (/^ps|^pu/.test(t.cls)) inside(t.box, b.bubble, '"' + t.text + '"', 'its bubble');
-      else { inside(t.box, b.frame, '"' + t.text + '"', 'its panel'); [['tail', b.tail], ['figure', b.fig], ['bubble', b.bubble]].forEach(function (q) { if (C.boxHit(t.box, q[1], 0)) out.push('the name "' + t.text + '" is covered by its ' + q[0]); }); }
+      else { inside(t.box, b.frame, '"' + t.text + '"', 'its panel'); [['tail', b.tail], ['figure', b.fig], ['floor tile', b.floor], ['bubble', b.bubble]].forEach(function (q) { if (C.boxHit(t.box, q[1], 0)) out.push('the name "' + t.text + '" is covered by its ' + q[0]); }); }
     });
     for (i = 0; i < L.texts.length; i++) for (j = i + 1; j < L.texts.length; j++) if (C.boxHit(L.texts[i].box, L.texts[j].box, 0)) out.push('"' + L.texts[i].text + '" overlaps "' + L.texts[j].text + '"');
     return out;

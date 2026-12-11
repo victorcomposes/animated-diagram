@@ -502,7 +502,7 @@ The hole scene, a 3D cut-away of the ground with one or two spots. The ground is
 <!-- stage panels -->
 ### panels
 
-Story panels: one to four people in a row, each with a figure, a speech bubble above it and a small name under it. One panel is lit. Use it for what people say: a dilemma, a counter-move, a conversation. It shows no numbers and no logic.
+Story panels in 3D: one to four people in a row. Each person is a simple 3D figure on a floor tile, and all the tiles stand on one big isometric floor slab with tile lines. A flat speech bubble stands above each figure and a small name under its tile. There is no card round a panel. One panel is lit: its tile takes the colour of its figure, its bubble has the strong frame and its words are strong. The slab always lies wholly inside the stage with a margin. When one shared slab cannot hold every tile inside the stage (a phone grid, or a wide row of many panels) each panel stands on a smaller slab of its own. Use it for what people say: a dilemma, a counter-move, a conversation. It shows no numbers and no logic.
 
 ```json
 "stage": { "type": "panels", "lit": 2, "panels": [

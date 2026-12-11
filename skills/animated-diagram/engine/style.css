@@ -566,7 +566,22 @@ li:not(:last-child) > .st::after { content: ""; position: absolute; left: 19px; 
 [data-style="blueprint"] .fg { stroke: var(--line); stroke-width: 1.6; }
 .ft-ps { fill: var(--head); font-weight: 700; } /* what the lit person says */
 .ft-pu { fill: color-mix(in srgb, var(--muted) 62%, var(--text)); } /* what an unlit person says: muted text, never faded. Mixed toward --text so it keeps 4.5:1 on the stage in all four pairs */
-.ft-pw { fill: var(--text); font-weight: 700; } /* the name under a figure */
+.ft-pw { fill: var(--text); font-weight: 700; paint-order: stroke; stroke: var(--stage); stroke-width: 4px; stroke-linejoin: round; } /* the name under a figure */
+/* the 3D figures of the panels: a shaded pawn (a cone and a sphere) on an isometric floor tile. The tile of the lit panel takes the colour of its figure. The light is the light of the board stage (top lightest, left darkest). The .fg rules above stay: the path stage draws its walker with them. */
+.f-panels { --b-top: #f4efe7; --b-l: #d9d1c4; --b-r: #e8e1d6; --b-board: #ece6dc; --b-ink: #1d1d1f; --fp-ln: var(--text); }
+[data-theme="dark"] .f-panels { --b-top: #e9e4dc; --b-l: #b9b2a6; --b-r: #cfc8bc; --b-board: #2a2e35; --b-ink: #ece9e3; }
+[data-style="paper"] .f-panels { --fp-ln: var(--ink); } [data-style="blueprint"] .f-panels { --fp-ln: var(--line); }
+.f-panels path, .f-panels ellipse, .f-panels circle { stroke-linejoin: round; }
+.fp-fT, .fp-fL, .fp-fR { stroke: var(--b-ink); stroke-width: 1.2; }
+.fp-fT { fill: var(--b-board); } .fp-fL { fill: var(--b-l); } .fp-fR { fill: var(--b-r); }
+.fp-fG { fill: none; stroke: var(--b-ink); stroke-width: 1; opacity: .14; }
+.fp-r, .fp-rl, .fp-sh { display: none; } /* the cards are gone: the floor slab holds the panels, and the lit panel shows by its tile, its bubble frame and its figure */
+.fp-ft, .fp-fl, .fp-fr { stroke: var(--b-ink); stroke-width: 1.2; }
+.fp-ft { fill: var(--b-board); } .fp-fl { fill: var(--b-l); } .fp-fr { fill: var(--b-r); }
+.fp-flt { fill: color-mix(in srgb, var(--ac) 55%, var(--b-board)); stroke: var(--b-ink); stroke-width: 1.2; opacity: 0; }
+.fp-fb, .fp-fh { stroke: var(--fp-ln); stroke-width: 1.8; }
+.fp-fb { fill: var(--br); } .fp-fh { fill: var(--bt); }
+.fp-fs { stroke: none; } .fp-fsh { fill: #000; opacity: .28; stroke: none; }
 /* end stage panels */
 /* stage line */
 .fl-p { --tc: var(--accent); fill: none; stroke: var(--tc); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
