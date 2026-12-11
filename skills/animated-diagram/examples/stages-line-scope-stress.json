@@ -1,0 +1,1006 @@
+{
+  "title": "Scope lanes stress",
+  "subtitle": "Three lanes, five lines, three marks and a cursor",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": [
+    "Scope lanes",
+    "Limits"
+  ],
+  "steps": [
+    {
+      "title": "Four lanes at the start",
+      "tag": "Start",
+      "body": "Four lanes share one time axis. Some lines are smooth and some are square waves.",
+      "stage": {
+        "type": "line",
+        "unit": "s",
+        "x": "time since start",
+        "upTo": 4,
+        "ticks": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          11,
+          12
+        ],
+        "lanes": [
+          {
+            "id": "a",
+            "label": "Temperature sensor A"
+          },
+          {
+            "id": "b",
+            "label": "Digital bus"
+          },
+          {
+            "id": "c",
+            "label": "Mixed signals"
+          }
+        ],
+        "marks": [
+          {
+            "at": 2,
+            "text": "calibration check one"
+          },
+          {
+            "at": 6,
+            "text": "calibration check two"
+          },
+          {
+            "at": 10,
+            "text": "calibration check three"
+          }
+        ],
+        "series": [
+          {
+            "id": "a1",
+            "label": "Inside",
+            "lane": "a",
+            "points": [
+              [
+                0,
+                20
+              ],
+              [
+                1,
+                26
+              ],
+              [
+                2,
+                32
+              ],
+              [
+                3,
+                24
+              ],
+              [
+                4,
+                30
+              ],
+              [
+                5,
+                16
+              ],
+              [
+                6,
+                28
+              ],
+              [
+                7,
+                34
+              ],
+              [
+                8,
+                20
+              ],
+              [
+                9,
+                32
+              ],
+              [
+                10,
+                18
+              ],
+              [
+                11,
+                24
+              ]
+            ],
+            "text": "21.5 degrees C",
+            "tone": "info"
+          },
+          {
+            "id": "a2",
+            "label": "Outside",
+            "lane": "a",
+            "points": [
+              [
+                0,
+                5
+              ],
+              [
+                1,
+                14
+              ],
+              [
+                2,
+                11
+              ],
+              [
+                3,
+                8
+              ],
+              [
+                4,
+                5
+              ],
+              [
+                5,
+                14
+              ],
+              [
+                6,
+                11
+              ],
+              [
+                7,
+                8
+              ],
+              [
+                8,
+                5
+              ],
+              [
+                9,
+                14
+              ],
+              [
+                10,
+                11
+              ],
+              [
+                11,
+                8
+              ]
+            ],
+            "text": "8 degrees C",
+            "tone": "warn"
+          },
+          {
+            "id": "b",
+            "label": "BUS",
+            "lane": "b",
+            "points": [
+              [
+                0.0,
+                1
+              ],
+              [
+                0.5,
+                0
+              ],
+              [
+                1.0,
+                1
+              ],
+              [
+                1.5,
+                0
+              ],
+              [
+                2.0,
+                0
+              ],
+              [
+                2.5,
+                0
+              ],
+              [
+                3.0,
+                1
+              ],
+              [
+                3.5,
+                1
+              ],
+              [
+                4.0,
+                0
+              ],
+              [
+                4.5,
+                0
+              ],
+              [
+                5.0,
+                1
+              ],
+              [
+                5.5,
+                1
+              ],
+              [
+                6.0,
+                1
+              ],
+              [
+                6.5,
+                0
+              ],
+              [
+                7.0,
+                1
+              ],
+              [
+                7.5,
+                0
+              ],
+              [
+                8.0,
+                0
+              ],
+              [
+                8.5,
+                0
+              ],
+              [
+                9.0,
+                1
+              ],
+              [
+                9.5,
+                1
+              ],
+              [
+                10.0,
+                0
+              ],
+              [
+                10.5,
+                0
+              ],
+              [
+                11.0,
+                1
+              ],
+              [
+                11.5,
+                1
+              ]
+            ],
+            "text": "0xFF",
+            "tone": "ok",
+            "shape": "step"
+          },
+          {
+            "id": "c1",
+            "label": "Charge",
+            "lane": "c",
+            "points": [
+              [
+                0,
+                -1000000
+              ],
+              [
+                3,
+                250000
+              ],
+              [
+                6,
+                -500000
+              ],
+              [
+                9,
+                750000
+              ],
+              [
+                12,
+                0
+              ]
+            ],
+            "text": "-500,000 uV",
+            "tone": "error"
+          },
+          {
+            "id": "c2",
+            "label": "Offset",
+            "lane": "c",
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                2,
+                5
+              ],
+              [
+                5,
+                -5
+              ],
+              [
+                8,
+                5
+              ],
+              [
+                12,
+                -5
+              ]
+            ],
+            "text": "",
+            "tone": "muted"
+          }
+        ]
+      }
+    },
+    {
+      "title": "A cursor through every lane",
+      "tag": "Cursor",
+      "body": "The cursor cuts every lane at one moment. Read the value of each line there.",
+      "stage": {
+        "type": "line",
+        "unit": "s",
+        "x": "time since start",
+        "upTo": 8,
+        "ticks": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          11,
+          12
+        ],
+        "lanes": [
+          {
+            "id": "a",
+            "label": "Temperature sensor A"
+          },
+          {
+            "id": "b",
+            "label": "Digital bus"
+          },
+          {
+            "id": "c",
+            "label": "Mixed signals"
+          }
+        ],
+        "marks": [
+          {
+            "at": 2,
+            "text": "calibration check one"
+          },
+          {
+            "at": 6,
+            "text": "calibration check two"
+          },
+          {
+            "at": 10,
+            "text": "calibration check three"
+          }
+        ],
+        "series": [
+          {
+            "id": "a1",
+            "label": "Inside",
+            "lane": "a",
+            "points": [
+              [
+                0,
+                20
+              ],
+              [
+                1,
+                26
+              ],
+              [
+                2,
+                32
+              ],
+              [
+                3,
+                24
+              ],
+              [
+                4,
+                30
+              ],
+              [
+                5,
+                16
+              ],
+              [
+                6,
+                28
+              ],
+              [
+                7,
+                34
+              ],
+              [
+                8,
+                20
+              ],
+              [
+                9,
+                32
+              ],
+              [
+                10,
+                18
+              ],
+              [
+                11,
+                24
+              ]
+            ],
+            "text": "24 degrees C",
+            "tone": "info"
+          },
+          {
+            "id": "a2",
+            "label": "Outside",
+            "lane": "a",
+            "points": [
+              [
+                0,
+                5
+              ],
+              [
+                1,
+                14
+              ],
+              [
+                2,
+                11
+              ],
+              [
+                3,
+                8
+              ],
+              [
+                4,
+                5
+              ],
+              [
+                5,
+                14
+              ],
+              [
+                6,
+                11
+              ],
+              [
+                7,
+                8
+              ],
+              [
+                8,
+                5
+              ],
+              [
+                9,
+                14
+              ],
+              [
+                10,
+                11
+              ],
+              [
+                11,
+                8
+              ]
+            ],
+            "text": "11 degrees C",
+            "tone": "warn"
+          },
+          {
+            "id": "b",
+            "label": "BUS",
+            "lane": "b",
+            "points": [
+              [
+                0.0,
+                1
+              ],
+              [
+                0.5,
+                0
+              ],
+              [
+                1.0,
+                1
+              ],
+              [
+                1.5,
+                0
+              ],
+              [
+                2.0,
+                0
+              ],
+              [
+                2.5,
+                0
+              ],
+              [
+                3.0,
+                1
+              ],
+              [
+                3.5,
+                1
+              ],
+              [
+                4.0,
+                0
+              ],
+              [
+                4.5,
+                0
+              ],
+              [
+                5.0,
+                1
+              ],
+              [
+                5.5,
+                1
+              ],
+              [
+                6.0,
+                1
+              ],
+              [
+                6.5,
+                0
+              ],
+              [
+                7.0,
+                1
+              ],
+              [
+                7.5,
+                0
+              ],
+              [
+                8.0,
+                0
+              ],
+              [
+                8.5,
+                0
+              ],
+              [
+                9.0,
+                1
+              ],
+              [
+                9.5,
+                1
+              ],
+              [
+                10.0,
+                0
+              ],
+              [
+                10.5,
+                0
+              ],
+              [
+                11.0,
+                1
+              ],
+              [
+                11.5,
+                1
+              ]
+            ],
+            "text": "0x3C",
+            "tone": "ok",
+            "shape": "step"
+          },
+          {
+            "id": "c1",
+            "label": "Charge",
+            "lane": "c",
+            "points": [
+              [
+                0,
+                -1000000
+              ],
+              [
+                3,
+                250000
+              ],
+              [
+                6,
+                -500000
+              ],
+              [
+                9,
+                750000
+              ],
+              [
+                12,
+                0
+              ]
+            ],
+            "text": "750,000 uV",
+            "tone": "error"
+          },
+          {
+            "id": "c2",
+            "label": "Offset",
+            "lane": "c",
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                2,
+                5
+              ],
+              [
+                5,
+                -5
+              ],
+              [
+                8,
+                5
+              ],
+              [
+                12,
+                -5
+              ]
+            ],
+            "text": "",
+            "tone": "muted"
+          }
+        ],
+        "cursor": {
+          "x": 6,
+          "text": "all lanes at 6 s now"
+        }
+      }
+    },
+    {
+      "title": "The end of the run",
+      "tag": "End",
+      "body": "The lines reach the end of the axis. The cursor follows the front of the lines.",
+      "stage": {
+        "type": "line",
+        "unit": "s",
+        "x": "time since start",
+        "upTo": 12,
+        "ticks": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          11,
+          12
+        ],
+        "lanes": [
+          {
+            "id": "a",
+            "label": "Temperature sensor A"
+          },
+          {
+            "id": "b",
+            "label": "Digital bus"
+          },
+          {
+            "id": "c",
+            "label": "Mixed signals"
+          }
+        ],
+        "marks": [
+          {
+            "at": 2,
+            "text": "calibration check one"
+          },
+          {
+            "at": 6,
+            "text": "calibration check two"
+          },
+          {
+            "at": 10,
+            "text": "calibration check three"
+          }
+        ],
+        "series": [
+          {
+            "id": "a1",
+            "label": "Inside",
+            "lane": "a",
+            "points": [
+              [
+                0,
+                20
+              ],
+              [
+                1,
+                26
+              ],
+              [
+                2,
+                32
+              ],
+              [
+                3,
+                24
+              ],
+              [
+                4,
+                30
+              ],
+              [
+                5,
+                16
+              ],
+              [
+                6,
+                28
+              ],
+              [
+                7,
+                34
+              ],
+              [
+                8,
+                20
+              ],
+              [
+                9,
+                32
+              ],
+              [
+                10,
+                18
+              ],
+              [
+                11,
+                24
+              ]
+            ],
+            "text": "19 degrees C",
+            "tone": "info"
+          },
+          {
+            "id": "a2",
+            "label": "Outside",
+            "lane": "a",
+            "points": [
+              [
+                0,
+                5
+              ],
+              [
+                1,
+                14
+              ],
+              [
+                2,
+                11
+              ],
+              [
+                3,
+                8
+              ],
+              [
+                4,
+                5
+              ],
+              [
+                5,
+                14
+              ],
+              [
+                6,
+                11
+              ],
+              [
+                7,
+                8
+              ],
+              [
+                8,
+                5
+              ],
+              [
+                9,
+                14
+              ],
+              [
+                10,
+                11
+              ],
+              [
+                11,
+                8
+              ]
+            ],
+            "text": "14 degrees C",
+            "tone": "warn"
+          },
+          {
+            "id": "b",
+            "label": "BUS",
+            "lane": "b",
+            "points": [
+              [
+                0.0,
+                1
+              ],
+              [
+                0.5,
+                0
+              ],
+              [
+                1.0,
+                1
+              ],
+              [
+                1.5,
+                0
+              ],
+              [
+                2.0,
+                0
+              ],
+              [
+                2.5,
+                0
+              ],
+              [
+                3.0,
+                1
+              ],
+              [
+                3.5,
+                1
+              ],
+              [
+                4.0,
+                0
+              ],
+              [
+                4.5,
+                0
+              ],
+              [
+                5.0,
+                1
+              ],
+              [
+                5.5,
+                1
+              ],
+              [
+                6.0,
+                1
+              ],
+              [
+                6.5,
+                0
+              ],
+              [
+                7.0,
+                1
+              ],
+              [
+                7.5,
+                0
+              ],
+              [
+                8.0,
+                0
+              ],
+              [
+                8.5,
+                0
+              ],
+              [
+                9.0,
+                1
+              ],
+              [
+                9.5,
+                1
+              ],
+              [
+                10.0,
+                0
+              ],
+              [
+                10.5,
+                0
+              ],
+              [
+                11.0,
+                1
+              ],
+              [
+                11.5,
+                1
+              ]
+            ],
+            "text": "0x00",
+            "tone": "ok",
+            "shape": "step"
+          },
+          {
+            "id": "c1",
+            "label": "Charge",
+            "lane": "c",
+            "points": [
+              [
+                0,
+                -1000000
+              ],
+              [
+                3,
+                250000
+              ],
+              [
+                6,
+                -500000
+              ],
+              [
+                9,
+                750000
+              ],
+              [
+                12,
+                0
+              ]
+            ],
+            "text": "0 uV",
+            "tone": "error"
+          },
+          {
+            "id": "c2",
+            "label": "Offset",
+            "lane": "c",
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                2,
+                5
+              ],
+              [
+                5,
+                -5
+              ],
+              [
+                8,
+                5
+              ],
+              [
+                12,
+                -5
+              ]
+            ],
+            "text": "",
+            "tone": "muted"
+          }
+        ],
+        "cursor": {
+          "text": "the front of lines"
+        }
+      }
+    }
+  ]
+}

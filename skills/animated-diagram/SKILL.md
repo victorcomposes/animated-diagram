@@ -419,6 +419,32 @@ Mark a series with `"guess": true` to draw it as a guess: a dashed line, whateve
 - The text stands above the higher end point, left of the end labels. Where that spot lies on a line or a dot, it tries the left of the bracket at three heights, and last a band above the plot, which no line reaches. The engine keeps that band free in a run with a `gap`: the marks and the left axis start under it.
 - A run with a guessed line keeps a band above the plot for those labels, and the marks and the left axis start under it.
 - Examples: `examples/stages-line-guess.json`. `stages-line-guess-stress.json` has ends at different heights, an early finish and negative values.
+
+#### Scope lanes, square waves and a cursor
+
+Give the stage `lanes` to stack the lines in separate panels that share one x axis, like a scope or a logic analyser. Each lane is a raised 3D panel, and each trace has a shadow of depth under it. Use it when the lines have different units or sizes but the same time: a membrane voltage with the channels that cause it, a clock with a data line and the output of a flip-flop.
+
+```json
+"stage": {
+  "type": "line", "unit": "ticks", "x": "clock ticks", "upTo": 3,
+  "lanes": [{ "id": "clk", "label": "CLK" }, { "id": "d", "label": "D input" }, { "id": "q", "label": "Q output" }],
+  "series": [
+    { "id": "clk", "label": "CLK", "lane": "clk", "shape": "step", "points": [[0, 0], [1, 1], [2, 0], [3, 1]] },
+    { "id": "d", "label": "D", "lane": "d", "shape": "step", "points": [[0, 0], [1.5, 1], [3.6, 0]], "tone": "warn" },
+    { "id": "q", "label": "Q", "lane": "q", "shape": "step", "points": [[0, 0], [3, 1]], "text": "1", "tone": "ok" }
+  ],
+  "cursor": { "x": 3, "text": "D = 1: Q goes to 1" }
+}
+```
+
+- `lanes` is 1 to 3 lanes: `{"id", "label"}`. A lane needs an `id` (or a `label`, which then is its id). `label` is 20 characters or fewer and stands above the panel. Every series needs a `lane` that names a lane id when the stage has `lanes`, and `lane` is an error without `lanes`. With lanes a stage may have up to 6 series.
+- Each lane has its own y scale, set by the lowest and the highest value of its lines over the whole run. A lane draws a line at 0 when 0 lies inside its range. All lanes share one x scale, so a point at x stands at the same pixel in every lane.
+- The `text` of a series is its value readout. It stands in the header of its lane, right of the lane name. A lane with more than one line lists each line in a row under its name, with a swatch, its `label` and its `text`. On a phone the rows may stack one under the other.
+- `shape` is `"line"` (default) or `"step"`. A step series holds each value until the next point and then jumps, so it draws a square wave with no slanted segment and no dots. A step series may have up to 24 points.
+- `cursor` is `{"text", "x"}`. It draws a vertical line through every panel, a marker under the last panel and its `text` (20 characters, no word over 16) under the marker. Without `x` the cursor follows the front of the lines (`upTo`). With `x` it appears when the lines reach it and then stands still. Use it to point at one moment in all lanes, such as a rising edge.
+- `gap` does not work with lanes. `marks`, `ticks`, `upTo` and the runs work as before: a mark is a dashed line in every panel with its text under the axis, and a later step with a larger `upTo` draws the lines on.
+- A stage without `lanes` is drawn as before.
+- Examples: `examples/stages-line-scope-action-potential.json` (membrane voltage, Na+ open and K+ open) and `stages-line-scope-clock.json` (CLK and D, a flip-flop that samples on the rising edge, with a guess). `stages-line-scope-stress.json` holds three lanes, five lines, a square wave of 24 points, three marks and a cursor.
 <!-- end stage line -->
 
 #### Which stage for which idea
@@ -433,6 +459,7 @@ Mark a series with `"guess": true` to draw it as a guess: a dashed line, whateve
 | what a person says against what they think | `panels` with a `thought` bubble |
 | a value that changes over time, watched as it grows | `line` |
 | a guess against what happened, with the gap between them | `line` with a `guess` series and a `gap` |
+| several signals on one time axis that have different sizes, a cause and its effect, a clock and a data line | `line` with `lanes`, a `shape` of `step` for a square wave and a `cursor` |
 | effort already spent against effort still to come on the same goal | `dig` |
 | two sides weighed against each other, the heavier side wins | `scales` |
 | a reason shown to be false while the belief stays | `scales` with a `struck` weight and a `ghost` beam |
@@ -846,6 +873,10 @@ Run `node $SK/build.mjs --icon-sheet icons.html` to see every icon in all four s
 | `does not fit its stage. Shorten the bin names or count fewer cases` | A bin name needs more room, or the fullest bin is too tall. Shorten the names or count fewer cases. |
 | `does not fit its stage. Shorten the tank labels, the rate texts or the mark texts` | Read the cause in the note: a label, a rate text or a mark text that finds no room in its column or tank. Shorten it, or use fewer tanks. |
 | `does not fit its stage. Shorten the labels or bring the outer values of the run closer` | A label needs more room, or the outer values of the run differ too much to draw on one scale. |
+| `"lane" is "z", which is not a lane id of this stage` or `missing required field "lane"` | Give each series the `id` of a lane from `lanes`. Every series needs a lane when the stage has `lanes`. |
+| `has "lane", but the stage has no "lanes"` | Add `"lanes": [{"id": "v", "label": "Voltage"}]` to the stage, or remove `lane`. |
+| `"gap" does not work with "lanes"` | Remove `gap`, or remove `lanes`. |
+| `"cursor" must be an object` or `"cursor": ... missing required field "text"` | Write `"cursor": {"x": 3, "text": "rising edge"}`. `x` is optional. |
 | `"min" must be below "max"` or `"level": "value" is N, below "min"` (tank) | `min` is the empty tank and `max` is the rim. Keep `min` below `max` and every `level`, `mark` and `reset` from `min` up. A level above `max` is allowed and spills. |
 | `tank "x" fires, but it has no "reset"` | Add `"reset": {"value": 10, "text": "10 mV"}` to the tank that `fire` names. |
 | `"feeds" is "c", but a tank can only feed the next tank` or `feeds "b" but has no "out" pipe` | Put the fed tank right after the feeding tank, and give the feeding tank an `out` pipe. |

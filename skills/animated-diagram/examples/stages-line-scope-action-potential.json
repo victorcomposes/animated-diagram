@@ -1,0 +1,876 @@
+{
+  "title": "An action potential",
+  "subtitle": "Voltage and two channels on one time axis",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": [
+    "Scope lanes",
+    "Beginner"
+  ],
+  "steps": [
+    {
+      "title": "A neuron at rest",
+      "tag": "Rest",
+      "body": "Three lanes share one time axis. The membrane sits at -70 mV. The sodium and potassium channels are closed.",
+      "stage": {
+        "type": "line",
+        "unit": "ms",
+        "x": "time (ms)",
+        "upTo": 1,
+        "ticks": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "lanes": [
+          {
+            "id": "v",
+            "label": "Membrane voltage"
+          },
+          {
+            "id": "na",
+            "label": "Na+ channels open"
+          },
+          {
+            "id": "k",
+            "label": "K+ channels open"
+          }
+        ],
+        "series": [
+          {
+            "id": "v",
+            "label": "Voltage",
+            "lane": "v",
+            "points": [
+              [
+                0,
+                -70
+              ],
+              [
+                1,
+                -70
+              ],
+              [
+                1.3,
+                -55
+              ],
+              [
+                1.6,
+                0
+              ],
+              [
+                1.9,
+                35
+              ],
+              [
+                2.3,
+                10
+              ],
+              [
+                2.8,
+                -40
+              ],
+              [
+                3.4,
+                -75
+              ],
+              [
+                4.2,
+                -80
+              ],
+              [
+                5,
+                -72
+              ],
+              [
+                6,
+                -70
+              ]
+            ],
+            "text": "-70 mV",
+            "tone": "info"
+          },
+          {
+            "id": "na",
+            "label": "Na+",
+            "lane": "na",
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                0
+              ],
+              [
+                1.3,
+                0.3
+              ],
+              [
+                1.6,
+                0.9
+              ],
+              [
+                1.9,
+                1
+              ],
+              [
+                2.3,
+                0.1
+              ],
+              [
+                2.8,
+                0
+              ],
+              [
+                6,
+                0
+              ]
+            ],
+            "text": "closed",
+            "tone": "warn"
+          },
+          {
+            "id": "k",
+            "label": "K+",
+            "lane": "k",
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                1.6,
+                0
+              ],
+              [
+                2.3,
+                0.2
+              ],
+              [
+                2.8,
+                0.7
+              ],
+              [
+                3.4,
+                1
+              ],
+              [
+                4.2,
+                0.7
+              ],
+              [
+                5,
+                0.2
+              ],
+              [
+                6,
+                0
+              ]
+            ],
+            "text": "closed",
+            "tone": "ok"
+          }
+        ]
+      }
+    },
+    {
+      "title": "The line is crossed",
+      "tag": "Threshold",
+      "body": "Input pushes the voltage to -55 mV. Sodium channels start to open. The cursor marks this moment in every lane.",
+      "stage": {
+        "type": "line",
+        "unit": "ms",
+        "x": "time (ms)",
+        "upTo": 1.3,
+        "ticks": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "lanes": [
+          {
+            "id": "v",
+            "label": "Membrane voltage"
+          },
+          {
+            "id": "na",
+            "label": "Na+ channels open"
+          },
+          {
+            "id": "k",
+            "label": "K+ channels open"
+          }
+        ],
+        "series": [
+          {
+            "id": "v",
+            "label": "Voltage",
+            "lane": "v",
+            "points": [
+              [
+                0,
+                -70
+              ],
+              [
+                1,
+                -70
+              ],
+              [
+                1.3,
+                -55
+              ],
+              [
+                1.6,
+                0
+              ],
+              [
+                1.9,
+                35
+              ],
+              [
+                2.3,
+                10
+              ],
+              [
+                2.8,
+                -40
+              ],
+              [
+                3.4,
+                -75
+              ],
+              [
+                4.2,
+                -80
+              ],
+              [
+                5,
+                -72
+              ],
+              [
+                6,
+                -70
+              ]
+            ],
+            "text": "-55 mV",
+            "tone": "info"
+          },
+          {
+            "id": "na",
+            "label": "Na+",
+            "lane": "na",
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                0
+              ],
+              [
+                1.3,
+                0.3
+              ],
+              [
+                1.6,
+                0.9
+              ],
+              [
+                1.9,
+                1
+              ],
+              [
+                2.3,
+                0.1
+              ],
+              [
+                2.8,
+                0
+              ],
+              [
+                6,
+                0
+              ]
+            ],
+            "text": "opening",
+            "tone": "warn"
+          },
+          {
+            "id": "k",
+            "label": "K+",
+            "lane": "k",
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                1.6,
+                0
+              ],
+              [
+                2.3,
+                0.2
+              ],
+              [
+                2.8,
+                0.7
+              ],
+              [
+                3.4,
+                1
+              ],
+              [
+                4.2,
+                0.7
+              ],
+              [
+                5,
+                0.2
+              ],
+              [
+                6,
+                0
+              ]
+            ],
+            "text": "closed",
+            "tone": "ok"
+          }
+        ],
+        "cursor": {
+          "text": "threshold"
+        }
+      }
+    },
+    {
+      "title": "Sodium rushes in",
+      "tag": "Rising",
+      "body": "Sodium channels are wide open. Sodium flows in and the voltage shoots up to +35 mV.",
+      "stage": {
+        "type": "line",
+        "unit": "ms",
+        "x": "time (ms)",
+        "upTo": 1.9,
+        "ticks": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "lanes": [
+          {
+            "id": "v",
+            "label": "Membrane voltage"
+          },
+          {
+            "id": "na",
+            "label": "Na+ channels open"
+          },
+          {
+            "id": "k",
+            "label": "K+ channels open"
+          }
+        ],
+        "series": [
+          {
+            "id": "v",
+            "label": "Voltage",
+            "lane": "v",
+            "points": [
+              [
+                0,
+                -70
+              ],
+              [
+                1,
+                -70
+              ],
+              [
+                1.3,
+                -55
+              ],
+              [
+                1.6,
+                0
+              ],
+              [
+                1.9,
+                35
+              ],
+              [
+                2.3,
+                10
+              ],
+              [
+                2.8,
+                -40
+              ],
+              [
+                3.4,
+                -75
+              ],
+              [
+                4.2,
+                -80
+              ],
+              [
+                5,
+                -72
+              ],
+              [
+                6,
+                -70
+              ]
+            ],
+            "text": "+35 mV",
+            "tone": "info"
+          },
+          {
+            "id": "na",
+            "label": "Na+",
+            "lane": "na",
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                0
+              ],
+              [
+                1.3,
+                0.3
+              ],
+              [
+                1.6,
+                0.9
+              ],
+              [
+                1.9,
+                1
+              ],
+              [
+                2.3,
+                0.1
+              ],
+              [
+                2.8,
+                0
+              ],
+              [
+                6,
+                0
+              ]
+            ],
+            "text": "open",
+            "tone": "warn"
+          },
+          {
+            "id": "k",
+            "label": "K+",
+            "lane": "k",
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                1.6,
+                0
+              ],
+              [
+                2.3,
+                0.2
+              ],
+              [
+                2.8,
+                0.7
+              ],
+              [
+                3.4,
+                1
+              ],
+              [
+                4.2,
+                0.7
+              ],
+              [
+                5,
+                0.2
+              ],
+              [
+                6,
+                0
+              ]
+            ],
+            "text": "closed",
+            "tone": "ok"
+          }
+        ],
+        "cursor": {
+          "text": "peak +35 mV"
+        }
+      }
+    },
+    {
+      "title": "Potassium takes over",
+      "tag": "Falling",
+      "body": "Sodium channels shut. Potassium channels open and potassium flows out, so the voltage falls fast.",
+      "stage": {
+        "type": "line",
+        "unit": "ms",
+        "x": "time (ms)",
+        "upTo": 3.4,
+        "ticks": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "lanes": [
+          {
+            "id": "v",
+            "label": "Membrane voltage"
+          },
+          {
+            "id": "na",
+            "label": "Na+ channels open"
+          },
+          {
+            "id": "k",
+            "label": "K+ channels open"
+          }
+        ],
+        "series": [
+          {
+            "id": "v",
+            "label": "Voltage",
+            "lane": "v",
+            "points": [
+              [
+                0,
+                -70
+              ],
+              [
+                1,
+                -70
+              ],
+              [
+                1.3,
+                -55
+              ],
+              [
+                1.6,
+                0
+              ],
+              [
+                1.9,
+                35
+              ],
+              [
+                2.3,
+                10
+              ],
+              [
+                2.8,
+                -40
+              ],
+              [
+                3.4,
+                -75
+              ],
+              [
+                4.2,
+                -80
+              ],
+              [
+                5,
+                -72
+              ],
+              [
+                6,
+                -70
+              ]
+            ],
+            "text": "-75 mV",
+            "tone": "info"
+          },
+          {
+            "id": "na",
+            "label": "Na+",
+            "lane": "na",
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                0
+              ],
+              [
+                1.3,
+                0.3
+              ],
+              [
+                1.6,
+                0.9
+              ],
+              [
+                1.9,
+                1
+              ],
+              [
+                2.3,
+                0.1
+              ],
+              [
+                2.8,
+                0
+              ],
+              [
+                6,
+                0
+              ]
+            ],
+            "text": "closed",
+            "tone": "warn"
+          },
+          {
+            "id": "k",
+            "label": "K+",
+            "lane": "k",
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                1.6,
+                0
+              ],
+              [
+                2.3,
+                0.2
+              ],
+              [
+                2.8,
+                0.7
+              ],
+              [
+                3.4,
+                1
+              ],
+              [
+                4.2,
+                0.7
+              ],
+              [
+                5,
+                0.2
+              ],
+              [
+                6,
+                0
+              ]
+            ],
+            "text": "open",
+            "tone": "ok"
+          }
+        ],
+        "cursor": {
+          "text": "K+ open"
+        }
+      }
+    },
+    {
+      "title": "Back to rest",
+      "tag": "Recovery",
+      "body": "The voltage dips below rest, then returns to -70 mV as the potassium channels close.",
+      "stage": {
+        "type": "line",
+        "unit": "ms",
+        "x": "time (ms)",
+        "upTo": 6,
+        "ticks": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "lanes": [
+          {
+            "id": "v",
+            "label": "Membrane voltage"
+          },
+          {
+            "id": "na",
+            "label": "Na+ channels open"
+          },
+          {
+            "id": "k",
+            "label": "K+ channels open"
+          }
+        ],
+        "series": [
+          {
+            "id": "v",
+            "label": "Voltage",
+            "lane": "v",
+            "points": [
+              [
+                0,
+                -70
+              ],
+              [
+                1,
+                -70
+              ],
+              [
+                1.3,
+                -55
+              ],
+              [
+                1.6,
+                0
+              ],
+              [
+                1.9,
+                35
+              ],
+              [
+                2.3,
+                10
+              ],
+              [
+                2.8,
+                -40
+              ],
+              [
+                3.4,
+                -75
+              ],
+              [
+                4.2,
+                -80
+              ],
+              [
+                5,
+                -72
+              ],
+              [
+                6,
+                -70
+              ]
+            ],
+            "text": "-70 mV",
+            "tone": "info"
+          },
+          {
+            "id": "na",
+            "label": "Na+",
+            "lane": "na",
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                0
+              ],
+              [
+                1.3,
+                0.3
+              ],
+              [
+                1.6,
+                0.9
+              ],
+              [
+                1.9,
+                1
+              ],
+              [
+                2.3,
+                0.1
+              ],
+              [
+                2.8,
+                0
+              ],
+              [
+                6,
+                0
+              ]
+            ],
+            "text": "closed",
+            "tone": "warn"
+          },
+          {
+            "id": "k",
+            "label": "K+",
+            "lane": "k",
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                1.6,
+                0
+              ],
+              [
+                2.3,
+                0.2
+              ],
+              [
+                2.8,
+                0.7
+              ],
+              [
+                3.4,
+                1
+              ],
+              [
+                4.2,
+                0.7
+              ],
+              [
+                5,
+                0.2
+              ],
+              [
+                6,
+                0
+              ]
+            ],
+            "text": "closed",
+            "tone": "ok"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,730 @@
+{
+  "title": "A flip-flop samples D",
+  "subtitle": "CLK, D and Q on one time axis",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": [
+    "Scope lanes",
+    "Beginner"
+  ],
+  "steps": [
+    {
+      "title": "A clock and an input",
+      "tag": "Inputs",
+      "body": "CLK is a square wave. D changes whenever it likes. The flip-flop output Q is 0 for now.",
+      "stage": {
+        "type": "line",
+        "unit": "ticks",
+        "x": "clock ticks",
+        "upTo": 2,
+        "ticks": [
+          0,
+          2,
+          4,
+          6,
+          8
+        ],
+        "lanes": [
+          {
+            "id": "clk",
+            "label": "CLK"
+          },
+          {
+            "id": "d",
+            "label": "D input"
+          },
+          {
+            "id": "q",
+            "label": "Q output"
+          }
+        ],
+        "series": [
+          {
+            "id": "clk",
+            "label": "CLK",
+            "lane": "clk",
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                1
+              ],
+              [
+                2,
+                0
+              ],
+              [
+                3,
+                1
+              ],
+              [
+                4,
+                0
+              ],
+              [
+                5,
+                1
+              ],
+              [
+                6,
+                0
+              ],
+              [
+                7,
+                1
+              ],
+              [
+                8,
+                0
+              ]
+            ],
+            "text": "",
+            "tone": "info",
+            "shape": "step"
+          },
+          {
+            "id": "d",
+            "label": "D",
+            "lane": "d",
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                1.5,
+                1
+              ],
+              [
+                3.6,
+                0
+              ],
+              [
+                4.4,
+                1
+              ],
+              [
+                6.2,
+                0
+              ],
+              [
+                8,
+                0
+              ]
+            ],
+            "text": "",
+            "tone": "warn",
+            "shape": "step"
+          },
+          {
+            "id": "q",
+            "label": "Q",
+            "lane": "q",
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                3,
+                1
+              ],
+              [
+                7,
+                0
+              ],
+              [
+                8,
+                0
+              ]
+            ],
+            "text": "0",
+            "tone": "ok",
+            "shape": "step"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Sample on the rising edge",
+      "tag": "Edge 1",
+      "body": "At the rising edge of CLK the flip-flop reads D. D is 1 at that moment, so Q becomes 1.",
+      "stage": {
+        "type": "line",
+        "unit": "ticks",
+        "x": "clock ticks",
+        "upTo": 3,
+        "ticks": [
+          0,
+          2,
+          4,
+          6,
+          8
+        ],
+        "lanes": [
+          {
+            "id": "clk",
+            "label": "CLK"
+          },
+          {
+            "id": "d",
+            "label": "D input"
+          },
+          {
+            "id": "q",
+            "label": "Q output"
+          }
+        ],
+        "series": [
+          {
+            "id": "clk",
+            "label": "CLK",
+            "lane": "clk",
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                1
+              ],
+              [
+                2,
+                0
+              ],
+              [
+                3,
+                1
+              ],
+              [
+                4,
+                0
+              ],
+              [
+                5,
+                1
+              ],
+              [
+                6,
+                0
+              ],
+              [
+                7,
+                1
+              ],
+              [
+                8,
+                0
+              ]
+            ],
+            "text": "",
+            "tone": "info",
+            "shape": "step"
+          },
+          {
+            "id": "d",
+            "label": "D",
+            "lane": "d",
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                1.5,
+                1
+              ],
+              [
+                3.6,
+                0
+              ],
+              [
+                4.4,
+                1
+              ],
+              [
+                6.2,
+                0
+              ],
+              [
+                8,
+                0
+              ]
+            ],
+            "text": "",
+            "tone": "warn",
+            "shape": "step"
+          },
+          {
+            "id": "q",
+            "label": "Q",
+            "lane": "q",
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                3,
+                1
+              ],
+              [
+                7,
+                0
+              ],
+              [
+                8,
+                0
+              ]
+            ],
+            "text": "1",
+            "tone": "ok",
+            "shape": "step"
+          }
+        ],
+        "cursor": {
+          "text": "D = 1: Q goes to 1"
+        }
+      },
+      "guess": {
+        "q": "D falls to 0 soon after this edge. What does Q do?",
+        "options": [
+          "Falls with D",
+          "Holds the sampled 1"
+        ],
+        "answer": 1,
+        "why": "Q changes only on a rising edge. Between edges it holds the value it sampled."
+      }
+    },
+    {
+      "title": "Q holds between edges",
+      "tag": "Hold",
+      "body": "D rose and fell between edges and Q ignored it. At the next rising edge D is 1, so Q stays 1.",
+      "stage": {
+        "type": "line",
+        "unit": "ticks",
+        "x": "clock ticks",
+        "upTo": 5,
+        "ticks": [
+          0,
+          2,
+          4,
+          6,
+          8
+        ],
+        "lanes": [
+          {
+            "id": "clk",
+            "label": "CLK"
+          },
+          {
+            "id": "d",
+            "label": "D input"
+          },
+          {
+            "id": "q",
+            "label": "Q output"
+          }
+        ],
+        "series": [
+          {
+            "id": "clk",
+            "label": "CLK",
+            "lane": "clk",
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                1
+              ],
+              [
+                2,
+                0
+              ],
+              [
+                3,
+                1
+              ],
+              [
+                4,
+                0
+              ],
+              [
+                5,
+                1
+              ],
+              [
+                6,
+                0
+              ],
+              [
+                7,
+                1
+              ],
+              [
+                8,
+                0
+              ]
+            ],
+            "text": "",
+            "tone": "info",
+            "shape": "step"
+          },
+          {
+            "id": "d",
+            "label": "D",
+            "lane": "d",
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                1.5,
+                1
+              ],
+              [
+                3.6,
+                0
+              ],
+              [
+                4.4,
+                1
+              ],
+              [
+                6.2,
+                0
+              ],
+              [
+                8,
+                0
+              ]
+            ],
+            "text": "",
+            "tone": "warn",
+            "shape": "step"
+          },
+          {
+            "id": "q",
+            "label": "Q",
+            "lane": "q",
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                3,
+                1
+              ],
+              [
+                7,
+                0
+              ],
+              [
+                8,
+                0
+              ]
+            ],
+            "text": "1",
+            "tone": "ok",
+            "shape": "step"
+          }
+        ],
+        "cursor": {
+          "text": "D = 1: Q stays 1"
+        }
+      }
+    },
+    {
+      "title": "Sample a 0",
+      "tag": "Edge 3",
+      "body": "At the third rising edge D is 0, so Q falls to 0 and holds it.",
+      "stage": {
+        "type": "line",
+        "unit": "ticks",
+        "x": "clock ticks",
+        "upTo": 7,
+        "ticks": [
+          0,
+          2,
+          4,
+          6,
+          8
+        ],
+        "lanes": [
+          {
+            "id": "clk",
+            "label": "CLK"
+          },
+          {
+            "id": "d",
+            "label": "D input"
+          },
+          {
+            "id": "q",
+            "label": "Q output"
+          }
+        ],
+        "series": [
+          {
+            "id": "clk",
+            "label": "CLK",
+            "lane": "clk",
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                1
+              ],
+              [
+                2,
+                0
+              ],
+              [
+                3,
+                1
+              ],
+              [
+                4,
+                0
+              ],
+              [
+                5,
+                1
+              ],
+              [
+                6,
+                0
+              ],
+              [
+                7,
+                1
+              ],
+              [
+                8,
+                0
+              ]
+            ],
+            "text": "",
+            "tone": "info",
+            "shape": "step"
+          },
+          {
+            "id": "d",
+            "label": "D",
+            "lane": "d",
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                1.5,
+                1
+              ],
+              [
+                3.6,
+                0
+              ],
+              [
+                4.4,
+                1
+              ],
+              [
+                6.2,
+                0
+              ],
+              [
+                8,
+                0
+              ]
+            ],
+            "text": "",
+            "tone": "warn",
+            "shape": "step"
+          },
+          {
+            "id": "q",
+            "label": "Q",
+            "lane": "q",
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                3,
+                1
+              ],
+              [
+                7,
+                0
+              ],
+              [
+                8,
+                0
+              ]
+            ],
+            "text": "0",
+            "tone": "ok",
+            "shape": "step"
+          }
+        ],
+        "cursor": {
+          "text": "D = 0: Q goes to 0"
+        }
+      }
+    },
+    {
+      "title": "Q only follows edges",
+      "tag": "Summary",
+      "body": "Q changed three times in eight ticks, always on a rising edge of CLK. That is how a flip-flop remembers one bit.",
+      "stage": {
+        "type": "line",
+        "unit": "ticks",
+        "x": "clock ticks",
+        "upTo": 8,
+        "ticks": [
+          0,
+          2,
+          4,
+          6,
+          8
+        ],
+        "lanes": [
+          {
+            "id": "clk",
+            "label": "CLK"
+          },
+          {
+            "id": "d",
+            "label": "D input"
+          },
+          {
+            "id": "q",
+            "label": "Q output"
+          }
+        ],
+        "series": [
+          {
+            "id": "clk",
+            "label": "CLK",
+            "lane": "clk",
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                1
+              ],
+              [
+                2,
+                0
+              ],
+              [
+                3,
+                1
+              ],
+              [
+                4,
+                0
+              ],
+              [
+                5,
+                1
+              ],
+              [
+                6,
+                0
+              ],
+              [
+                7,
+                1
+              ],
+              [
+                8,
+                0
+              ]
+            ],
+            "text": "",
+            "tone": "info",
+            "shape": "step"
+          },
+          {
+            "id": "d",
+            "label": "D",
+            "lane": "d",
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                1.5,
+                1
+              ],
+              [
+                3.6,
+                0
+              ],
+              [
+                4.4,
+                1
+              ],
+              [
+                6.2,
+                0
+              ],
+              [
+                8,
+                0
+              ]
+            ],
+            "text": "",
+            "tone": "warn",
+            "shape": "step"
+          },
+          {
+            "id": "q",
+            "label": "Q",
+            "lane": "q",
+            "points": [
+              [
+                0,
+                0
+              ],
+              [
+                3,
+                1
+              ],
+              [
+                7,
+                0
+              ],
+              [
+                8,
+                0
+              ]
+            ],
+            "text": "0",
+            "tone": "ok",
+            "shape": "step"
+          }
+        ]
+      }
+    }
+  ]
+}

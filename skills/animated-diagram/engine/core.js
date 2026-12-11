@@ -113,6 +113,7 @@
     theme: { system: 'auto', os: 'auto', default: 'auto' },
     stage: { amounts: 'bars', amount: 'bars', bar: 'bars', chart: 'bars', lens: 'bars', worlds: 'bars', comic: 'panels', story: 'panels', dialogue: 'panels', panel: 'panels', speech: 'panels', lines: 'line', linechart: 'line', graph: 'line', trend: 'line', plot: 'line' }, // panels: comic to speech
     btone: { success: 'ok', good: 'ok', danger: 'error', fail: 'error', failed: 'error', bad: 'error', loss: 'error', warning: 'warn', caution: 'warn', note: 'info', default: 'info', neutral: 'muted', grey: 'muted', gray: 'muted', dim: 'muted' },
+    shape: { square: 'step', stepped: 'step', steps: 'step', digital: 'step', clock: 'step', linear: 'line', smooth: 'line', straight: 'line' },
     look: { striped: 'hatched', hatch: 'hatched', stripes: 'hatched', pattern: 'hatched', fill: 'solid', filled: 'solid', full: 'solid', empty: 'outline', hollow: 'outline', dashed: 'outline', ghost: 'outline' }
   };
   function valueHint(v, list, aliasKey) {

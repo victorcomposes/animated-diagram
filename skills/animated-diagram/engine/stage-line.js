@@ -9,12 +9,14 @@
   else root.AD_STAGE_LINE = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  var LIM = { series: 4, points: 12, label: 20, text: 16, marks: 3, markText: 24, x: 16, unit: 12, gap: 24, gapWord: 16, ticks: 8, endNear: 24, max: 1e12 };
+  var LIM = { lanes: 3, laneLabel: 20, laneSeries: 6, stepPoints: 24, cursor: 20, cursorWord: 16, series: 4, points: 12, label: 20, text: 16, marks: 3, markText: 24, x: 16, unit: 12, gap: 24, gapWord: 16, ticks: 8, endNear: 24, max: 1e12 };
   var DOT = 5, GAP_END = 12, GAP_STACK = 8, SWATCH = 26, MIN_PLOT_H = 110, MAX_PLOT_H = 460;
-  var KEYS = { line: ['type', 'unit', 'x', 'marks', 'series', 'upTo', 'gap', 'ticks'], series: ['id', 'label', 'points', 'text', 'tone', 'guess'], mark: ['at', 'text'] };
+  var KEYS = { line: ['type', 'unit', 'x', 'marks', 'series', 'upTo', 'gap', 'ticks', 'lanes', 'cursor'], series: ['id', 'label', 'points', 'text', 'tone', 'guess', 'lane', 'shape'], mark: ['at', 'text'], lane: ['id', 'label'], cursor: ['x', 'text'] };
   var ALIAS = {
-    line: { units: 'unit', measure: 'unit', xlabel: 'x', xaxis: 'x', axis: 'x', events: 'marks', markers: 'marks', verticals: 'marks', lines: 'series', data: 'series', items: 'series', upto: 'upTo', until: 'upTo', through: 'upTo', drawto: 'upTo', kind: 'type', difference: 'gap', delay: 'gap', overrun: 'gap', shortfall: 'gap', gaplabel: 'gap', span: 'gap', tick: 'ticks', xticks: 'ticks', axisticks: 'ticks', numbers: 'ticks' },
-    series: { name: 'label', title: 'label', key: 'id', values: 'points', data: 'points', coords: 'points', line: 'points', display: 'text', shown: 'text', endtext: 'text', color: 'tone', colour: 'tone', guessed: 'guess', estimate: 'guess', estimated: 'guess', forecast: 'guess', planned: 'guess', plan: 'guess', prediction: 'guess' },
+    line: { units: 'unit', measure: 'unit', xlabel: 'x', xaxis: 'x', axis: 'x', events: 'marks', markers: 'marks', verticals: 'marks', lines: 'series', data: 'series', items: 'series', upto: 'upTo', until: 'upTo', through: 'upTo', drawto: 'upTo', kind: 'type', difference: 'gap', delay: 'gap', overrun: 'gap', shortfall: 'gap', gaplabel: 'gap', span: 'gap', tick: 'ticks', xticks: 'ticks', axisticks: 'ticks', numbers: 'ticks', channels: 'lanes', tracks: 'lanes', strips: 'lanes', panes: 'lanes', probe: 'cursor', playhead: 'cursor', scanner: 'cursor', readout: 'cursor' },
+    series: { name: 'label', title: 'label', key: 'id', values: 'points', data: 'points', coords: 'points', line: 'points', display: 'text', shown: 'text', endtext: 'text', color: 'tone', colour: 'tone', guessed: 'guess', estimate: 'guess', estimated: 'guess', forecast: 'guess', planned: 'guess', plan: 'guess', prediction: 'guess', track: 'lane', channel: 'lane', strip: 'lane', style: 'shape', interpolation: 'shape', wave: 'shape' },
+    lane: { name: 'label', title: 'label', text: 'label', key: 'id' },
+    cursor: { position: 'x', at: 'x', time: 'x', label: 'text', name: 'text', caption: 'text' },
     mark: { x: 'at', position: 'at', where: 'at', time: 'at', month: 'at', label: 'text', name: 'text', title: 'text', caption: 'text' }
   };
   function norm(k) { return k.toLowerCase().replace(/[\s_-]/g, ''); }
@@ -39,6 +41,26 @@
   function check(st, sw, H) {
     var err = H.err, lo = Infinity, hi = -Infinity, guesses = 0, reals = 0;
     keys(H, st, 'line', sw);
+    var laneIds = null;
+    if (st.lanes !== undefined) { // stacked lanes that share one x axis
+      var lex = '{"id": "v", "label": "Membrane"}';
+      if (!Array.isArray(st.lanes) || !st.lanes.length) err(sw + ': "lanes" must be an array of 1 to ' + LIM.lanes + ' lanes like ' + lex + '.');
+      else {
+        laneIds = [];
+        if (st.lanes.length > LIM.lanes) err(sw + ': "lanes" has ' + st.lanes.length + ' lanes. The limit is ' + LIM.lanes + '. Remove ' + (st.lanes.length - LIM.lanes) + '.');
+        st.lanes.forEach(function (l, i) {
+          var w = sw + ', lane ' + (i + 1);
+          if (!H.isObj(l)) { err(w + ' must be an object like ' + lex + '.'); return; }
+          keys(H, l, 'lane', w);
+          H.str(l, 'label', w, { max: LIM.laneLabel, what: 'the name above the lane' });
+          if (typeof l.label === 'string' && l.label !== '' && !l.label.trim()) err(w + ': "label" is blank. Name the lane, or remove the field.');
+          if (l.id !== undefined && (typeof l.id !== 'string' || !/^[A-Za-z][A-Za-z0-9_-]*$/.test(l.id))) err(w + ': "id" must be a short word of letters, digits, "-" or "_" that starts with a letter, got ' + short(l.id) + '.');
+          var lid = typeof l.id === 'string' && l.id ? l.id : typeof l.label === 'string' && l.label ? l.label : null;
+          if (lid === null) { if (!aliased(l, 'lane', 'id') && !aliased(l, 'lane', 'label')) err(w + ': needs an "id" (or a "label"), for example ' + lex + '. Each series names its lane by this id.'); return; }
+          if (laneIds.indexOf(lid) >= 0) err(w + ': duplicate lane id "' + lid + '". Give each lane its own "id".'); else laneIds.push(lid);
+        });
+      }
+    }
     H.str(st, 'x', sw, { max: LIM.x });
     H.str(st, 'unit', sw, { max: LIM.unit });
     if (typeof st.unit === 'string' && !st.unit.trim()) err(sw + ': "unit" is blank. Name the unit, for example "months", or remove the field.');
@@ -46,7 +68,8 @@
     if (S === undefined) { if (!aliased(st, 'line', 'series')) err(sw + ': missing required field "series" (1 to ' + LIM.series + ' lines like ' + ex + ').'); }
     else if (!Array.isArray(S) || !S.length) err(sw + ': "series" must be an array of 1 to ' + LIM.series + ' lines like ' + ex + '.');
     else {
-      if (S.length > LIM.series) err(sw + ': "series" has ' + S.length + ' lines. The limit is ' + LIM.series + '. Remove ' + (S.length - LIM.series) + ' or split the step.');
+      var maxS = laneIds ? LIM.laneSeries : LIM.series;
+      if (S.length > maxS) err(sw + ': "series" has ' + S.length + ' lines. The limit is ' + maxS + (laneIds ? ' with lanes' : '') + '. Remove ' + (S.length - maxS) + ' or split the step.');
       var ids = [];
       S.forEach(function (s, i) {
         var w = sw + ', series ' + (i + 1);
@@ -56,6 +79,11 @@
         if (typeof s.label === 'string' && s.label !== '' && !s.label.trim()) err(w + ': "label" is blank. Name the line.');
         H.str(s, 'text', w, { max: LIM.text });
         H.oneOf(s, 'tone', H.tones, w, 'btone');
+        if (laneIds) {
+          if (s.lane === undefined) { if (!aliased(s, 'series', 'lane')) err(w + ': missing required field "lane" (the id of its lane: ' + laneIds.map(function (x) { return '"' + x + '"'; }).join(', ') + '). Every line needs a lane when the stage has "lanes".'); }
+          else if (typeof s.lane !== 'string' || laneIds.indexOf(s.lane) < 0) err(w + ': "lane" is ' + short(s.lane) + ', which is not a lane id of this stage.' + (typeof s.lane === 'string' && H.suggest(s.lane, laneIds) ? ' Did you mean "' + H.suggest(s.lane, laneIds) + '"?' : '') + ' Lane ids: ' + laneIds.map(function (x) { return '"' + x + '"'; }).join(', ') + '.');
+        } else if (s.lane !== undefined) err(w + ': has "lane", but the stage has no "lanes". Add "lanes": [{"id": "v", "label": "Membrane"}] to the stage, or remove "lane".');
+        H.oneOf(s, 'shape', ['line', 'step'], w, 'shape');
         if (s.guess !== undefined && typeof s.guess !== 'boolean') err(w + ': "guess" must be true or false, got ' + H.typeName(s.guess) + '.' + (s.guess === 'true' || s.guess === 'yes' ? ' Remove the quotes: "guess": true.' : ''));
         if (s.guess === true) guesses++; else if (s.guess === undefined || s.guess === false) reals++;
         if (s.id !== undefined && (typeof s.id !== 'string' || !/^[A-Za-z][A-Za-z0-9_-]*$/.test(s.id))) err(w + ': "id" must be a short word of letters, digits, "-" or "_" that starts with a letter, got ' + short(s.id) + '.');
@@ -65,7 +93,8 @@
         if (s.points === undefined) { if (!aliased(s, 'series', 'points')) err(w + ': missing required field "points" (' + LIM.points + ' or fewer pairs [x, y], for example [[0, 0], [8, 400]]).'); return; }
         if (!Array.isArray(s.points)) { err(w + ': "points" must be an array of 2 to ' + LIM.points + ' points like [[0, 0], [8, 400]], got ' + H.typeName(s.points) + '.'); return; }
         if (s.points.length < 2) err(w + ': "points" has ' + s.points.length + ' points. A line needs at least 2, for example [[0, 0], [8, 400]].');
-        if (s.points.length > LIM.points) err(w + ': "points" has ' + s.points.length + ' points. The limit is ' + LIM.points + '. Keep only the points a source states.');
+        var maxP = s.shape === 'step' ? LIM.stepPoints : LIM.points;
+        if (s.points.length > maxP) err(w + ': "points" has ' + s.points.length + ' points. The limit is ' + maxP + (s.shape === 'step' ? '' : ' (' + LIM.stepPoints + ' for a "shape" of "step")') + '. Keep only the points a source states.');
         var prev = null;
         s.points.forEach(function (p, k) {
           var pw = w + name + ', point ' + (k + 1);
@@ -99,7 +128,22 @@
       }
       if (Array.isArray(S) && (!guesses || !reals)) err(sw + ': "gap" joins the end of a guessed line and the end of a real line, but ' + (!guesses ? 'no series has "guess": true' : 'every series has "guess": true') + '. Mark the guessed line with "guess": true and keep one real line without it.');
     }
+    if (laneIds && st.gap !== undefined) err(sw + ': "gap" does not work with "lanes". Remove "gap", or remove "lanes".');
     var range = lo <= hi ? 'from ' + lo + ' to ' + hi : '';
+    if (st.cursor !== undefined) { // a vertical line through every lane
+      var cu = st.cursor, cw = sw + ', cursor', cex = '"cursor": {"x": 8, "text": "sample here"}';
+      if (!H.isObj(cu)) err(sw + ': "cursor" must be an object like ' + cex + ', got ' + H.typeName(cu) + '.');
+      else {
+        keys(H, cu, 'cursor', cw);
+        H.str(cu, 'text', cw, { req: !aliased(cu, 'cursor', 'text'), max: LIM.cursor, what: 'shown under the lanes' });
+        if (typeof cu.text === 'string' && cu.text !== '' && !cu.text.trim()) err(cw + ': "text" is blank. Write the words, or remove "cursor".');
+        if (typeof cu.text === 'string') cu.text.split(/\s+/).forEach(function (wd) { if (wd.length > LIM.cursorWord) err(cw + ': "text" has the word "' + wd.slice(0, 40) + '" (' + wd.length + ' characters). Words wrap at spaces only, so the limit is ' + LIM.cursorWord + ' per word.'); });
+        if (cu.x !== undefined) {
+          if (!num(cu.x)) err(cw + ': "x" must be a number, got ' + H.typeName(cu.x) + '. Write the x where the cursor stands, or remove it to follow the front of the lines.');
+          else if (range && (cu.x < lo || cu.x > hi)) err(cw + ': "x" is ' + cu.x + ', outside the points. Use a number ' + range + '.');
+        }
+      }
+    }
     if (st.upTo !== undefined) {
       if (!num(st.upTo)) err(sw + ': "upTo" must be a number, got ' + H.typeName(st.upTo) + '. Write the x where the lines stop for this step, for example "upTo": 8.');
       else if (range && st.upTo > hi) err(sw + ': "upTo" is ' + st.upTo + ', but the series end at x ' + hi + '. Use a number ' + range + ', or remove "upTo" to draw every line to its end.');
@@ -130,9 +174,10 @@
   // A stage with every default filled in. upTo defaults to the last x of the step.
   function normLine(stage) {
     var series = (stage.series || []).map(function (s) {
-      return { id: s.id || s.label, label: s.label, text: s.text || '', tone: s.tone || 'info', guess: s.guess === true, points: s.points.map(function (p) { return [p[0], p[1]]; }) };
+      return { id: s.id || s.label, label: s.label, text: s.text || '', tone: s.tone || 'info', guess: s.guess === true, lane: s.lane || '', shape: s.shape === 'step' ? 'step' : 'line', points: s.points.map(function (p) { return [p[0], p[1]]; }) };
     });
-    return { x: stage.x || '', upTo: stage.upTo !== undefined ? stage.upTo : maxX(series), marks: (stage.marks || []).map(function (m) { return { at: m.at, text: m.text }; }), series: series, gap: stage.gap || '', ticks: Array.isArray(stage.ticks) ? stage.ticks.slice() : [] };
+    var cu = stage.cursor && typeof stage.cursor === 'object' ? { x: typeof stage.cursor.x === 'number' ? stage.cursor.x : null, text: stage.cursor.text || '' } : null;
+    return { lanes: (Array.isArray(stage.lanes) ? stage.lanes : []).filter(function (l) { return l && typeof l === 'object'; }).map(function (l) { return { id: l.id || l.label, label: l.label || '' }; }), cursor: cu, x: stage.x || '', upTo: stage.upTo !== undefined ? stage.upTo : maxX(series), marks: (stage.marks || []).map(function (m) { return { at: m.at, text: m.text }; }), series: series, gap: stage.gap || '', ticks: Array.isArray(stage.ticks) ? stage.ticks.slice() : [] };
   }
 
   // The end points a gap joins: the last point of the first guessed series and of the first real one. null without a gap, a guess or a real line.
@@ -145,12 +190,14 @@
   }
 
   /* ---------- text alternative ---------- */
+  function laneLabel(sn, id) { var l = sn.lanes.filter(function (q) { return q.id === id; })[0]; return l && l.label ? l.label : id; }
   function describe(sn) {
-    var out = ['Line chart' + (sn.x ? ' over ' + sn.x : '') + '. The lines are drawn up to ' + sn.upTo + '.'];
+    var out = ['Line chart' + (sn.lanes.length ? ' in ' + sn.lanes.length + ' stacked lanes that share one axis' : '') + (sn.x ? ' over ' + sn.x : '') + '. The lines are drawn up to ' + sn.upTo + '.'];
     sn.series.forEach(function (s) {
       var pts = s.points.filter(function (p) { return p[0] <= sn.upTo; });
-      out.push(s.label + (s.guess ? ' (a guess)' : '') + ': ' + (pts.length ? pts.map(function (p) { return p[1] + ' at ' + p[0]; }).join(', ') : 'not drawn yet') + (s.text && pts.length ? '. It ends at ' + s.text : '') + '.');
+      out.push(s.label + (s.guess ? ' (a guess)' : '') + (s.lane ? ' (lane ' + (laneLabel(sn, s.lane)) + ')' : '') + (s.shape === 'step' ? ' (a square wave)' : '') + ': ' + (pts.length ? pts.map(function (p) { return p[1] + ' at ' + p[0]; }).join(', ') : 'not drawn yet') + (s.text && pts.length ? '. It ends at ' + s.text : '') + '.');
     });
+    if (sn.cursor) out.push('A cursor' + (sn.cursor.x !== null ? ' at ' + sn.cursor.x : ' at ' + sn.upTo) + ': ' + sn.cursor.text + '.');
     sn.marks.forEach(function (m) { if (m.at <= sn.upTo) out.push('Mark at ' + m.at + ': ' + m.text + '.'); });
     var ge = gapEnds(sn); if (ge && sn.upTo >= ge.at) out.push('The gap between the end of ' + ge.g.label + ' and the end of ' + ge.r.label + ': ' + sn.gap + '.');
     return out.join(' ').replace(/\.\./g, '.');
@@ -167,17 +214,19 @@
   function lerp(a, b, p) { return a + (b - a) * p; }
   // what the whole run needs: the scales, the widest texts, the order of the lines
   function stats(M, run, ms, scr) {
-    var s = { xmin: Infinity, xmax: -Infinity, lo: 0, hi: 0, ids: [], idx: Object.create(null), labelW: 0, valueW: 0, anyText: false, marks: Object.create(null), xlW: 0, maxSeries: 0, hasGap: false, hasTicks: false, dash: Object.create(null), anyGuess: false }, si;
+    var s = { xmin: Infinity, xmax: -Infinity, lo: 0, hi: 0, ids: [], idx: Object.create(null), labelW: 0, valueW: 0, anyText: false, marks: Object.create(null), xlW: 0, maxSeries: 0, hasGap: false, hasTicks: false, dash: Object.create(null), anyGuess: false, lanes: [], laneLo: Object.create(null), laneHi: Object.create(null), hasCursor: false, cursorW: 0 }, si;
     for (si = run.from; si <= run.to; si++) {
       var sn = M.steps[si].sn;
       s.maxSeries = Math.max(s.maxSeries, sn.series.length); if (sn.gap && gapEnds(sn)) s.hasGap = true;
       sn.series.forEach(function (se) { if (se.guess) s.anyGuess = true; });
+      sn.lanes.forEach(function (l) { if (!s.lanes.some(function (q) { return q.id === l.id; })) s.lanes.push({ id: l.id, label: l.label }); });
+      if (sn.cursor) { s.hasCursor = true; s.cursorW = Math.max(s.cursorW, ms(sn.cursor.text, scr.pill, 'monoB')); if (sn.cursor.x !== null) { s.xmin = Math.min(s.xmin, sn.cursor.x); s.xmax = Math.max(s.xmax, sn.cursor.x); } }
       if (sn.x) s.xlW = Math.max(s.xlW, ms(sn.x, scr.sub, 'mono'));
       sn.series.forEach(function (se) {
         if (!(se.id in s.idx)) { s.idx[se.id] = s.ids.length; s.ids.push(se.id); }
         s.labelW = Math.max(s.labelW, ms(se.label, scr.name, 'name'));
         if (se.text) { s.anyText = true; s.valueW = Math.max(s.valueW, ms(se.text, scr.pill, 'monoB')); }
-        se.points.forEach(function (p) { s.xmin = Math.min(s.xmin, p[0]); s.xmax = Math.max(s.xmax, p[0]); s.lo = Math.min(s.lo, p[1]); s.hi = Math.max(s.hi, p[1]); });
+        se.points.forEach(function (p) { s.xmin = Math.min(s.xmin, p[0]); s.xmax = Math.max(s.xmax, p[0]); s.lo = Math.min(s.lo, p[1]); s.hi = Math.max(s.hi, p[1]); if (se.lane) { s.laneLo[se.lane] = Math.min(s.laneLo[se.lane] === undefined ? Infinity : s.laneLo[se.lane], p[1]); s.laneHi[se.lane] = Math.max(s.laneHi[se.lane] === undefined ? -Infinity : s.laneHi[se.lane], p[1]); } });
       });
       sn.ticks.forEach(function (v) { s.xmin = Math.min(s.xmin, v); s.xmax = Math.max(s.xmax, v); s.hasTicks = true; });
       sn.marks.forEach(function (m) { var e = s.marks[m.at] || (s.marks[m.at] = { at: m.at, w: 0 }); e.w = Math.max(e.w, ms(m.text, scr.sub, 'monoB')); s.xmin = Math.min(s.xmin, m.at); s.xmax = Math.max(s.xmax, m.at); });
@@ -221,10 +270,97 @@
     return { at: at, n: n };
   }
 
+
+  /* ---------- lanes: stacked panels that share one x axis ---------- */
+  // Each lane is a raised panel (a top face and a bottom and right face, so it has depth) under a header row. The traces stand on the panel with a shadow of depth under them.
+  // The header holds the lane name and the value text of its line. A lane with more than one line lists each line there with its swatch. A cursor is a line through every panel with its text under the last one.
+  var SLAB = 5, LGAP = 5;
+  function lanesRun(C, M, run, o, scr, ms, area, st) {
+    var W = area.x1 - area.x0, lh = Math.round(scr.name * 1.3), vh = Math.round(scr.pill * 1.3), mh = Math.round(scr.sub * 1.3), tall = o.H > 1e5, phone = o.screen === 'phone', nL = st.lanes.length, si, i;
+    var px0 = area.x0 + 14, px1 = area.x1 - 10 - SLAB, X = function (x) { return px0 + (x - st.xmin) / (st.xmax - st.xmin) * (px1 - px0); };
+    var mr = markRows(st, X, area, px0, scr), tkH = st.hasTicks ? mh + 8 : 0, cH = st.hasCursor ? vh + 10 : 0, band = cH + (st.hasCursor ? 2 : 0) + (mr.n ? 10 + mr.n * (mh + 2) : DOT + 2) + tkH;
+    // the header of each lane: one row when the name and the value fit side by side, else the lines are listed in a row under the name
+    var hdr = st.lanes.map(function (l) { return { lane: l, mode: 0, nmax: 1, named: !!l.label }; }); // mode 0: the value on the right of the name row, 1: the lines in one row under the name, 2: one row for each line
+    for (si = run.from; si <= run.to; si++) {
+      var sn = M.steps[si].sn;
+      hdr.forEach(function (h) {
+        var ss = sn.series.filter(function (q) { return q.lane === h.lane.id; }), lw = h.lane.label ? ms(h.lane.label, scr.name, 'name') : 0, rw = 0, many = ss.length > 1;
+        ss.forEach(function (q) { rw += (many ? SWATCH + 8 : 0) + (many || !h.lane.label ? ms(q.label, scr.name, 'name') + 8 : 0) + (q.text ? ms(q.text, scr.pill, 'monoB') : 0) + 18; });
+        h.nmax = Math.max(h.nmax, ss.length);
+        if (many) h.mode = Math.max(h.mode, rw > W - 12 ? 2 : 1);
+        else if (h.lane.label && lw + 16 + rw > W - 8) h.mode = Math.max(h.mode, 1);
+      });
+    }
+    hdr.forEach(function (h) { h.rows = h.mode === 0 ? 1 : (h.named ? 1 : 0) + (h.mode === 1 ? 1 : h.nmax); h.h = h.rows * (lh + 1) + 3; });
+    var hdrTot = 0; hdr.forEach(function (h) { hdrTot += h.h; });
+    var availAll = area.y1 - area.y0, fixed = 4 + hdrTot + (nL - 1) * LGAP + band, bandH = tall ? (phone ? 72 : 110) : clamp(Math.floor((availAll - fixed) / nL), 30, 150);
+    var used = fixed + nL * bandH, dy = tall || phone ? 0 : Math.max(0, Math.floor((availAll - used) * 0.4)), pt = area.y0 + 4 + dy;
+    var lanes = [], y = pt;
+    hdr.forEach(function (h, k) {
+      var bt = y + h.h, bb = bt + bandH - SLAB;
+      lanes.push({ id: h.lane.id, label: h.lane.label, hdrTop: y, hdr: h, bt: bt, bb: bb, lo: st.laneLo[h.lane.id] === undefined ? 0 : st.laneLo[h.lane.id], hi: st.laneHi[h.lane.id] === undefined ? 1 : st.laneHi[h.lane.id], idx: k });
+      y = bt + bandH + LGAP;
+    });
+    lanes.forEach(function (l) { if (!(l.hi > l.lo)) l.hi = l.lo + 1; l.Y = function (v) { return l.bb - 6 - (v - l.lo) / (l.hi - l.lo) * (l.bb - l.bt - 12); }; });
+    var pb = lanes[nL - 1].bb + SLAB, tb = pb + cH + (st.hasCursor ? 2 : 0), first = lanes[0], res = { mode: 'lanes', layouts: {}, geo: { px0: px0, px1: px1, pt: pt, pb: pb } };
+    for (si = run.from; si <= run.to; si++) {
+      var L = laneStep(M.steps[si].sn); L.step = si; L.run = run.from; res.layouts[si] = L;
+    }
+    return res;
+
+    function laneStep(sn) {
+      var upTo = sn.upTo, ux = X(upTo), texts = [], dots = [], paths = [], marks = [], axes = [], swatches = [], panels = [];
+      lanes.forEach(function (l) {
+        panels.push({ key: 'pn:' + l.id, x0: area.x0 + 4, x1: px1 + 0, y0: l.bt, y1: l.bb, depth: SLAB });
+        if (l.lo < 0 && l.hi > 0) axes.push({ key: 'zero:' + l.id, x0: area.x0 + 4, x1: px1, y0: l.Y(0), y1: l.Y(0) });
+      });
+      sn.series.forEach(function (s) {
+        var l = lanes.filter(function (q) { return q.id === s.lane; })[0], idx = st.idx[s.id];
+        if (!l) return;
+        var raw = s.points.map(function (p) { return [X(p[0]), l.Y(p[1])]; }), pts = raw;
+        if (s.shape === 'step') { pts = []; raw.forEach(function (p, k) { if (k) pts.push([p[0], raw[k - 1][1]]); pts.push(p); }); } // hold the value until the next point, then step
+        paths.push({ id: s.id, tone: s.tone, idx: idx, dash: st.dash[s.id], pts: pts, lane: l.id, step: s.shape === 'step' });
+        if (s.shape !== 'step') s.points.forEach(function (p, k) { dots.push({ id: s.id + ':' + k, row: s.id, x: raw[k][0], y: raw[k][1], tone: s.tone, at: raw[k][0], r: DOT }); });
+      });
+      // the header of each lane
+      lanes.forEach(function (l) {
+        var ss = sn.series.filter(function (q) { return q.lane === l.id; }), many = ss.length > 1, m = l.hdr.mode, rowY = function (k) { return l.hdrTop + 2 + k * (lh + 1) + lh / 2; }, cy1 = rowY(0);
+        if (l.label) texts.push(T(ms, 'ln:' + l.id, l.label, 'l', scr.name, 'name', area.x0 + 4, cy1, 'start', '', 'static'));
+        if (m === 0) { // the value on the right of the name row
+          ss.forEach(function (q) {
+            if (q.text) texts.push(T(ms, 'ev:' + q.id, q.text, 'v', scr.pill, 'monoB', px1 + SLAB, cy1, 'end', q.id, 'end'));
+            if (!l.label) texts.push(T(ms, 'e:' + q.id, q.label, 'l', scr.name, 'name', area.x0 + 4, cy1, 'start', q.id, 'end'));
+          });
+        } else {
+          var x = area.x0 + 4, r0 = l.label ? 1 : 0;
+          ss.forEach(function (q, k) {
+            var cy = m === 2 ? rowY(r0 + k) : rowY(r0), showName = many || !l.label;
+            if (m === 2) x = area.x0 + 4;
+            if (many) { swatches.push({ key: 'sw:' + q.id, x0: x, x1: x + SWATCH, y: cy, tone: q.tone, idx: st.idx[q.id], dash: st.dash[q.id] }); x += SWATCH + 8; }
+            if (showName) { var nt = T(ms, 'e:' + q.id, q.label, 'l', scr.name, 'name', x, cy, 'start', q.id, 'end'); texts.push(nt); x += nt.box.x1 - nt.box.x0 + 8; }
+            if (q.text) { var vt = T(ms, 'ev:' + q.id, q.text, 'v', scr.pill, 'monoB', x, cy, 'start', q.id, 'end'); texts.push(vt); x += vt.box.x1 - vt.box.x0; }
+            x += 18;
+          });
+        }
+      });
+      sn.marks.forEach(function (m) { lanes.forEach(function (l) { marks.push({ key: 'm:' + m.at + ':' + l.id, at: X(m.at), x: X(m.at), y0: l.bt, y1: l.bb }); }); });
+      if (sn.x) texts.push(T(ms, 'xl', sn.x, 'n', scr.sub, 'mono', px0, tb + 10 + tkH + mh / 2, 'start', '', 'static'));
+      sn.marks.forEach(function (m) { var r = mr.at[m.at]; texts.push(T(ms, 'm:' + m.at, m.text, 'g', scr.sub, 'monoB', r.cx, tb + 10 + tkH + r.row * (mh + 2) + mh / 2, 'middle', '', 'mark', X(m.at))); });
+      sn.ticks.forEach(function (v) { axes.push({ key: 'tk:' + v, x0: X(v), x1: X(v), y0: tb, y1: tb + 5 }); texts.push(T(ms, 'tk:' + v, String(+Number(v).toPrecision(8)), 'n', scr.sub, 'mono', X(v), tb + 8 + mh / 2, 'middle', '', 'static')); });
+      var cursor = sn.cursor ? { x: sn.cursor.x !== null ? X(sn.cursor.x) : null, at: sn.cursor.x !== null ? X(sn.cursor.x) : null, text: sn.cursor.text, cy: pb + 9 + vh / 2, w: ms(sn.cursor.text, scr.pill, 'monoB'), segs: lanes.map(function (l) { return [l.bt, l.bb]; }), y1: pb + 3 } : null;
+      var L = { type: 'line', mode: 'lanes', size: 'full', gap: null, endPts: [], bars: [], lines: [], dropped: [], minBar: 0, area: area, W: o.W, H: o.H, scr: o.screen, first: null, laneInfo: lanes, bandH: bandH - SLAB,
+        scrPill: scr.pill, paths: paths, dotsAll: dots, marks: marks, axes: axes, swatches: swatches, panels: panels, cursor: cursor, all: texts, ux: ux, ux0: X(st.xmin), plot: { x0: px0, x1: px1, y0: pt, y1: pb }, upTo: upTo, used: used, need: o.top + used + o.bottom };
+      var F = frameAt(L, ux);
+      L.texts = F.texts; L.dots = F.line.dots; L.problems = problems(L, area); L.fits = !L.problems.length;
+      return L;
+    }
+  }
+
   // Lays out every step of a run. o = { W, H, top, bottom, screen, measure, style }. H above 1e5 means "as tall as it needs" (the phone).
   // Returns { mode: 'column' | 'key', layouts: { step: L } }. Column: end labels stand right of the lines. Key: a list under the plot.
   function layoutRun(C, M, run, o) {
     var scr = esize(C, o), ms = measureOf(C, o), area = { x0: scr.pad, x1: o.W - scr.pad, y0: o.top, y1: o.H - o.bottom }, st = stats(M, run, ms, scr);
+    if (st.lanes.length) return lanesRun(C, M, run, o, scr, ms, area, st);
     var col = place(C, M, run, o, scr, ms, area, st, 'column');
     return col || place(C, M, run, o, scr, ms, area, st, 'key');
   }
@@ -348,7 +484,8 @@
     (L.endPts || []).forEach(function (e) { // a guessed line's label stands beside its own end point
       F.texts.filter(function (t) { return t.own === e.id && t.kind === 'end' && t.cls === 'l'; }).forEach(function (t) { var b = t.box, d = Math.hypot(Math.max(b.x0 - e.x, 0, e.x - b.x1), Math.max(b.y0 - e.y, 0, e.y - b.y1)); if (d > LIM.endNear) out.push('"' + t.text + '" is ' + Math.round(d) + ' px from its own end point'); });
     });
-    if (L.plot.y1 - L.plot.y0 < MIN_PLOT_H - 0.5) out.push('the plot is only ' + Math.round(L.plot.y1 - L.plot.y0) + ' px tall');
+    if (L.mode === 'lanes') { if (L.bandH < 24 - 0.5) out.push('a lane is only ' + Math.round(L.bandH) + ' px tall'); }
+    else if (L.plot.y1 - L.plot.y0 < MIN_PLOT_H - 0.5) out.push('the plot is only ' + Math.round(L.plot.y1 - L.plot.y0) + ' px tall');
     return out;
   }
   function segments(F) {
@@ -357,6 +494,7 @@
     F.line.marks.forEach(function (m) { out.push([m.x, m.y0, m.x, m.y1]); });
     F.line.paths.forEach(function (p) { for (var i = 1; i < p.pts.length; i++) out.push([p.pts[i - 1][0], p.pts[i - 1][1], p.pts[i][0], p.pts[i][1]]); });
     if (F.line.gap) out.push([F.line.gap.x0, F.line.gap.y0, F.line.gap.x1, F.line.gap.y1]);
+    if (F.line.cursor) F.line.cursor.segs.forEach(function (sg) { out.push([F.line.cursor.x, sg[0], F.line.cursor.x, sg[1]]); });
     return out;
   }
   function segBox(s, b) { // Liang-Barsky: does the segment cross the box (grown by 1 px)?
@@ -393,17 +531,28 @@
     L.paths.forEach(function (s) { var c = clip(s.pts, u); if (c.length > 1) paths.push({ id: s.id, tone: s.tone, idx: s.idx, dash: s.dash, d: pathD(c), pts: c }); });
     return {
       bars: [], lines: [],
-      texts: L.all.filter(function (t) { return (t.kind !== 'mark' && t.kind !== 'gap') || t.at <= u + eps; }),
+      texts: L.all.filter(function (t) { return (t.kind !== 'mark' && t.kind !== 'gap') || t.at <= u + eps; }).concat(cursorText(L, u)),
       line: {
-        paths: paths, swatches: L.swatches,
-        axes: L.axes.map(function (a) { return a.key === 'zero' ? { key: a.key, x0: a.x0, x1: clamp(u, a.x0, a.x1), y0: a.y0, y1: a.y1 } : a; }), // the zero line grows with the lines: nothing stands right of the front
+        paths: paths, swatches: L.swatches, panels: L.panels || [], depth: L.mode === 'lanes' ? SLAB : 0, cursor: cursorAt(L, u),
+        axes: L.axes.map(function (a) { return /^zero/.test(a.key) ? { key: a.key, x0: a.x0, x1: clamp(u, a.x0, a.x1), y0: a.y0, y1: a.y1 } : a; }), // the zero line grows with the lines: nothing stands right of the front
         dots: L.dotsAll.filter(function (d) { return d.at <= u + eps; }),
         marks: L.marks.filter(function (m) { return m.at <= u + eps; }),
         gap: L.gap && L.gap.show && L.gap.at <= u + eps ? Object.assign({ op: 1 }, L.gap) : null
       }
     };
   }
-  var EMPTY = { bars: [], texts: [], lines: [], line: { paths: [], axes: [], swatches: [], dots: [], marks: [], gap: null } };
+  // the cursor of a lanes stage: a line through every panel that follows the front of the lines, or stands at its own x once the lines have reached it
+  function cursorX(L, u) { var c = L.cursor; return c.x === null ? clamp(u, L.ux0, L.plot.x1) : c.x; }
+  function cursorAt(L, u) {
+    var c = L.cursor; if (!c || (c.at !== null && c.at > u + 0.5)) return null;
+    return { x: cursorX(L, u), segs: c.segs, y1: c.y1, op: 1 };
+  }
+  function cursorText(L, u) {
+    var c = L.cursor; if (!c || (c.at !== null && c.at > u + 0.5)) return [];
+    var w = c.w, x = clamp(cursorX(L, u), L.area.x0 + w / 2, L.area.x1 - w / 2), h = Math.round(L.scrPill * 1.3 || 16);
+    return [{ key: 'cursor', text: c.text, cls: 'v', px: L.scrPill, font: 'monoB', x: x, cy: c.cy, anchor: 'middle', own: '', kind: 'cursor', at: null, op: 1, box: { x0: x - w / 2, x1: x + w / 2, y0: c.cy - h / 2, y1: c.cy + h / 2 } }];
+  }
+  var EMPTY = { bars: [], texts: [], lines: [], line: { paths: [], axes: [], swatches: [], dots: [], marks: [], gap: null, panels: [], cursor: null, depth: 0 } };
   function frameOf(L) { return L ? frameAt(L, L.ux) : EMPTY; }
   // The frame between layout a (the step before, in the same run) and layout b. The lines draw on from where a stopped to where b stops, on the shared scale.
   // p is the eased progress. End labels and keys fade out over the first 20% of raw and fade in over the last 30%, so no text moves through a line.
@@ -426,7 +575,7 @@
     A.line.swatches.forEach(function (s) { oldS[s.key] = s; });
     F.line.swatches.forEach(function (s) { var o = oldS[s.key]; sw.push(Object.assign({}, s, { op: o && Math.abs(o.x0 - s.x0) < 0.5 && Math.abs(o.y - s.y) < 0.5 ? 1 : fi })); });
     texts = texts.filter(function (t) { return t.op > 0.01; });
-    return { bars: [], lines: [], texts: texts, line: { paths: F.line.paths, axes: F.line.axes, swatches: sw, dots: F.line.dots, marks: F.line.marks, gap: F.line.gap ? Object.assign({}, F.line.gap, { op: gapOld ? 1 : fi }) : null } };
+    return { bars: [], lines: [], texts: texts, line: { paths: F.line.paths, axes: F.line.axes, swatches: sw, dots: F.line.dots, marks: F.line.marks, panels: F.line.panels, depth: F.line.depth, cursor: F.line.cursor, gap: F.line.gap ? Object.assign({}, F.line.gap, { op: gapOld ? 1 : fi }) : null } };
   }
 
   // build notes for one run: what moved to a key, and a layout that cannot fit. g is { o, grow, cap }.

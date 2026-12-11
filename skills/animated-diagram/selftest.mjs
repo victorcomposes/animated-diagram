@@ -12,7 +12,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const CORE = require(path.join(here, 'engine', 'core.js'));
 const STAGES = require(path.join(here, 'engine', 'stages.js'));
-const files = process.argv.length > 2 ? process.argv.slice(2) : ['stages-bars-stress', 'stages-bars-stress-2', 'stages-mixed', 'stages-bars-worlds', 'stages-bars-lens', 'sunk-cost', 'stages-panels', 'stages-panels-stress', 'stages-line', 'stages-line-stress', 'stages-path', 'stages-path-stress', 'stages-dig', 'stages-dig-stress', 'stages-scales', 'stages-scales-stress', 'stages-pull', 'stages-pull-stress', 'stages-board-two-pointers', 'stages-board-big-o', 'stages-board-linked-list', 'stages-board-bfs', 'stages-board-stress', 'stages-timeline', 'stages-timeline-stress', 'stages-tally', 'stages-tally-stress', 'stages-subset', 'stages-subset-stress', 'stages-scales-struck', 'stages-scales-struck-stress', 'stages-panels-thought', 'stages-panels-thought-stress', 'stages-path-pastmark', 'stages-line-guess', 'stages-line-guess-stress', 'stages-tank-neuron', 'stages-tank-queue', 'stages-tank-capacitor', 'stages-tank-stress'].map((f) => path.join(here, 'examples', f + '.json'));
+const files = process.argv.length > 2 ? process.argv.slice(2) : ['stages-bars-stress', 'stages-bars-stress-2', 'stages-mixed', 'stages-bars-worlds', 'stages-bars-lens', 'sunk-cost', 'stages-panels', 'stages-panels-stress', 'stages-line', 'stages-line-stress', 'stages-path', 'stages-path-stress', 'stages-dig', 'stages-dig-stress', 'stages-scales', 'stages-scales-stress', 'stages-pull', 'stages-pull-stress', 'stages-board-two-pointers', 'stages-board-big-o', 'stages-board-linked-list', 'stages-board-bfs', 'stages-board-stress', 'stages-timeline', 'stages-timeline-stress', 'stages-tally', 'stages-tally-stress', 'stages-subset', 'stages-subset-stress', 'stages-scales-struck', 'stages-scales-struck-stress', 'stages-panels-thought', 'stages-panels-thought-stress', 'stages-path-pastmark', 'stages-line-guess', 'stages-line-guess-stress', 'stages-tank-neuron', 'stages-tank-queue', 'stages-tank-capacitor', 'stages-tank-stress', 'stages-line-scope-action-potential', 'stages-line-scope-clock', 'stages-line-scope-stress'].map((f) => path.join(here, 'examples', f + '.json'));
 
 // style 'paper' or 'blueprint' changes the estimated width a little, so both run
 const GEOMS = [
@@ -1077,6 +1077,70 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
             const rd = (gd) => JSON.stringify(gd, (k, v) => typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : v); if (rd(STAGES.interp(prev, L, 1, 1).g) !== rd(fr.g)) fails.push('the move does not end on the end frame');
             if (sn.caption && !L.dropped.length && !L.texts.some((t) => t.cls === 'g')) fails.push('the caption is neither shown nor listed');
             checked++; if (fails.length) { bad++; console.log('FAIL ' + nm + ': ' + fails.slice(0, 3).join('; ')); }
+          }
+          si = run.to + 1;
+        }
+      }
+    }
+  }
+}
+/* ---------- line stage, scope lanes (stage-line.js): lanes, step shape and cursor ---------- */
+{
+  const lanes = [{ id: 'v', label: 'Voltage' }, { id: 'n', label: 'Na+ open' }];
+  const ser = (o) => Object.assign({ id: 's1', label: 'Volt', lane: 'v', points: [[0, 0], [1, 5], [2, 3]], text: '3 mV' }, o);
+  const T = (o) => Object.assign({ type: 'line', lanes, series: [ser(), ser({ id: 's2', label: 'Na', lane: 'n', text: 'open' })] }, o);
+  const brk = (st) => { try { return CORE.validate({ title: 'T', layout: 'lesson', steps: [{ title: 'S', body: 'b', stage: st }] }).join(' | '); } catch (e) { return 'THROW ' + e.message; } };
+  const msgs = [
+    ['lanes type', T({ lanes: 5 }), /"lanes" must be an array of 1 to 3 lanes/], ['lanes empty', T({ lanes: [] }), /"lanes" must be an array/], ['lanes 4', T({ lanes: ['a', 'b', 'c', 'd'].map((i) => ({ id: i })) }), /"lanes" has 4 lanes. The limit is 3/], ['lane object', T({ lanes: [4] }), /lane 1 must be an object/],
+    ['lane no id', T({ lanes: [{}] }), /lane 1: needs an "id"/], ['lane dup', T({ lanes: [{ id: 'v' }, { id: 'v' }] }), /duplicate lane id "v"/], ['lane label long', T({ lanes: [{ id: 'v', label: 'x'.repeat(21) }] }), /"label" is 21 characters, the limit is 20/], ['lane key', T({ lanes: [{ id: 'v', lable: 'x' }] }), /Did you mean "label"/],
+    ['series no lane', T({ series: [ser({ lane: undefined })] }), /missing required field "lane".*"v", "n"/], ['series bad lane', T({ series: [ser({ lane: 'z' })] }), /"lane" is "z", which is not a lane id of this stage.*Lane ids: "v", "n"/], ['series lane typo', T({ series: [ser({ lane: 'vv' })] }), /Did you mean "v"/], ['lane without lanes', { type: 'line', series: [ser()] }, /has "lane", but the stage has no "lanes"/],
+    ['shape bad', T({ series: [ser({ shape: 'square' })] }), /"shape" is "square".*Use "step"/], ['shape typo', T({ series: [ser({ shape: 'stpe' })] }), /Did you mean "step"/], ['shape ok', T({ series: [ser({ shape: 'step' }), ser({ id: 's2', lane: 'n' })] }), /^$/],
+    ['points 13 line', T({ series: [ser({ points: Array.from({ length: 13 }, (_, i) => [i, i]) })] }), /"points" has 13 points. The limit is 12 \(24 for a "shape" of "step"\)/], ['points 25 step', T({ series: [ser({ shape: 'step', points: Array.from({ length: 25 }, (_, i) => [i, i]) })] }), /"points" has 25 points. The limit is 24/], ['points 24 step ok', T({ series: [ser({ shape: 'step', points: Array.from({ length: 24 }, (_, i) => [i, i % 2]) }), ser({ id: 's2', lane: 'n' })] }), /^$/],
+    ['series 7', T({ series: Array.from({ length: 7 }, (_, i) => ser({ id: 's' + i })) }), /"series" has 7 lines. The limit is 6 with lanes/],
+    ['gap with lanes', T({ gap: '+5' }), /"gap" does not work with "lanes"/], ['cursor type', T({ cursor: 3 }), /"cursor" must be an object like/], ['cursor no text', T({ cursor: { x: 1 } }), /missing required field "text"/], ['cursor text long', T({ cursor: { text: 'x '.repeat(11) } }), /"text" is 22 characters, the limit is 20/], ['cursor word', T({ cursor: { text: 'x'.repeat(17) } }), /the word "x{17}".*limit is 16 per word/], ['cursor x text', T({ cursor: { x: '1', text: 'a' } }), /"x" must be a number/], ['cursor x range', T({ cursor: { x: 9, text: 'a' } }), /"x" is 9, outside the points/], ['cursor key', T({ cursor: { text: 'a', xx: 1 } }), /unknown field "xx"|Did you mean "x"/], ['cursor ok', T({ cursor: { x: 1, text: 'a' } }), /^$/], ['cursor ok no x', T({ cursor: { text: 'a' } }), /^$/]
+  ];
+  for (const [name, st, re] of msgs) { const e = brk(st); expect('scope message: ' + name, re.test(e), e.slice(0, 240)); }
+  for (const v of [{ lanes: null }, { lanes: [null, 5, {}], series: [{ lane: 3, shape: [] }] }, { lanes: [{ id: 3 }], cursor: [] }, { cursor: { x: NaN, text: {} }, lanes: 'x' }, { series: [{ label: 'A', points: [[0, 0], [1, 1]], lane: {}, shape: 5 }], lanes: [{ id: 'a' }], cursor: null }]) {
+    let ok = true; try { CORE.validate({ title: 'T', layout: 'lesson', steps: [{ title: 'S', body: 'b', stage: Object.assign({ type: 'line' }, v) }] }); } catch (e) { ok = false; }
+    expect('scope malformed input does not crash: ' + JSON.stringify(v).slice(0, 40), ok);
+  }
+  { const M = CORE.buildModel({ title: 'T', layout: 'lesson', style: 'paper', steps: [{ title: 'S', body: 'b', stage: T({ cursor: { text: 'edge' }, series: [ser({ shape: 'step' }), ser({ id: 's2', lane: 'n', text: 'open' })] }) }] }), d = STAGES.describe(M.steps[0].sn);
+    expect('scope describe: lanes, square wave and cursor', d.includes('2 stacked lanes') && d.includes('(lane Voltage)') && d.includes('(a square wave)') && d.includes('A cursor at 2: edge.'), d); }
+  // geometry, from outside
+  const geoms = GEOMS.concat([['phone 320', { W: 320, top: 150, bottom: 12, screen: 'phone', grow: true }]]);
+  for (const f of ['stages-line-scope-action-potential', 'stages-line-scope-clock', 'stages-line-scope-stress']) {
+    const data = JSON.parse(fs.readFileSync(path.join(here, 'examples', f + '.json'), 'utf8'));
+    for (const style of ['paper', 'blueprint']) {
+      const M = CORE.buildModel(Object.assign({}, data, { style }));
+      for (const [gn, g] of geoms) {
+        let si = 0;
+        while (si < M.steps.length) {
+          if (!M.steps[si].flat) { si++; continue; }
+          const run = STAGES.runOf(M, si), o = Object.assign({ style }, g); o.H = g.H || STAGES.need(M, run, o, 640);
+          const r = STAGES.layoutRun(M, run, o);
+          for (let s = run.from; s <= run.to; s++) {
+            const L = r.layouts[s], nm = `${f} ${style} ${gn} step ${s + 1}`, fails = [], sn = M.steps[s].sn, fr = STAGES.frameOf(L), F = r.layouts[run.from];
+            if (r.mode !== 'lanes') fails.push('the run is not laid out in lanes');
+            if (!L.fits) fails.push('does not fit: ' + L.problems.slice(0, 2).join('; '));
+            const info = L.laneInfo;
+            for (let i = 1; i < info.length; i++) if (info[i].bt < info[i - 1].bb) fails.push('lanes ' + i + ' and ' + (i + 1) + ' overlap');
+            if (info.some((l, i) => l.bt !== F.laneInfo[i].bt || l.bb !== F.laneInfo[i].bb)) fails.push('the lanes move inside a run');
+            // one x axis: the same x gives the same pixel in every lane, and every trace stays inside its panel
+            L.paths.forEach((p) => { const l = info.find((q) => q.id === p.lane); p.pts.forEach((q) => { if (q[1] < l.bt - 1e-6 || q[1] > l.bb + 1e-6) fails.push('a trace leaves its panel'); }); if (p.step) for (let i = 1; i < p.pts.length; i++) if (p.pts[i][0] !== p.pts[i - 1][0] && p.pts[i][1] !== p.pts[i - 1][1]) fails.push('a square wave has a slanted segment'); });
+            // the cursor runs through every panel, ends under the last one and its text stands under it
+            if (sn.cursor) {
+              const cu = fr.line.cursor, ct = fr.texts.find((t) => t.key === 'cursor');
+              if (!cu || cu.segs.length !== info.length) fails.push('the cursor does not run through every lane');
+              else info.forEach((l, i) => { if (cu.segs[i][0] !== l.bt || cu.segs[i][1] !== l.bb) fails.push('the cursor segment of lane ' + (i + 1) + ' is not the panel height'); });
+              if (!ct || ct.box.y0 < info[info.length - 1].bb) fails.push('the cursor text is not under the last lane');
+              if (sn.cursor.x === null && cu && Math.abs(cu.x - L.ux) > 1e-6) fails.push('a cursor without x does not stand at upTo');
+            } else if (fr.line.cursor) fails.push('a cursor shows in a step without one');
+            // motion: the lines draw on, the cursor follows the front, and the move ends on the end frame
+            const prev = s > run.from ? r.layouts[s - 1] : null; let lastU = -1;
+            for (let q = 0; q <= 20; q++) { const t = q / 20, fm = STAGES.interp(prev, L, t, t); fm.line.paths.forEach((p) => { const x = p.pts[p.pts.length - 1][0]; if (x > L.ux + 1e-6) fails.push('a line passes upTo'); }); const c = fm.line.cursor; if (c && sn.cursor && sn.cursor.x === null) { if (c.x < lastU - 1e-6) fails.push('the cursor goes back'); lastU = c.x; } }
+            const rd = (v) => JSON.stringify(v, (k, x) => typeof x === 'number' ? Math.round(x * 1e4) / 1e4 : x);
+            if (rd(STAGES.interp(prev, L, 1, 1).line.paths) !== rd(fr.line.paths)) fails.push('the move does not end on the end frame');
+            checked++; if (fails.length) { bad++; console.log('FAIL ' + nm + ': ' + [...new Set(fails)].slice(0, 3).join('; ')); }
           }
           si = run.to + 1;
         }

@@ -6,8 +6,8 @@
   root.AD_STAGEVIEW_LINE = function (env, svg, before) {
     var SV = env.SV, f2 = env.f2, DASH = ['', '10 6', '1 7', '14 5 3 5'];
     function layer(cls) { var g = SV('g', { class: cls }, svg); svg.insertBefore(g, before); return g; }
-    var gAx = layer('fl-axes'), gMk = layer('fl-marks'), gPath = layer('fl-paths'), gDot = layer('fl-dots'), gGap = layer('fl-gap'), gapEl = SV('path', { class: 'fl-gp' }, gGap);
-    var els = { axes: Object.create(null), marks: Object.create(null), paths: Object.create(null), swatches: Object.create(null), dots: Object.create(null) }, last = [];
+    var gPan = layer('fl-panels'), gAx = layer('fl-axes'), gMk = layer('fl-marks'), gShade = layer('fl-shade'), gPath = layer('fl-paths'), gDot = layer('fl-dots'), gGap = layer('fl-gap'), gapEl = SV('path', { class: 'fl-gp' }, gGap), gCur = layer('fl-cursor'), curShadow = SV('path', { class: 'fl-cs' }, gCur), curEl = SV('path', { class: 'fl-cu' }, gCur), curHead = SV('path', { class: 'fl-ch' }, gCur);
+    var els = { panels: Object.create(null), shadows: Object.create(null), axes: Object.create(null), marks: Object.create(null), paths: Object.create(null), swatches: Object.create(null), dots: Object.create(null) }, last = [];
     function sync(map, items, key, make, set) {
       var used = Object.create(null); // no prototype: a key may hold an author's id such as "constructor"
       items.forEach(function (it) { var e = map[it[key]]; if (!e) e = map[it[key]] = make(it); set(e, it); used[it[key]] = 1; });
@@ -17,14 +17,33 @@
     function cls(e, c) { if (e.getAttribute('class') !== c) e.setAttribute('class', c); }
     // line is the frame's "line" part, or nothing: any other frame clears the layer
     function render(line) {
-      line = line || { paths: [], axes: [], swatches: [], dots: [], marks: [], gap: null };
+      line = line || { paths: [], axes: [], swatches: [], dots: [], marks: [], gap: null, panels: [], cursor: null, depth: 0 };
+      // a lane is a raised panel: a top face, a right face and a bottom face (depth), in the light of the board stage
+      sync(els.panels, line.panels || [], 'key', function () { var g = SV('g', { class: 'fl-pn' }, gPan); SV('path', { class: 'pn-b' }, g); SV('path', { class: 'pn-r' }, g); SV('path', { class: 'pn-t' }, g); g.remove = g.remove.bind(g); return g; }, function (g, p) {
+        var d = p.depth, t = g.children;
+        t[0].setAttribute('d', 'M' + f2(p.x0) + ' ' + f2(p.y1) + 'L' + f2(p.x0 + d) + ' ' + f2(p.y1 + d) + 'H' + f2(p.x1 + d) + 'L' + f2(p.x1) + ' ' + f2(p.y1) + 'Z');
+        t[1].setAttribute('d', 'M' + f2(p.x1) + ' ' + f2(p.y0) + 'L' + f2(p.x1 + d) + ' ' + f2(p.y0 + d) + 'V' + f2(p.y1 + d) + 'L' + f2(p.x1) + ' ' + f2(p.y1) + 'Z');
+        t[2].setAttribute('d', 'M' + f2(p.x0) + ' ' + f2(p.y0) + 'H' + f2(p.x1) + 'V' + f2(p.y1) + 'H' + f2(p.x0) + 'Z');
+      });
       sync(els.axes, line.axes, 'key', function () { return SV('line', { class: 'fl-ax' }, gAx); }, function (e, a) { seg(e, a.x0, a.y0, a.x1, a.y1); });
       sync(els.marks, line.marks, 'key', function () { return SV('line', { class: 'fl-mk' }, gMk); }, function (e, m) { seg(e, m.x, m.y0, m.x, m.y1); });
       sync(els.paths, line.paths, 'id', function () { return SV('path', null, gPath); }, function (e, p) {
-        cls(e, 'fl-p t-' + p.tone + ' d' + ((p.dash !== undefined ? p.dash : p.idx) % DASH.length)); e.setAttribute('d', p.d); e.setAttribute('data-id', p.id);
+        cls(e, 'fl-p t-' + p.tone + ' tone-blue d' + ((p.dash !== undefined ? p.dash : p.idx) % DASH.length)); e.setAttribute('d', p.d); e.setAttribute('data-id', p.id); // tone-blue gives the paper style its info colour
       });
+      // the depth of a trace: the same line, a little lower and to the right, in the shade of the panel side
+      var dp = line.depth || 0;
+      sync(els.shadows, dp ? line.paths : [], 'id', function () { return SV('path', null, gShade); }, function (e, p) {
+        cls(e, 'fl-p fl-sh d' + ((p.dash !== undefined ? p.dash : p.idx) % DASH.length)); e.setAttribute('d', p.d); e.setAttribute('transform', 'translate(' + dp * 0.6 + ' ' + dp * 0.8 + ')');
+      });
+      var cu = line.cursor;
+      if (cu) {
+        var d1 = '';
+        cu.segs.forEach(function (sg) { d1 += 'M' + f2(cu.x) + ' ' + f2(sg[0]) + 'V' + f2(sg[1]); });
+        curEl.style.display = ''; curEl.setAttribute('d', d1); curShadow.style.display = dp ? '' : 'none'; curShadow.setAttribute('d', d1); curShadow.setAttribute('transform', 'translate(' + dp * 0.6 + ' ' + dp * 0.8 + ')');
+        curHead.style.display = ''; curHead.setAttribute('d', 'M' + f2(cu.x - 6) + ' ' + f2(cu.y1 + 8) + 'L' + f2(cu.x) + ' ' + f2(cu.y1 + 1) + 'L' + f2(cu.x + 6) + ' ' + f2(cu.y1 + 8) + 'Z');
+      } else { curEl.style.display = 'none'; curShadow.style.display = 'none'; curHead.style.display = 'none'; }
       sync(els.swatches, line.swatches, 'key', function () { return SV('line', null, gPath); }, function (e, s) {
-        cls(e, 'fl-p fl-sw t-' + s.tone + ' d' + ((s.dash !== undefined ? s.dash : s.idx) % DASH.length)); seg(e, s.x0, s.y, s.x1, s.y); e.style.opacity = s.op == null ? 1 : s.op;
+        cls(e, 'fl-p fl-sw t-' + s.tone + ' tone-blue d' + ((s.dash !== undefined ? s.dash : s.idx) % DASH.length)); seg(e, s.x0, s.y, s.x1, s.y); e.style.opacity = s.op == null ? 1 : s.op;
       });
       sync(els.dots, line.dots, 'id', function () { var g = SV('g', null, gDot); SV('circle', { class: 'fb-r' }, g); g.fr = g.firstChild; return g; }, function (g, d) {
         cls(g, 'fb fl-dot t-' + d.tone + ' tone-blue l-solid');
