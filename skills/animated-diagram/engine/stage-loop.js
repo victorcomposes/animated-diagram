@@ -289,7 +289,7 @@
     }
     // the gauges: each one right next to its own part, on the outside of the track, with its text (what is left after the part) directly under it. Two parts that stand close push their gauges apart, never on top of each other.
     // A part with no drop in any step of the run has no gauge at all.
-    var gauges = [], mid = { x: SIZE / 2, y: SIZE / 2 }, placed = [], gaugeBoxes = [];
+    var gauges = [], mid = { x: SIZE / 2, y: SIZE / 2 }, placed = [], gaugeBoxes = [], gleaders = []; G.gleaders = gleaders;
     function hasGauge(k) { for (var s2 = run.from; s2 <= run.to; s2++) if (M.steps[s2].sn.parts[k] && M.steps[s2].sn.parts[k].gauge) return true; return false; }
     function leftLines(k) { // the widest lines of the "left" texts of a part over the run, wrapped to 2 lines
       var w = 0, nl = 0, s2, q, ln;
@@ -308,10 +308,11 @@
         if (!clear(bb, null)) continue;
         [0, 14, 28].forEach(function (lo) { // the text stands right under the gauge; when a neighbour is in the way it steps down a little
           var lx = Math.max(ox - Wmax / 2 + 3, Math.min(ox + Wmax / 2 - 3 - lw, cx0 - lw / 2)), lab = ll.n ? { x0: lx, x1: lx + lw, y0: gb.y1 + 4 + lo, y1: gb.y1 + 4 + lo + lh } : null; // under the gauge, kept inside the stage width
-          if (!found && (!lab || clear(lab, null))) found = { x: gx, y: gy, bb: bb, lab: lab };
+          if (!found && (!lab || clear(lab, null))) found = { x: gx, y: gy, bb: bb, lab: lab, off: Math.hypot(cand[i][0], cand[i][1]) };
         });
       }
       if (!found) { G.bad.push('no room for the gauge of "' + p.label + '"'); var gx2 = c.x + nx * out, gy2 = c.y + ny * out, gb2 = bboxOf(drawGauge(S, gx2, gy2, 1, 1, 1).pts); found = { x: gx2, y: gy2, bb: pad(gb2, 3), lab: ll.n ? { x0: (gb2.x0 + gb2.x1) / 2 - lw / 2, x1: (gb2.x0 + gb2.x1) / 2 + lw / 2, y0: gb2.y1 + 4, y1: gb2.y1 + 4 + lh } : null }; }
+      if (found.off > 1.35) { var pa = S.P(c.x, c.y, 0.2), pb = S.P(found.x, found.y, 0.2); gleaders.push({ k: k, x0: pa[0], y0: pa[1], x1: pb[0], y1: pb[1] }); } // a gauge that had to stand farther off is joined to its part by a dotted line
       gauges.push(found); boxes.push({ box: found.bb, what: 'the gauge of "' + p.label + '"' }); if (found.lab) { boxes.push({ box: found.lab, what: 'the text of the gauge of "' + p.label + '"', lab: true }); placed.push(found.lab); }
     });
     G.gauges = gauges; G.obj = obj;
@@ -507,6 +508,7 @@
     drawables.sort(function (a, b) { return a.depth - b.depth; });
     drawables.forEach(function (dw) { dw.items.forEach(function (it) { var o = { key: dw.id + ':' + it.k, cls: it.cls, d: it.d }; if (it.glow) o.op = it.glow === 1 ? dw.glow * 0.5 : dw.glow; else if (dw.opAll !== undefined) o.op = dw.opAll; items.push(o); }); });
     parts.forEach(function (q, i) { if (q.kind === 'narrow') { var c = G.cen[i]; [-0.5, 0.5].forEach(function (s, j) { var a = S.P(c.x + c.tx * s, c.y + c.ty * s, 0.12), w = Math.max(3, G.wt * q.width); items.push({ key: 'col' + i + j, cls: 'lp-col', d: circle(a[0], a[1], w * 0.62 + 2.5) }); }); } });
+    (G.gleaders || []).forEach(function (ld, i) { var gv = st.parts[ld.k].g; if (gv > 0.01) items.push({ key: 'gld' + i, cls: 'lp-ld', d: 'M' + f1(ld.x0) + ' ' + f1(ld.y0) + 'L' + f1(ld.x1) + ' ' + f1(ld.y1), op: gv }); });
     (G.leaders || []).forEach(function (ld, i) { items.push({ key: 'ld' + i, cls: 'lp-ld', d: 'M' + f1(ld.x0) + ' ' + f1(ld.y0) + 'L' + f1(ld.x1) + ' ' + f1(ld.y1) }); });
     return { op: op, items: items, speed: st.rate > 0 && G.maxRate > 0 ? Math.round(20 + 80 * clamp01(st.rate / G.maxRate)) : 0, period: G.period };
   }
