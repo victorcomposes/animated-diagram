@@ -1,8 +1,10 @@
-/* animated-diagram stage "scales": a balance. Pure (no DOM), shared by build.mjs, selftest.mjs and the browser.
+/* animated-diagram stage "scales": a solid balance in 3D. Pure (no DOM), shared by build.mjs, selftest.mjs and the browser.
  * Weights (blocks of text) sit on two pans and the beam tips toward the heavier side. The author sets the tilt in "tips": the engine never
  * weighs anything. The pans hang straight from the beam ends. Text is in screen pixels and never scales.
  * One composition for every width: a phone only makes the pans narrower (a weight wraps into two lines), the stage grows taller.
- * The geometry of a run is fixed (the biggest pan, the most weights), so only the beam angle and the weights change between its steps. */
+ * The geometry of a run is fixed (the biggest pan, the most weights), so only the beam angle and the weights change between its steps.
+ * The 3D look is the view's: every part has a depth along one isometric direction (G.dx right, G.dy up), so the beam, the dishes and the blocks keep a flat front face for the text
+ * and show a top face and a right face. The pillar stands on an isometric floor slab. The layout reserves the room that depth takes. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(function () { return require('./core.js'); });
   else root.AD_STAGE_SCALES = factory(function () { return root.AD_CORE; });
@@ -130,8 +132,9 @@
 
   // The widest weight, most weights, tallest label and caption of the run, laid out for one size tier. Returns the geometry, or a list of problems.
   function runGeom(M, run, o, scr, ms, area, W) {
-    var G = { k: scr.k || 1, bad: [] }, pxW = scr.pill, pxN = scr.name, lhW = lhOf(pxW), padx = kk(scr, 9), padv = kk(scr, 6), si, n = 1, maxLine = 0, lines = 1, labLines = 1;
-    var capBlk = Math.min(kk(scr, 220), Math.floor((W - MID) / 2) - 2 * LIP);
+    var G = { k: scr.k || 1, bad: [] }, pxW = scr.pill, pxN = scr.name, lhW = lhOf(pxW), padx = kk(scr, W < 330 ? 6 : 9), padv = kk(scr, 6), si, n = 1, maxLine = 0, lines = 1, labLines = 1;
+    G.d = kk(scr, W < 600 ? 6 : 8); G.dx = Math.round(G.d * 0.866); G.dy = Math.round(G.d * 0.5); G.bt = kk(scr, 8); G.ddx = Math.round(G.dx * 1.5); G.ddy = Math.round(G.dy * 1.5); // the depth of every part (a dish is deeper than a block), and the thickness of the beam
+    var capBlk = Math.min(kk(scr, 220), Math.floor((W - 20 - 3 * G.ddx) / 2) - 2 * LIP); // two dishes, the room between them and the depth of both
     function wl(t) { return ms(t, pxW, 'monoB'); }
     for (si = run.from; si <= run.to; si++) sides(M.steps[si].sn).forEach(function (sd) { n = Math.max(n, sd[1].weights.length); });
     // the text room in a block: the capped width less the padding and, in a run with a hatched weight, the hatch band of that weight
@@ -146,9 +149,9 @@
       });
     }
     G.blk = Math.max(Math.ceil(maxLine), kk(scr, 56)); G.wh = lines * lhW + 2 * padv; G.padx = padx;
-    G.g = kk(scr, 4); G.pw = G.blk + 2 * LIP; G.n = n; G.D = n * (G.wh + G.g) + kk(scr, 12); G.PT = kk(scr, 7);
+    G.g = kk(scr, 4); G.pw = G.blk + 2 * LIP; G.n = n; G.D = n * (G.wh + G.g) + ((scr.k || 1) === 1 ? 12 : kk(scr, 15)); G.PT = kk(scr, 7);
     // the beam: long enough that the pans clear each other and the post, short enough that the pans stay in the stage
-    var Lmin = Math.ceil((G.pw + 28) / 2), Lmax = Math.floor(W / 2 - G.pw / 2), pref = Math.round(G.pw * 1.9 + kk(scr, 20));
+    var Lmin = Math.ceil((G.pw + G.ddx + 20) / 2), Lmax = Math.floor(W / 2 - G.pw / 2 - G.ddx), pref = Math.round(G.pw * 1.9 + kk(scr, 20));
     G.Lb = clamp(pref, Lmin, Math.max(Lmin, Math.min(Lmax, kk(scr, 300))));
     if (Lmax < Lmin) G.bad.push('the pans are wider than the stage');
     G.s = clamp(Math.round(G.Lb * 0.09), 12, kk(scr, 30));
@@ -163,17 +166,25 @@
     });
     G.labLines = labLines; G.labH = labLines * G.lhN;
     // y, from the top of the drawing (0)
-    G.py = G.labH + kk(scr, 10) + G.s + 4; G.lowest = G.py + G.s + G.D + G.PT;
-    G.baseY = G.lowest + kk(scr, 10); G.BH = kk(scr, 7); G.BW = clamp(Math.round(G.Lb * 0.45), 70, kk(scr, 130)); G.bottom = G.baseY + G.BH;
+    G.py = G.labH + kk(scr, 10) + G.bt / 2 + G.dy + G.s + 4; G.lowest = G.py + G.s + G.D + G.PT;
+    // the floor slab: an isometric diamond (half-height fh, half-width fh / 0.5774) with a side wall of thickness ft. The pillar stands at its middle (cF). A larger slab grows up behind the scales and down under them, so it fills the stage.
+    G.fh0 = (scr.k || 1) === 1 ? 6 : kk(scr, 13); G.ft = (scr.k || 1) === 1 ? 3 : kk(scr, 4); G.baseY = G.lowest + kk(scr, 10); G.cF = G.baseY + G.fh0; G.W = W; G.pxW = pxW;
     G.hasGhost = false; for (si = run.from; si <= run.to; si++) if (M.steps[si].sn.ghost) G.hasGhost = true;
-    G.keyW = kk(scr, 26); G.ghostY = G.bottom + kk(scr, 10) + lhOf(pxW) / 2;
-    if (G.hasGhost) G.bottom = G.ghostY + lhOf(pxW) / 2; // a row under the stand for the key of the ghost beam
-    G.capTop = G.bottom + kk(scr, 12); G.labBottom = G.labH;
+    G.keyW = kk(scr, 26); G.labBottom = G.labH;
+    G.fhMax = Math.max(G.fh0, Math.floor(Math.min(G.cF - 4, W / 2 * 0.5774)));
+    lower(G, scr, W < 600 ? Math.min(G.fhMax, Math.max(G.fh0, Math.round(W * 0.17))) : G.fh0);
     return G;
+  }
+  // The parts under the pillar for a floor half-height fh: the slab, the key row of the ghost beam, the caption.
+  function lower(G, scr, fh) {
+    G.fh = fh; G.fw = Math.round(fh / 0.5774); G.BH = G.cF - G.baseY + fh + G.ft; G.BW = 2 * G.fw; G.bottom = G.baseY + G.BH;
+    G.ghostY = G.bottom + kk(scr, 10) + lhOf(G.pxW) / 2;
+    if (G.hasGhost) G.bottom = G.ghostY + lhOf(G.pxW) / 2; // a row under the stand for the key of the ghost beam
+    G.capTop = G.bottom + kk(scr, 12);
   }
 
   /* ---------- one step on the geometry ---------- */
-  function shiftG(G, oy) { var H = Object.create(null); Object.keys(G).forEach(function (q) { H[q] = G[q]; }); ['py', 'lowest', 'baseY', 'bottom', 'capTop', 'labBottom', 'ghostY'].forEach(function (q) { H[q] = G[q] + oy; }); H.oy = oy; return H; }
+  function shiftG(G, oy) { var H = Object.create(null); Object.keys(G).forEach(function (q) { H[q] = G[q]; }); ['py', 'lowest', 'baseY', 'cF', 'bottom', 'capTop', 'labBottom', 'ghostY'].forEach(function (q) { H[q] = G[q] + oy; }); H.oy = oy; return H; }
   function buildStep(sn, si, G, scr, ms, area, W, capOn) {
     var ang = angOf(G, sn.tips), texts = [], dropped = [], weights = [], pxW = scr.pill, pxN = scr.name, lhW = lhOf(pxW), cnt = Object.create(null);
     // labels: fixed above the pan ends, the last line close to the beam, kept inside the stage
@@ -218,18 +229,18 @@
     function inside(b, what) { if (b.x0 < area.x0 - eps || b.x1 > area.x1 + eps || b.y0 < area.y0 - eps || b.y1 > area.y1 + eps) out.push(what + ' is outside the stage'); }
     G.bad.forEach(function (m) { out.push(m); });
     L.texts.forEach(function (t) { inside(t.box, '"' + t.text + '"'); });
-    ['l', 'r'].forEach(function (s) { var pn = panAt(G, s, L.ang); inside({ x0: pn.x0, x1: pn.x1, y0: pn.ey - 4, y1: pn.y1 }, 'the ' + (s === 'l' ? 'left' : 'right') + ' pan'); });
-    inside({ x0: G.cx - G.BW / 2, x1: G.cx + G.BW / 2, y0: G.py, y1: G.bottom }, 'the stand');
+    ['l', 'r'].forEach(function (s) { var pn = panAt(G, s, L.ang); inside({ x0: pn.x0, x1: pn.x1 + G.ddx, y0: pn.ey - G.bt / 2 - G.dy, y1: pn.y1 }, 'the ' + (s === 'l' ? 'left' : 'right') + ' pan'); });
+    inside({ x0: G.cx - G.BW / 2, x1: G.cx + G.BW / 2, y0: G.cF - G.fh, y1: G.cF + G.fh + G.ft }, 'the stand');
     for (i = 0; i < L.texts.length; i++) {
       for (j = i + 1; j < L.texts.length; j++) if (hit(L.texts[i].box, L.texts[j].box, 0)) out.push('"' + L.texts[i].text + '" overlaps "' + L.texts[j].text + '"');
       L.weights.forEach(function (w) { var t = L.texts[i]; if (t.own === w.key) { if (t.box.x0 < w.box.x0 + 1 || t.box.x1 > w.box.x1 - 1 || t.box.y0 < w.box.y0 || t.box.y1 > w.box.y1) out.push('"' + t.text + '" does not fit its weight'); } else if (hit(t.box, w.box, 0)) out.push('"' + t.text + '" overlaps a weight'); });
       // a label sits above the highest beam end, the caption below the stand
-      if (L.texts[i].cls === 'l' && L.texts[i].box.y1 > G.py - G.s - 3) out.push('"' + L.texts[i].text + '" touches the beam');
+      if (L.texts[i].cls === 'l' && L.texts[i].box.y1 > G.py - G.s - G.bt / 2 - G.dy - 3) out.push('"' + L.texts[i].text + '" touches the beam');
       if (L.texts[i].cls === 'g' && L.texts[i].box.y0 < G.bottom + 2) out.push('"' + L.texts[i].text + '" touches the stand');
       if (L.texts[i].cls === 'gh' && L.texts[i].box.y0 < G.baseY + G.BH) out.push('"' + L.texts[i].text + '" touches the stand');
     }
     // the pans clear each other and the post
-    if (2 * G.Lb - G.pw < 24) out.push('the pans are too close to each other');
+    if (2 * G.Lb - G.pw - G.ddx < 18) out.push('the pans are too close to each other');
     var seen = Object.create(null); return out.filter(function (m) { if (seen[m]) return false; seen[m] = 1; return true; });
   }
 
@@ -257,7 +268,12 @@
     probe.forEach(function (b) { b.B.texts.forEach(function (t) { if (t.cls === 'g') capH = Math.max(capH, t.box.y1 - G0.capTop); }); });
     capOn = hasCap && G0.bottom + (capH ? G0.capTop - G0.bottom + capH : 0) + 4 <= avail;
     used = Math.ceil((capOn ? G0.capTop + capH : G0.bottom) + 4);
-    dy = o.screen === 'phone' ? 0 : Math.max(0, Math.floor((avail - used) * 0.4)); if (!isFinite(dy)) dy = 0;
+    // a stage with room to spare: the floor slab grows to take it (up behind the scales, down under them), so no empty band stays below the scene
+    dy = 0;
+    if (o.screen !== 'phone' && isFinite(avail) && avail < 1e5 && avail > used) {
+      var grow = Math.min(avail - used, G0.fhMax - G0.fh);
+      if (grow > 0) { var H0 = Object.assign({}, G0); lower(H0, scr, G0.fh + grow); if (H0.bottom <= G0.bottom + grow + 0.5 + G0.fh0) { G0 = H0; probe = build(G0, true); capH = 0; probe.forEach(function (b) { b.B.texts.forEach(function (t) { if (t.cls === 'g') capH = Math.max(capH, t.box.y1 - G0.capTop); }); }); used = Math.ceil((capOn ? G0.capTop + capH : G0.bottom) + 4); } }
+    }
     oy = area.y0 + dy; G = shiftG(G0, oy);
     build(G, capOn).forEach(function (b) {
       var B = b.B, L = {
@@ -284,7 +300,7 @@
   // The drawing at a beam angle: the stand, the beam, the strings, the pans, and the weights given (boxes with an opacity).
   function drawAt(G, ang, weights, op, ghost) {
     var e = endsAt(G, ang), pans = ['l', 'r'].map(function (s) { var pn = panAt(G, s, ang); return { key: s, ex: pn.ex, ey: pn.ey, x0: pn.x0, y0: pn.y0, x1: pn.x1, y1: pn.y1 }; });
-    return { beam: { x0: e.l[0], y0: e.l[1], x1: e.r[0], y1: e.r[1] }, pivot: { x: G.cx, y: G.py }, post: { x: G.cx, y0: G.py, y1: G.baseY }, base: { x0: G.cx - G.BW / 2, x1: G.cx + G.BW / 2, y0: G.baseY, y1: G.baseY + G.BH }, pans: pans, weights: weights, op: op === undefined ? 1 : op, hw: 0, ghost: ghost || null };
+    return { beam: { x0: e.l[0], y0: e.l[1], x1: e.r[0], y1: e.r[1] }, pivot: { x: G.cx, y: G.py }, post: { x: G.cx, y0: G.py, y1: G.cF }, base: { cx: G.cx, cy: G.cF, hw: G.fw, hh: G.fh, th: G.ft }, dim: { dx: G.dx, dy: G.dy, ddx: G.ddx, ddy: G.ddy, bt: G.bt, pr: Math.max(4, Math.round(G.bt * 0.6)) }, pans: pans, weights: weights, op: op === undefined ? 1 : op, hw: 0, ghost: ghost || null };
   }
   // A struck weight is drawn with a red strike line across it and fades to FADE_TO of its strength. The beam keeps its tilt: only the author's "tips" sets it.
   var FADE_TO = 0.5;

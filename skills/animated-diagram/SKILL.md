@@ -564,7 +564,7 @@ A road through time. Use it for a decision with a history: what lies behind you,
 <!-- stage scales -->
 ### scales
 
-A balance. Use it to weigh two sides: pros and cons, a trade-off, which side wins and why. Weights sit on two pans and the beam tips toward the heavier side. You set the tilt in `tips`. The engine never weighs a text.
+A solid balance in 3D. Use it to weigh two sides: pros and cons, a trade-off, which side wins and why. A shaded pillar stands on an isometric floor slab with tile lines. On a stage with room to spare the slab grows up behind the scales and down under them, so no empty band stays below the scene. The beam is a bar with thickness, the pans are shallow dishes and the weights are blocks. Weights sit on the two dishes and the beam tips toward the heavier side. You set the tilt in `tips`. The engine never weighs a text. The text of a weight lies flat on its front face.
 
 ```json
 {
@@ -585,6 +585,7 @@ A balance. Use it to weigh two sides: pros and cons, a trade-off, which side win
 - Steps of one run keep one pan size and one beam. Only the beam angle and the weights change. Give a weight an `id` and it keeps its place when it stays, and slides to the other pan when you move it there. A weight with no `id` is matched by its `text` and its pan.
 - Motion: the beam eases to the new tilt and the pans hang straight. A new weight drops onto its pan. A weight that goes falls away and fades. A step that follows a diagram starts level.
 - Use `hatched` or `outline` for a weight that looks heavy but must not count, such as a sunk cost. The pattern and the dashed edge carry the meaning, not the colour.
+- The 3D look changes no field. Every part has a flat front face and shows a top face and a right face. The depth takes a few pixels at the right of each dish, so a pan keeps that room inside the stage.
 - One composition for every width: the pans sit side by side and a long weight wraps into two lines on a phone. A label wraps into up to 3 lines. On a large stage the drawing and the text grow up to a cap. A caption with no room moves to the step panel.
 
 #### Struck weights and the ghost beam
