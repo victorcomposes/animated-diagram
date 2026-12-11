@@ -742,7 +742,7 @@ Cases drop one at a time into two or three labelled bins, drawn in 3D in the eng
 <!-- stage subset -->
 ### subset
 
-One circle inside another, with labels and counts. The circles resize between steps. Use it where a part can never be bigger than the whole: the conjunction fallacy, base rates, a type that extends another, a permission that sits inside a role.
+One cylinder inside another, drawn in 3D in the engine's isometric projection, with labels and counts. The cylinders stand on a diamond plinth. Each set is a disc with a thick wall, and the inner disc stands on the top of the outer one. The tops are circles seen at an angle, so the area of a top is its value. The cylinders resize between steps. Use it where a part can never be bigger than the whole: the conjunction fallacy, base rates, a type that extends another, a permission that sits inside a role.
 
 ```json
 {

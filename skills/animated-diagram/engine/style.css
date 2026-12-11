@@ -752,17 +752,26 @@ li:not(:last-child) > .st::after { content: ""; position: absolute; left: 19px; 
 .ft-tc { fill: var(--head); font-weight: 800; } .ft-tb { font-family: var(--f-name); fill: var(--head); font-weight: 700; }
 [data-style="blueprint"] .ft-tb { font-weight: 600; letter-spacing: .02em; }
 /* end stage tally */
-/* stage subset: one circle inside another. The area of a circle is its value. The tones tint the circles, the labels and the inner position carry the meaning. */
+/* stage subset in 3D: one cylinder inside another, seen at an angle. The area of the top is the value. The inner cylinder stands on the outer top. The light is the light of the board stage (left of the wall darker, right lighter). The tones tint the cylinders, the labels and the inner position carry the meaning. */
 .f-subset { pointer-events: none; }
 .sb { --tc: var(--accent); }
 [data-style="paper"] .sb.t-info { --tc: var(--ac); }
 .sb.t-ok { --tc: var(--ok); } .sb.t-error { --tc: var(--err); } .sb.t-warn { --tc: var(--warn); } .sb.t-muted { --tc: var(--muted); }
-[data-style="paper"] .sb-o { fill: color-mix(in srgb, var(--tc) 30%, var(--pill-bg)); stroke: var(--ink); stroke-width: 2.4; }
-[data-style="paper"] .sb-i { fill: color-mix(in srgb, var(--tc) 62%, var(--pill-bg)); stroke: var(--ink); stroke-width: 2.4; }
-[data-style="paper"] .sb-os, [data-style="paper"] .sb-is { fill: var(--ink); }
-[data-style="blueprint"] .sb-o { fill: color-mix(in srgb, var(--tc) 14%, transparent); stroke: var(--tc); stroke-width: 1.8; }
-[data-style="blueprint"] .sb-i { fill: color-mix(in srgb, var(--tc) 35%, transparent); stroke: var(--tc); stroke-width: 1.8; }
-[data-style="blueprint"] .sb-os, [data-style="blueprint"] .sb-is { display: none; }
+.f-subset { --b-top: #f4efe7; --b-l: #d9d1c4; --b-r: #e8e1d6; --b-board: #ece6dc; --b-ink: #1d1d1f; }
+[data-theme="dark"] .f-subset { --b-top: #e9e4dc; --b-l: #b9b2a6; --b-r: #cfc8bc; --b-board: #2a2e35; --b-ink: #ece9e3; }
+.sb-pt { fill: var(--b-board); stroke: var(--b-ink); stroke-width: 1.3; stroke-linejoin: round; } .sb-pl { fill: var(--b-l); stroke: var(--b-ink); stroke-width: 1.3; stroke-linejoin: round; } .sb-pr { fill: var(--b-r); stroke: var(--b-ink); stroke-width: 1.3; stroke-linejoin: round; }
+.sb-w, .sb-t { stroke-linejoin: round; }
+.sb-ws { stroke: none; }
+[data-style="paper"] .sb-o .sb-w { fill: color-mix(in srgb, var(--tc) 40%, var(--pill-bg)); stroke: var(--ink); stroke-width: 2.4; }
+[data-style="paper"] .sb-o .sb-t { fill: color-mix(in srgb, var(--tc) 30%, #fff); stroke: var(--ink); stroke-width: 2.4; }
+[data-style="paper"] .sb-i .sb-w { fill: color-mix(in srgb, var(--tc) 62%, var(--pill-bg)); stroke: var(--ink); stroke-width: 2.4; }
+[data-style="paper"] .sb-i .sb-t { fill: color-mix(in srgb, var(--tc) 40%, #fff); stroke: var(--ink); stroke-width: 2.4; }
+[data-style="paper"] .sb-cs { fill: var(--ink); opacity: .22; }
+[data-style="blueprint"] .sb-o .sb-w { fill: color-mix(in srgb, var(--tc) 14%, var(--stage)); stroke: var(--tc); stroke-width: 1.8; }
+[data-style="blueprint"] .sb-o .sb-t { fill: color-mix(in srgb, var(--tc) 22%, var(--stage)); stroke: var(--tc); stroke-width: 1.8; }
+[data-style="blueprint"] .sb-i .sb-w { fill: color-mix(in srgb, var(--tc) 35%, var(--stage)); stroke: var(--tc); stroke-width: 1.8; }
+[data-style="blueprint"] .sb-i .sb-t { fill: color-mix(in srgb, var(--tc) 48%, var(--stage)); stroke: var(--tc); stroke-width: 1.8; }
+[data-style="blueprint"] .sb-cs { display: none; }
 .sb-ld { stroke: var(--text); stroke-width: 1.6; stroke-dasharray: 2 4; stroke-linecap: round; opacity: .85; }
 .ft-sl { font-family: var(--f-name); fill: var(--head); font-weight: 700; } .ft-sv { fill: var(--text); font-weight: 700; }
 [data-style="blueprint"] .ft-sl { font-weight: 600; letter-spacing: .02em; }
