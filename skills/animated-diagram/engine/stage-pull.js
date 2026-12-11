@@ -1,7 +1,9 @@
-/* animated-diagram stage "pull": a number line that shows each guess being pulled toward its anchor. Pure (no DOM), shared by build.mjs, selftest.mjs and the browser.
+/* animated-diagram stage "pull": a number line in 3D that shows each guess being pulled toward its anchor. Pure (no DOM), shared by build.mjs, selftest.mjs and the browser.
  * One shared axis. Each row is a lane with a pin (the anchor) and a dot (the guess). The dot starts at the anchor and slides toward the guess, easing out, so it visibly stops short.
  * An optional gap bracket joins the guesses of two rows. The engine never formats a number except the tick labels (value plus unit).
- * The geometry of a run is fixed (the most rows, the widest label), so rows keep their lanes between its steps. Text is in screen pixels and scales only with the size tier. */
+ * The geometry of a run is fixed (the most rows, the widest label), so rows keep their lanes between its steps. Text is in screen pixels and scales only with the size tier.
+ * The 3D look is the view's: each lane is a rail with a top face that runs up and to the right (G.rdx, G.rdy), the anchor is a tall post and the guess a squat puck standing on the
+ * middle of the rail, and the trail is a band that lies on the rail. The layout reserves the room that the posts and the depth take. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(function () { return require('./core.js'); });
   else root.AD_STAGE_PULL = factory(function () { return root.AD_CORE; });
@@ -179,17 +181,20 @@
       }
     }
     G.n = n; G.hasGap = hasGap; G.gapLines = gapLines; G.lhN = lhN; G.lhT = lhT;
-    G.R = kk(scr, 7); G.PH = kk(scr, 11); G.PW = kk(scr, 6); G.TK = kk(scr, 7); G.m = G.R + 8;
+    var tight = scr.g && scr.g < 1; // the compact tier keeps the text size and shrinks the shapes
+    G.R = tight ? 7 : kk(scr, 7.5); G.PH = tight ? 13 : kk(scr, 13); G.PW = tight ? 6 : kk(scr, 7); G.TK = kk(scr, 7); G.m = G.R + 8;
+    G.rdx = Math.round((tight ? 16 : kk(scr, 20)) * 0.866); G.rdy = Math.round((tight ? 16 : kk(scr, 20)) * 0.5); G.rt = tight ? 3 : kk(scr, 4); G.pry = Math.round(G.PW * 0.5774 * 10) / 10; G.Ry = Math.round(G.R * 0.5774 * 10) / 10; G.hg = Math.round(G.R * 0.8); // the depth of a rail, its thickness, and the ellipse heights of a post and a puck
     // wide: the labels stand in a column left of the lanes. Narrow: each label stands above its lane.
     G.LW = narrow ? 0 : clamp(Math.ceil(labW) + 2, Math.ceil(wordW) + 2, Math.floor(W * 0.28));
-    G.px0 = area.x0 + (narrow ? 0 : G.LW + sp(scr, 22)) + G.m; G.px1 = area.x1 - G.m;
+    G.lgap = narrow ? 0 : 24 + Math.max(G.rdx / 2, G.PW, G.R); // the clear room between a row label and the leftmost thing on its rail
+    G.px0 = area.x0 + (narrow ? G.m : Math.max(G.LW + sp(scr, 22) + G.m, G.LW + G.lgap)); G.px1 = area.x1 - G.m;
     if (G.px1 - G.px0 < 120) G.bad.push('the number line is only ' + Math.round(G.px1 - G.px0) + ' px wide');
     // y from the top of the drawing (0)
     var above = (narrow ? lhN + sp(scr, 4) : 0) + lhT + 4 + G.PH + 2 + G.R, below = G.R + 4 + lhT, pitch = above + below + sp(scr, 18);
     G.above = above; G.below = below; G.ty = []; for (si = 0; si < n; si++) G.ty.push(si * pitch + above);
     G.rowsBottom = (n - 1) * pitch + above + below;
     G.brY = G.rowsBottom + sp(scr, 16);
-    G.axisY = (hasGap ? G.brY + 5 + gapLines * lhT : G.rowsBottom) + sp(scr, 16);
+    G.axisY = (hasGap ? G.brY + 5 + gapLines * lhT : G.rowsBottom) + sp(scr, 16) + (tight ? 2 : kk(scr, 4));
     G.tickLen = kk(scr, 5); G.tickTop = G.axisY + G.tickLen + 3; G.bottom = G.tickTop + lhT; G.capTop = G.bottom + sp(scr, 12);
     G.dur = durOf(n, hasGap);
     return G;
@@ -207,15 +212,16 @@
       var ty = G.ty[i] + oy, ax = xOf(r.anchor.value), gx = xOf(r.guess.value), base = i * ROW_MS, row, pinBot = ty - G.R - 2;
       row = { i: i, key: r.id, label: r.label, ty: ty, ax: ax, gx: gx, aTone: r.anchor.tone, gTone: r.guess.tone, pinBot: pinBot };
       rows.push(row);
-      boxes.push({ x0: ax - G.PW, x1: ax + G.PW, y0: pinBot - G.PH, y1: pinBot, what: 'the pin of "' + r.label + '"' });
-      boxes.push({ x0: gx - G.R, x1: gx + G.R, y0: ty - G.R, y1: ty + G.R, what: 'the dot of "' + r.label + '"' });
+      boxes.push({ x0: ax - G.PW, x1: ax + G.PW, y0: pinBot - G.PH, y1: ty + G.pry, what: 'the post of "' + r.label + '"' });
+      boxes.push({ x0: gx - G.R, x1: gx + G.R, y0: ty - G.hg - G.Ry, y1: ty + G.Ry, what: 'the puck of "' + r.label + '"' });
       // the label
       if (G.narrow) {
         var ln1 = [r.label];
         texts.push(tag(pt(ms, 'lab:' + r.id, ln1[0], 'pl', pxN, 'name', G.px0, ty - G.above + lhN / 2, 'start', base, base + 250, lim), r.id));
       } else {
         var ln = wrap(r.label, G.LW, 2, wn) || [r.label];
-        ln.forEach(function (t, q) { texts.push(tag(pt(ms, 'lab:' + r.id + (ln.length > 1 ? '#' + q : ''), t, 'pl', pxN, 'name', area.x0, ty + (q - (ln.length - 1) / 2) * lhN, 'start', base, base + 250, lim), r.id)); });
+        var lx = G.px0 - G.lgap; // the label stands right-aligned, 24 px or more clear of the leftmost thing on its rail
+        ln.forEach(function (t, q) { texts.push(tag(pt(ms, 'lab:' + r.id + (ln.length > 1 ? '#' + q : ''), t, 'pl', pxN, 'name', lx, ty + (q - (ln.length - 1) / 2) * lhN, 'end', base, base + 250, lim), r.id)); });
       }
       // the anchor text above its pin, the guess text under its dot
       texts.push(tag(pt(ms, 'an:' + r.id, r.anchor.text, 'pa', pxT, 'monoB', ax, pinBot - G.PH - 4 - lhT / 2, 'middle', base + 150, base + 350, lim), r.id));
@@ -257,7 +263,8 @@
     G.bad.forEach(function (m) { out.push(m); });
     L.texts.forEach(function (t) { inside(t.box, '"' + t.text + '"'); });
     L.boxes.forEach(function (b) { inside(b, b.what); });
-    inside({ x0: G.px0, x1: G.px1, y0: G.axisY + L.oy - 2, y1: G.axisY + L.oy + 2 }, 'the axis');
+    inside({ x0: G.px0 - G.rdx / 2, x1: G.px1 + G.rdx / 2, y0: G.axisY + L.oy - 2, y1: G.axisY + L.oy + 2 }, 'the axis');
+    L.rows.forEach(function (r) { inside({ x0: G.px0 - G.rdx / 2, x1: G.px1 + G.rdx / 2, y0: r.ty - G.rdy / 2, y1: r.ty + G.rdy / 2 + G.rt }, 'the rail of "' + r.label + '"'); });
     for (i = 0; i < L.texts.length; i++) {
       for (j = i + 1; j < L.texts.length; j++) if (hit(L.texts[i].box, L.texts[j].box, 0)) out.push('"' + L.texts[i].text + '" overlaps "' + L.texts[j].text + '"');
       L.boxes.forEach(function (b) { if (hit(L.texts[i].box, b, 0)) out.push('"' + L.texts[i].text + '" overlaps ' + b.what); });
@@ -272,10 +279,11 @@
     // the first tier whose every step fits wins: the biggest on a large stage, one size per run
     for (ti = Math.min(o.tier || 0, tiers.length - 1); ti < tiers.length; ti++) {
       res = place(M, run, o, tiers[ti].k === 1 && !tiers[ti].g ? scr0 : scaleK(scr0, tiers[ti]), ms, area, W, narrow, tiers[ti]);
-      if (allFit(res) && !anyDropped(res) || ti === tiers.length - 1) break;
+      if (allFit(res) && !anyDropped(res) && slabOK(res, narrow) || ti === tiers.length - 1) break; // a size whose slab leaves the number line short (under 200 px) gives way to a tighter one
     }
     return res;
   }
+  function slabOK(res, narrow) { if (narrow) return true; for (var s in res.layouts) { var L = res.layouts[s]; if (!L.floor || L.G.px1 - L.G.px0 < 200) return false; } return true; }
   function allFit(res) { for (var s in res.layouts) if (!res.layouts[s].fits) return false; return true; }
   function anyDropped(res) { for (var s in res.layouts) if (res.layouts[s].dropped.length) return true; return false; }
   function place(M, run, o, scr, ms, area, W, narrow, tk) {
@@ -287,10 +295,21 @@
     used = Math.ceil((capOn ? G.capTop + capH : G.bottom) + 4);
     dy = o.screen === 'phone' ? 0 : Math.max(0, Math.floor((avail - used) * 0.5)); if (!isFinite(dy)) dy = 0;
     oy = area.y0 + dy;
+    // the floor slab: an isometric diamond under the rails and the axis, as large as the stage allows (it takes the room a tall stage has to spare).
+    // On a wide stage the number line is shortened to the width of the slab at its outer rails, so every rail stands on it. A phone keeps its width and the slab spreads beyond the stage.
+    var H57 = 0.5774, fx = narrow ? (G.px0 + G.px1) / 2 : (area.x0 + area.x1) / 2, fy0 = G.ty[0] + oy - G.rdy / 2, fy1 = G.axisY + oy + G.tickLen, fcy = (fy0 + fy1) / 2, halfv = (fy1 - fy0) / 2, fth = Math.max(6, Math.round(kk(scr, 6))), fhw;
+    var finite = isFinite(area.y1) && area.y1 < 1e5, halfx = (G.px1 - G.px0) / 2 + G.rdx / 2 + 6, floor = null;
+    if (finite && !narrow) {
+      fhw = Math.min(W / 2 - 8, Math.max(60, (Math.min(fcy - area.y0 - 8, area.y1 - fcy - fth - 8)) / H57));
+      var chord = fhw * (1 - halfv / (fhw * H57)) - G.rdx / 2 - 6;
+      if (chord > 60) { var half = Math.min(chord, G.px1 - G.px0 > 0 ? (G.px1 - G.px0) / 2 + 0 : chord); half = Math.min(half, fx - (area.x0 + G.LW + G.lgap)); if (half > 60) { G.px0 = fx - half; G.px1 = fx + half; } }
+      else fhw = 0;
+      if (fhw > 0 && fhw * (1 - halfv / (fhw * H57)) - G.rdx / 2 - 6 >= (G.px1 - G.px0) / 2 - 0.5) floor = { cx: fx, cy: fcy, hw: fhw, hh: fhw * H57, th: fth }; // the whole slab, side wall included, lies inside the stage with 8 px to spare and holds every rail
+    } // a phone has no slab: it cannot hold the rails and stay inside the stage, so the rails themselves are the slabs
     for (si = run.from; si <= run.to; si++) {
       var sn = M.steps[si].sn, B = buildStep(sn, G, scr, ms, area, W, capOn, oy), L = {
         type: 'pull', step: si, run: run.from, mode: res.mode, size: 'k' + tk.k + (tk.g ? 'c' : ''), bars: [], lines: [], texts: B.texts, dropped: B.dropped, minBar: 0, area: area, W: o.W, H: o.H, scr: o.screen, used: used, need: o.top + used + o.bottom, first: null,
-        G: G, oy: oy, rows: B.rows, gap: B.gap, ticks: B.ticks, boxes: B.boxes, dur: G.dur, hasCap: !!sn.caption
+        G: G, oy: oy, floor: floor, rows: B.rows, gap: B.gap, ticks: B.ticks, boxes: B.boxes, dur: G.dur, hasCap: !!sn.caption
       };
       L.problems = problems(L, area); L.fits = !L.problems.length;
       res.layouts[si] = L;
@@ -333,7 +352,7 @@
       texts.push({ key: x.key, text: x.text, cls: x.cls, px: x.px, x: x.x, cy: x.cy, anchor: x.anchor, own: '', op: op, font: x.font });
     });
     var gapF = L.gap && q > 0 ? { x0: L.gap.x0, x1: L.gap.x1, y: L.gap.y, tk: L.gap.tk, q: q } : null;
-    var d = { op: 1, k: G.k, R: G.R, PH: G.PH, PW: G.PW, lanes: L.rows.map(function (r) { return { key: r.key, x0: G.px0, x1: G.px1, y: r.ty }; }), grid: L.ticks.map(function (tk) { return { x: tk.x, segs: tk.segs }; }), axis: { x0: G.px0, x1: G.px1, y: G.axisY + L.oy, len: G.tickLen, ticks: L.ticks.map(function (tk) { return tk.x; }) }, rows: rows, gap: gapF };
+    var d = { op: 1, floor: L.floor, k: G.k, R: G.R, PH: G.PH, PW: G.PW, dim: { rdx: G.rdx, rdy: G.rdy, rt: G.rt, pry: G.pry, Ry: G.Ry, hg: G.hg, bt: Math.max(2, Math.round(G.rt * 1.1)) }, lanes: L.rows.map(function (r) { return { key: r.key, x0: G.px0, x1: G.px1, y: r.ty }; }), grid: L.ticks.map(function (tk) { return { x: tk.x, segs: tk.segs }; }), axis: { x0: G.px0, x1: G.px1, y: G.axisY + L.oy, len: G.tickLen, ticks: L.ticks.map(function (tk) { return tk.x; }) }, rows: rows, gap: gapF };
     return { kind: 'pull', bars: [], lines: [], texts: texts, g: d };
   }
   function kkOf(G, v) { return Math.round(v * G.k); }

@@ -532,7 +532,7 @@ li:not(:last-child) > .st::after { content: ""; position: absolute; left: 19px; 
 .ft-v { fill: var(--head); font-weight: 700; }
 .ft-n, .ft-c { fill: var(--muted); }
 .ft-s { fill: var(--muted); font-weight: 700; }
-.ft-g { fill: var(--text); font-weight: 700; } /* a group heading: as strong as the row labels */
+.ft-g { fill: var(--text); font-weight: 700; paint-order: stroke; stroke: var(--stage); stroke-width: 4px; stroke-linejoin: round; } /* a group heading: as strong as the row labels. The halo keeps a floor edge from running through a letter */
 .ft-r { fill: var(--text); } /* the two readings of a lens: a hollow dot and plain text, the one on show has a filled dot and a bold --head name. Not links: no underline */
 .ft-ro { fill: var(--head); font-weight: 700; }
 .fz { stroke: var(--text); stroke-width: 1.6; opacity: .8; }
@@ -680,21 +680,28 @@ li:not(:last-child) > .st::after { content: ""; position: absolute; left: 19px; 
 .sc-gh { fill: none; stroke: var(--text); stroke-width: 2.4; stroke-dasharray: 7 6; stroke-linecap: round; opacity: .5; }
 .ft-gh { fill: var(--text); font-weight: 700; paint-order: stroke; stroke: var(--stage); stroke-width: 4px; stroke-linejoin: round; } /* the words by the ghost beam */
 /* end stage scales */
-/* stage pull */
-.f-pull { pointer-events: none; }
-.pu { --tc: var(--accent); }
+/* stage pull: a number line in 3D. Each lane is a rail with a top face, the anchor is a tall post and the guess a squat puck (shaded cylinders), the trail is a band that lies on the rail. The light is the light of the board stage (top lightest, front darkest). The tone fills the post, the puck and the band. */
+.f-pull { pointer-events: none; --b-top: #f4efe7; --b-l: #d9d1c4; --b-r: #e8e1d6; --b-board: #ece6dc; --b-ink: #1d1d1f; }
+[data-theme="dark"] .f-pull { --b-top: #e9e4dc; --b-l: #b9b2a6; --b-r: #cfc8bc; --b-board: #2a2e35; --b-ink: #ece9e3; }
+.f-pull path, .f-pull ellipse { stroke-linejoin: round; }
+.pu { --tc: var(--accent); --tcf: color-mix(in srgb, var(--tc) 62%, var(--pill-bg)); }
 [data-style="paper"] .pu.t-info { --tc: var(--ac); }
 .pu.t-ok { --tc: var(--ok); } .pu.t-error { --tc: var(--err); } .pu.t-warn { --tc: var(--warn); } .pu.t-muted { --tc: var(--muted); }
+[data-style="blueprint"] .pu { --tcf: color-mix(in srgb, var(--tc) 40%, var(--stage)); }
+.pu-fT, .pu-fL, .pu-fR { stroke: var(--b-ink); stroke-width: 1.2; }
+.pu-fT { fill: var(--b-board); } .pu-fL { fill: var(--b-l); } .pu-fR { fill: var(--b-r); }
+.pu-fG { fill: none; stroke: var(--b-ink); stroke-width: 1; opacity: .14; }
 .pu-gr { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 5; opacity: .4; }
-.pu-ln { fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; opacity: .55; }
-.pu-ax { fill: none; stroke: var(--text); stroke-width: 2; stroke-linecap: round; opacity: .85; }
 .pu-gd { fill: none; stroke: var(--text); stroke-width: 2; stroke-dasharray: 0.1 5; stroke-linecap: round; opacity: .8; }
-.pu-tr { stroke: color-mix(in srgb, var(--tc) 55%, var(--stage)); stroke-width: 5; stroke-linecap: round; }
-.pu-pn, .pu-dt { stroke-linejoin: round; }
-[data-style="paper"] .pu-pn, [data-style="paper"] .pu-dt { fill: color-mix(in srgb, var(--tc) 62%, var(--pill-bg)); stroke: var(--ink); stroke-width: 2.4; }
-[data-style="paper"] .pu-ps, [data-style="paper"] .pu-ds { fill: var(--ink); stroke: var(--ink); stroke-width: 2.4; stroke-linejoin: round; }
-[data-style="blueprint"] .pu-pn, [data-style="blueprint"] .pu-dt { fill: color-mix(in srgb, var(--tc) 35%, transparent); stroke: var(--tc); stroke-width: 1.6; }
-[data-style="blueprint"] .pu-ps, [data-style="blueprint"] .pu-ds { display: none; }
+.pu-rt, .pu-rf, .pu-rc { stroke: var(--b-ink); stroke-width: 1.2; }
+.pu-rt { fill: var(--b-top); } .pu-rf { fill: var(--b-l); } .pu-rc { fill: var(--b-r); }
+.pu-tk { fill: none; stroke: var(--text); stroke-width: 2; stroke-linecap: round; opacity: .85; }
+.pu-pb, .pu-pt, .pu-gb, .pu-gt, .pu-bt, .pu-bf, .pu-bc { stroke: var(--b-ink); stroke-width: 1.6; }
+[data-style="blueprint"] .pu-pb, [data-style="blueprint"] .pu-pt, [data-style="blueprint"] .pu-gb, [data-style="blueprint"] .pu-gt, [data-style="blueprint"] .pu-bt, [data-style="blueprint"] .pu-bf, [data-style="blueprint"] .pu-bc { stroke: var(--tc); stroke-width: 1.5; }
+.pu-pb, .pu-gb, .pu-bf { fill: var(--tcf); }
+.pu-pt, .pu-gt, .pu-bt { fill: color-mix(in srgb, var(--tcf) 50%, #fff); }
+.pu-bc { fill: color-mix(in srgb, var(--tcf) 78%, #000); }
+.pu-sh { stroke: none; }
 .pu-br { fill: none; stroke: var(--head); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 /* the texts of the pull stage sit over the guides and the grid: a halo in the stage colour keeps a line from running through a letter */
 .ft-pa, .ft-pg, .ft-pb, .ft-pt, .ft-pl { paint-order: stroke; stroke: var(--stage); stroke-width: 4px; stroke-linejoin: round; }
