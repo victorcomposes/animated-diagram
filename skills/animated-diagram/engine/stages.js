@@ -20,7 +20,12 @@
   var SUBSET = typeof module === 'object' && module.exports ? require('./stage-subset.js') : self.AD_STAGE_SUBSET; // hook subset: the subset stage lives in stage-subset.js
   var CYCLE = typeof module === 'object' && module.exports ? require('./stage-cycle.js') : self.AD_STAGE_CYCLE; // hook cycle: the cycle stage lives in stage-cycle.js
   var GEARS = typeof module === 'object' && module.exports ? require('./stage-gears.js') : self.AD_STAGE_GEARS; // hook gears: the gears stage lives in stage-gears.js
-  var GAP_LABEL = 16, GAP_TEXT = 6, GAP_NOTE = 16, STUB = 8, MIN_BAR = 3;
+  // bars in 3D: a bar is a column that stands on a plinth, one plinth per row. The engine's isometric projection of the plan axes: u goes to (PX, PY), v to (-PX, PY) and up is -y,
+  // so the plan of a column is a rhombus and its height is the value. Texts stay flat. A row without a bar on one side still keeps the lane of that side, so rows stay in line.
+  var PX = 0.7071, PY = 0.4082, MIN_Z = 3, LAD = 3; // LAD: how many steps higher than its own column a value text may stand, to keep clear of the others
+  var TIERS = [[56, 300], [48, 250], [42, 210], [36, 175], [30, 145], [26, 120], [22, 96], [18, 76], [16, 60], [14, 46]]; // [the side of a column, the height of the tallest], from the most generous
+  // the box on the screen that a column fills: g = { px, py (the top corner of its foot), z (height), c (side) }
+  function boxOf(g) { return { x0: g.px - PX * g.c, x1: g.px + PX * g.c, y0: g.py - g.z, y1: g.py + 2 * PY * g.c }; }
   var EMPTY = { bars: [], texts: [], lines: [] };
   // the panels stage (stage-panels.js): in Node a require, in the page a global that build.mjs loads only for a lesson with a panels step
   function DIG() { return typeof module === 'object' && module.exports ? require('./stage-dig.js') : self.AD_STAGE_DIG; } // hook dig: the dig stage (stage-dig.js), loaded the same way
@@ -42,146 +47,135 @@
   function measureOf(o) { return o.measure || function (t, px, f) { return C.estW(t, px, f, o.style || 'paper'); }; }
 
   /* ---------- bars ---------- */
-  // What the whole run needs: widest texts, largest values. Every step of the run lays out on these numbers.
+  // What the whole run needs: the largest value, the widest words, the longest names. Every step of the run lays out on these numbers.
   function runStats(M, run, o, scr) {
-    var ms = measureOf(o), s = { maxL: 0, maxR: 0, hasL: false, hasR: false, labelW: 0, textLW: 0, textRW: 0, noteW: 0, capLW: 0, capRW: 0, zeroW: 0, strip: false, nameW1: 0, nameW2: 0 };
+    var ms = measureOf(o), s = { maxV: 0, hasL: false, hasR: false, wordW: 0, noteWordW: 0, nameW1: 0, nameW2: 0, strip: false, maxGroup: 1, maxRows: 1, maxGroups: 1, notes: [], labels: [] };
+    function words(t, px, f) { var w = 0; String(t).split(/\s+/).forEach(function (x) { w = Math.max(w, ms(x, px, f)); }); return w; }
     for (var si = run.from; si <= run.to; si++) {
       var sn = M.steps[si].sn;
-      if (sn.left) s.capLW = Math.max(s.capLW, ms(sn.left, scr.sub, 'monoB'));
-      if (sn.right) s.capRW = Math.max(s.capRW, ms(sn.right, scr.sub, 'monoB'));
-      if (sn.zero) s.zeroW = Math.max(s.zeroW, ms(sn.zero, scr.sub, 'monoB'));
       if (sn.readings) { s.strip = true; s.nameW1 = Math.max(s.nameW1, ms(DOT + sn.readings[0].name, scr.pill, 'monoB')); s.nameW2 = Math.max(s.nameW2, ms(DOT + sn.readings[1].name, scr.pill, 'monoB')); }
-      viewsOf(sn).forEach(function (view) { // every reading counts: the scale and the columns hold for both
+      viewsOf(sn).forEach(function (view) { // every reading counts: the scale and the cells hold for both
+        var cnt = Object.create(null), gl = [];
+        s.maxRows = Math.max(s.maxRows, view.rows.length);
         view.rows.forEach(function (r) {
-          s.labelW = Math.max(s.labelW, ms(r.label, scr.name, 'name'));
-          if (r.note) s.noteW = Math.max(s.noteW, ms(r.note, scr.sub, 'mono'));
-          if (r.left) { s.hasL = true; s.maxL = Math.max(s.maxL, r.left.value); s.textLW = Math.max(s.textLW, ms(r.left.text, scr.pill, 'monoB')); }
-          if (r.right) { s.hasR = true; s.maxR = Math.max(s.maxR, r.right.value); s.textRW = Math.max(s.textRW, ms(r.right.text, scr.pill, 'monoB')); }
+          s.wordW = Math.max(s.wordW, words(r.label, scr.name, 'name')); s.labels.push(r.label);
+          if (r.note) { s.noteWordW = Math.max(s.noteWordW, words(r.note, scr.sub, 'mono')); s.notes.push(r.note); }
+          if (r.left) { s.hasL = true; s.maxV = Math.max(s.maxV, r.left.value); }
+          if (r.right) { s.hasR = true; s.maxV = Math.max(s.maxV, r.right.value); }
+          var gk = r.group || ''; cnt[gk] = (cnt[gk] || 0) + 1; s.maxGroup = Math.max(s.maxGroup, cnt[gk]); if (gl.indexOf(gk) < 0) gl.push(gk); s.maxGroups = Math.max(s.maxGroups, gl.length);
         });
       });
     }
     return s;
   }
-  // Wide: label, left text, left bars, zero line, right bars, right text, note. Stacked: the label above its bar and the texts below it.
-  // The bar span must stay at least minSpan wide with the notes beside the bars, or the run switches to stacked rows.
-  // noNotes: the wide geometry with no note column (the notes go to the step panel). It returns null when the bars would still be too short.
-  function pickGeometry(s, x0, W, o, noNotes) {
-    var minSpan = o.screen === 'phone' ? 90 : 160, tot = s.maxL + s.maxR;
-    var cL = s.hasL ? s.textLW + GAP_TEXT + STUB : 0, cR = s.hasR ? s.textRW + GAP_TEXT + STUB : 0; // STUB: a bar of 0 is as wide as the stub
-    var zh = s.zeroW ? s.zeroW / 2 + 2 : 0, floorL = Math.max(s.capLW ? s.capLW + 8 : 0, zh), floorR = Math.max(s.capRW ? s.capRW + 8 : 0, zh);
-    function solve(noteCol) {
-      var avail = W - s.labelW - GAP_LABEL - noteCol - cL - cR, k = tot > 0 ? avail / tot : 0, i;
-      for (i = 0; i < 3 && tot > 0; i++) k = (avail - Math.max(0, floorL - (s.maxL * k + cL)) - Math.max(0, floorR - (s.maxR * k + cR))) / tot;
-      return Math.max(0, k);
-    }
-    var noteCol = s.noteW && !noNotes ? GAP_NOTE + s.noteW : 0, k = solve(noteCol), notes = !!s.noteW && !noNotes;
-    if (noNotes && tot * k < minSpan) return null;
-    if (tot * k < minSpan) { // stacked: the bars take the whole width, so no text has to move to the step panel
-      // each side that has a bar keeps at least a stub's width, so a 0 never lands outside the stage
-      var zl = tot > 0 ? Math.min(Math.max(s.maxL * W / tot, s.hasL ? STUB : 0), W - (s.hasR ? STUB : 0)) : W / 2;
-      var ks = tot > 0 ? Math.min(s.maxL > 0 ? zl / s.maxL : Infinity, s.maxR > 0 ? (W - zl) / s.maxR : Infinity) : 0;
-      if (!isFinite(ks)) ks = 0;
-      return { mode: 'stacked', k: ks, zeroX: x0 + zl, notes: !!s.noteW, leftZone: 0, rightZone: 0, hasText: s.hasL || s.hasR, hasNote: !!s.noteW, hasHead: !!(s.capLW || s.capRW) };
-    }
-    var lz = Math.max(s.maxL * k + cL, floorL), rz = Math.max(s.maxR * k + cR, floorR);
-    return { mode: 'wide', k: k, zeroX: x0 + s.labelW + GAP_LABEL + lz, notes: notes, leftZone: lz, rightZone: rz, hasText: s.hasL || s.hasR, hasNote: !!s.noteW, hasHead: !!(s.capLW || s.capRW) };
+  // The geometry of one size: the plinth of a row (U along the lanes, V across), the cell it stands in, and how many cells make a line. tier: [the side of a column, the height of the tallest].
+  function geom(s, tier, o, scr, W) {
+    var ms = measureOf(o), c = tier[0], m = Math.round(c * 0.3), both = s.hasL && s.hasR, phone = o.screen === 'phone', gapX = phone ? 12 : 24, G = { bad: [], c: c, Hm: tier[1], m: m, both: both, gapX: gapX, maxV: s.maxV };
+    G.g = both ? Math.round(c * 0.6) : 0; G.U = both ? 2 * m + 2 * c + G.g : 2 * m + c; G.V = c + 2 * m; G.T = Math.max(6, Math.min(12, Math.round(c * 0.22)));
+    G.tileW = PX * (G.U + G.V); G.floorH = PY * (G.U + G.V) + G.T;
+    var minCw = Math.max(Math.ceil(G.tileW) + 8, Math.ceil(s.wordW) + 4, 118), N = Math.max(1, Math.floor((W + gapX) / (minCw + gapX))), cwMax = phone ? 190 : 230;
+    // the groups of a lens or of two worlds stand side by side in one line when they all fit, else one group under the other
+    G.GG = 22; G.side = s.maxGroups > 1 && s.maxRows <= N && (W - (s.maxRows - 1) * gapX - (s.maxGroups - 1) * G.GG) / s.maxRows >= minCw;
+    if (G.side) { G.n = s.maxRows; G.cw = Math.min(cwMax, Math.floor((W - (G.n - 1) * gapX - (s.maxGroups - 1) * G.GG) / G.n)); }
+    else { G.n = Math.max(1, Math.min(s.maxGroup, N)); G.cw = Math.min(cwMax, Math.floor((W - (G.n - 1) * gapX) / G.n)); }
+    G.lad = both ? LAD : 1;
+    if (G.cw < G.tileW + 4) G.bad.push('a plinth is wider than its cell');
+    G.labLines = 1; s.labels.forEach(function (t) { var ln = C.wrapWords(t, G.cw, scr.name, 'name', 0, ms); G.labLines = Math.max(G.labLines, ln.length); if (ln.length > 3 || s.wordW > G.cw) G.bad.push('the label "' + t + '" does not fit under its plinth'); });
+    G.noteLines = 0; G.noteFail = false;
+    s.notes.forEach(function (t) { var ln = C.wrapWords(t, G.cw, scr.sub, 'mono', 0, ms); G.noteLines = Math.max(G.noteLines, ln.length); if (ln.length > 3 || s.noteWordW > G.cw) G.noteFail = true; });
+    return G;
   }
-  function barWidth(v, k) { return v > 0 ? Math.max(MIN_BAR, v * k) : STUB; }
-
   function T(ms, key, text, cls, px, font, x, cy, anchor, own) {
     var w = ms(text, px, font), h = Math.round(px * 1.3), x0 = anchor === 'start' ? x : anchor === 'end' ? x - w : x - w / 2;
     return { key: key, text: text, cls: cls, px: px, font: font, x: x, cy: cy, anchor: anchor, own: own || '', box: { x0: x0, x1: x0 + w, y0: cy - h / 2, y1: cy + h / 2 } };
   }
-  // One view of a step on the shared geometry. view: { left, right, zero, caption, rows, names, cur } (names and cur: the two readings of a lens).
-  // v: { size, caption: bool, notes: bool }
-  function buildBars(view, geo, area, o, scr, v) {
-    var ms = measureOf(o), bars = [], texts = [], lines = [], dropped = [], y = area.y0, W = area.x1 - area.x0;
-    var lh = Math.round(scr.name * 1.3), sh = Math.round(scr.sub * 1.3), vh = Math.round(scr.pill * 1.3);
-    var zx = geo.zeroX, wide = geo.mode === 'wide', notes = geo.notes && v.notes, grouped = view.rows.some(function (r) { return r.group; });
-    function seg(r, side, top, bar) {
-      var g = r[side]; if (!g) return null;
-      var w = barWidth(g.value, geo.k), l = side === 'left', b;
-      bars.push(b = { id: g.id, row: r.id, side: l ? 'l' : 'r', x0: l ? zx - w : zx, x1: l ? zx : zx + w, y0: top, y1: top + bar, tone: g.tone, look: g.value > 0 ? g.look : 'outline', value: g.value, key: g.id });
-      return b;
-    }
+  function hitB(a, b) { return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1; }
+  // One view of a step on the geometry of the run. view: { left, right, zero, caption, rows, names, cur }. v: { notes: bool, caption: bool }
+  function buildBars(view, G, area, o, scr, v) {
+    var ms = measureOf(o), bars = [], texts = [], floors = [], dropped = [], y = area.y0, W = area.x1 - area.x0, cx0 = area.x0 + W / 2, minZ = 1e9;
+    var lh = Math.round(scr.name * 1.3), sh = Math.round(scr.sub * 1.3), vh = Math.round(scr.pill * 1.3), k = G.maxV > 0 ? G.Hm / G.maxV : 0, c = G.c;
     if (view.names) { // the band of a lens step: its two readings, the one on show marked by a filled dot and a bold name. A display, not a control: no underline, no arrow
-      var scy = y + vh / 2, mark = function (k) { return (view.cur === k ? DOT : RING) + view.names[k]; }, c = function (k) { return view.cur === k ? 'ro' : 'r'; };
-      texts.push(T(ms, 'rd:1', mark(0), c(0), scr.pill, 'monoB', area.x0, scy, 'start'));
-      if (geo.stack) texts.push(T(ms, 'rd:2', mark(1), c(1), scr.pill, 'monoB', area.x0, scy + vh + 4, 'start'));
-      else texts.push(T(ms, 'rd:2', mark(1), c(1), scr.pill, 'monoB', area.x0 + ms(DOT + view.names[0], scr.pill, 'monoB') + 28, scy, 'start'));
-      y += geo.stripH;
+      var scy = y + vh / 2, mark = function (q) { return (view.cur === q ? DOT : RING) + view.names[q]; }, cl = function (q) { return view.cur === q ? 'ro' : 'r'; };
+      texts.push(T(ms, 'rd:1', mark(0), cl(0), scr.pill, 'monoB', area.x0, scy, 'start'));
+      if (G.stack) texts.push(T(ms, 'rd:2', mark(1), cl(1), scr.pill, 'monoB', area.x0, scy + vh + 4, 'start'));
+      else texts.push(T(ms, 'rd:2', mark(1), cl(1), scr.pill, 'monoB', area.x0 + ms(DOT + view.names[0], scr.pill, 'monoB') + 28, scy, 'start'));
+      y += G.stripH;
     }
-    if (geo.hasHead) {
-      var hcy = y + sh / 2;
-      if (wide) {
-        if (view.left) texts.push(T(ms, 'cap:l', view.left, 's', scr.sub, 'monoB', zx - 8, hcy, 'end'));
-        if (view.right) texts.push(T(ms, 'cap:r', view.right, 's', scr.sub, 'monoB', zx + 8, hcy, 'start'));
-      } else {
-        if (view.left) texts.push(T(ms, 'cap:l', view.left, 's', scr.sub, 'monoB', area.x0, hcy, 'start'));
-        if (view.right) texts.push(T(ms, 'cap:r', view.right, 's', scr.sub, 'monoB', area.x1, hcy, 'end'));
+    if (view.left || view.right || view.zero) { // the two lanes and the divider between them, named once above the plinths
+      var hcy = y + sh / 2, zw = view.zero ? ms(view.zero, scr.sub, 'monoB') : 0, both = !!(view.left && view.right);
+      if (view.zero) texts.push(T(ms, 'zero', view.zero, 's', scr.sub, 'monoB', cx0, hcy, 'middle'));
+      if (view.left) texts.push(T(ms, 'cap:l', view.left, 's', scr.sub, 'monoB', cx0 - (zw ? zw / 2 + 14 : both ? 10 : 0), hcy, zw || both ? 'end' : 'middle'));
+      if (view.right) texts.push(T(ms, 'cap:r', view.right, 's', scr.sub, 'monoB', cx0 + (zw ? zw / 2 + 14 : both ? 10 : 0), hcy, zw || both ? 'start' : 'middle'));
+      y += sh + 8;
+    }
+    var head = G.Hm + vh + 3 + G.lad * (vh + 3), noteOn = v.notes && G.noteLines > 0 && !G.noteFail, cellH = head + G.floorH + 6 + G.labLines * lh + (noteOn ? 2 + G.noteLines * sh : 0), gapY = 8;
+    var groups = [];
+    view.rows.forEach(function (r) { var gn = r.group || '', gr = groups[groups.length - 1]; if (!gr || gr.name !== gn) groups.push(gr = { name: gn, rows: [] }); gr.rows.push(r); });
+    function cell(r, cellx) { // one row: its plinth, its columns, its label and its note
+      var cx = cellx + G.cw / 2, ox = cx - PX * (G.U - G.V) / 2, oy = y + head, ftop = oy + G.floorH + 6;
+      floors.push({ key: 'f:' + r.id, ox: ox, oy: oy, U: G.U, V: G.V, T: G.T, mid: G.both ? G.m + c + G.g / 2 : -1, op: 1, box: { x0: ox - PX * G.V, x1: ox + PX * G.U, y0: oy, y1: oy + G.floorH } });
+      ['left', 'right'].forEach(function (side) {
+        var gv = r[side]; if (!gv) return;
+        var l = side === 'left', u0 = l || !G.both ? G.m : G.m + c + G.g, z = gv.value > 0 ? Math.max(MIN_Z, gv.value * k) : MIN_Z, gg = { px: ox + PX * (u0 - G.m), py: oy + PY * (u0 + G.m), z: z, c: c };
+        bars.push(Object.assign({ id: gv.id, row: r.id, side: l ? 'l' : 'r', tone: gv.tone, look: gv.value > 0 ? gv.look : 'outline', value: gv.value, text: gv.text, key: gv.id, g: gg }, boxOf(gg)));
+        if (gv.value > 0) minZ = Math.min(minZ, z);
+      });
+      var ln = C.wrapWords(r.label, G.cw, scr.name, 'name', 0, ms);
+      ln.forEach(function (t, qq) { texts.push(T(ms, 'l:' + r.id + (ln.length > 1 ? '#' + qq : ''), t, 'l', scr.name, 'name', cx, ftop + (qq + 0.5) * lh, 'middle', r.id)); });
+      if (r.note) {
+        var nl = noteOn ? C.wrapWords(r.note, G.cw, scr.sub, 'mono', 0, ms) : null;
+        if (nl) nl.forEach(function (t, qq) { texts.push(T(ms, 'n:' + r.id + (nl.length > 1 ? '#' + qq : ''), t, 'n', scr.sub, 'mono', cx, ftop + G.labLines * lh + 2 + (qq + 0.5) * sh, 'middle', r.id)); });
+        else dropped.push({ kind: 'note', row: r.label, text: r.note });
       }
-      y += sh + 6;
     }
-    var rowsTop = y, minBar = 1e9, prev = null;
-    // a group heading: a line of its own above the rows of the group. It is never moved to the step panel.
-    function heading(r, at) { texts.push(T(ms, 'g:' + r.group, r.group, 'g', scr.pill, 'monoB', area.x0, at + vh / 2, 'start')); }
-    if (wide) {
-      var bar = SIZES.wide[v.size][0], gap = SIZES.wide[v.size][1], pad = Math.max(0, (lh - bar) / 2), yy = rowsTop + pad, seg0 = null, gi = 0;
-      var closeLine = function (end) { if (seg0 !== null) { lines.push({ key: grouped ? 'z:' + gi++ : 'z', x: zx, y0: seg0 - 2, y1: end + 2 }); seg0 = null; } };
-      view.rows.forEach(function (r) {
-        if (grouped && r.group !== prev) { // the lanes share one scale and one zero line: the line breaks only where a heading stands
-          closeLine(yy - gap + pad);
-          var ht = yy - pad + (prev === null ? 0 : gap + GROUP_GAP);
-          heading(r, ht); yy = ht + vh + HEAD_GAP + pad; prev = r.group;
-        }
-        var top = yy, cy = top + bar / 2;
-        if (seg0 === null) seg0 = top - pad;
-        texts.push(T(ms, 'l:' + r.id, r.label, 'l', scr.name, 'name', area.x0, cy, 'start', r.id));
-        var bl = seg(r, 'left', top, bar), br = seg(r, 'right', top, bar);
-        if (bl) texts.push(T(ms, 't:' + r.left.id, r.left.text, 'v', scr.pill, 'monoB', bl.x0 - GAP_TEXT, cy, 'end', r.left.id));
-        if (br) texts.push(T(ms, 't:' + r.right.id, r.right.text, 'v', scr.pill, 'monoB', br.x1 + GAP_TEXT, cy, 'start', r.right.id));
-        if (r.note) {
-          if (notes) texts.push(T(ms, 'n:' + r.id, r.note, 'n', scr.sub, 'mono', zx + geo.rightZone + GAP_NOTE, cy, 'start', r.id));
-          else dropped.push({ kind: 'note', row: r.label, text: r.note });
-        }
-        yy += bar + gap;
+    if (G.side) { // all groups in one line, a heading over the first plinth of each
+      var total = G.n * G.cw + (G.n - 1) * G.gapX + (groups.length - 1) * G.GG, sx0 = area.x0 + (W - total) / 2, idx = 0, named = groups.some(function (gr) { return gr.name; });
+      if (named) y += vh + 6;
+      groups.forEach(function (gr, gi) {
+        gr.rows.forEach(function (r, q) {
+          var cellx = sx0 + idx * (G.cw + G.gapX) + gi * G.GG; idx++;
+          if (!q && gr.name) texts.push(T(ms, 'g:' + gr.name, gr.name, 'g', scr.pill, 'monoB', cellx, y - vh / 2 - 6, 'start'));
+          cell(r, cellx);
+        });
       });
-      y = yy - gap + pad;
-      closeLine(y);
+      y += cellH + gapY;
     } else {
-      var bs = SIZES.stacked[v.size][0], rg = SIZES.stacked[v.size][1];
-      view.rows.forEach(function (r) {
-        if (grouped && r.group !== prev) { if (prev !== null) y += rg + GROUP_GAP; heading(r, y); y += vh + HEAD_GAP; prev = r.group; }
-        texts.push(T(ms, 'l:' + r.id, r.label, 'l', scr.name, 'name', area.x0, y + lh / 2, 'start', r.id));
-        y += lh + 2;
-        var top = y, bl2 = seg(r, 'left', top, bs), br2 = seg(r, 'right', top, bs);
-        if (bl2 || br2) lines.push({ key: 'z:' + r.id, x: zx, y0: top - 3, y1: top + bs + 3 });
-        y += bs + 2;
-        if (geo.hasText) { // each text sits under the far end of its bar, kept on its own side of the zero line and inside the stage
-          if (bl2) { var lw = ms(r.left.text, scr.pill, 'monoB'); texts.push(T(ms, 't:' + r.left.id, r.left.text, 'v', scr.pill, 'monoB', clampX(bl2.x0, area.x0, Math.max(area.x0, zx - lw - 6)), y + vh / 2, 'start', r.left.id)); }
-          if (br2) { var rw = ms(r.right.text, scr.pill, 'monoB'); texts.push(T(ms, 't:' + r.right.id, r.right.text, 'v', scr.pill, 'monoB', clampX(br2.x1, Math.min(area.x1, zx + rw + 6), area.x1), y + vh / 2, 'end', r.right.id)); }
-          y += vh;
+      var gx0 = area.x0 + (W - (G.n * G.cw + (G.n - 1) * G.gapX)) / 2;
+      groups.forEach(function (gr) {
+        if (gr.name) { texts.push(T(ms, 'g:' + gr.name, gr.name, 'g', scr.pill, 'monoB', area.x0, y + vh / 2, 'start')); y += vh + 6; }
+        for (var i = 0; i < gr.rows.length; i += G.n) {
+          gr.rows.slice(i, i + G.n).forEach(function (r, q) { cell(r, gx0 + q * (G.cw + G.gapX)); });
+          y += cellH + gapY;
         }
-        if (notes && geo.hasNote) { y += 2; if (r.note) texts.push(T(ms, 'n:' + r.id, r.note, 'n', scr.sub, 'mono', area.x0, y + sh / 2, 'start', r.id)); y += sh; }
-        else if (r.note) dropped.push({ kind: 'note', row: r.label, text: r.note });
-        y += rg;
       });
-      y -= rg;
     }
-    bars.forEach(function (b) { if (b.value > 0) minBar = Math.min(minBar, b.x1 - b.x0); });
-    if (view.zero) {
-      var zw = ms(view.zero, scr.sub, 'monoB');
-      y += 4;
-      texts.push(T(ms, 'zero', view.zero, 's', scr.sub, 'monoB', clampX(zx, area.x0 + zw / 2, area.x1 - zw / 2), y + sh / 2, 'middle'));
-      y += sh;
-    }
+    if (groups.length) y -= gapY;
+    // the value of each column stands on its top. When it would touch another text or column, it stands one step higher, up to LAD steps, and the lane side it leans to is tried first.
+    var obst = bars.map(function (b) { return { x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1 }; });
+    texts.forEach(function (t) { obst.push(t.box); });
+    bars.forEach(function (b) {
+      var tw = ms(b.text, scr.pill, 'monoB'), top = b.g.py - b.g.z - 3, pick = null, t, opts, oi;
+      var gap = PX * G.g;
+      for (t = 0; t <= G.lad && !pick; t++) {
+        opts = [['middle', b.g.px]];
+        if (G.both) opts.push(b.side === 'l' ? ['end', b.g.px + gap - 2] : ['start', b.g.px - gap + 2]);
+        for (oi = 0; oi < opts.length && !pick; oi++) {
+          var an = opts[oi][0], x = opts[oi][1], x0 = an === 'start' ? x : an === 'end' ? x - tw : x - tw / 2;
+          x += Math.max(0, area.x0 - x0) - Math.max(0, x0 + tw - area.x1); // a text near the stage edge slides inward
+          var cy = top - t * (vh + 3) - vh / 2, tx = T(ms, 't:' + b.id, b.text, 'v', scr.pill, 'monoB', x, cy, an, b.row);
+          if (!obst.some(function (q) { return hitB(tx.box, q); }) && tx.box.y0 >= area.y0 - 0.5) pick = tx;
+        }
+      }
+      if (!pick) pick = T(ms, 't:' + b.id, b.text, 'v', scr.pill, 'monoB', b.g.px, top - vh / 2, 'middle', b.row);
+      texts.push(pick); obst.push(pick.box);
+    });
     if (view.caption) {
       if (v.caption) {
         y += 8;
         C.wrapWords(view.caption, W, scr.sub, 'mono', 0, ms).forEach(function (ln, i) { texts.push(T(ms, 'c:' + i, ln, 'c', scr.sub, 'mono', area.x0, y + sh / 2, 'start')); y += sh; });
       } else dropped.push({ kind: 'caption', row: '', text: view.caption });
     }
-    return { bars: bars, texts: texts, lines: lines, dropped: dropped, bottom: y, minBar: minBar === 1e9 ? 0 : minBar };
+    return { bars: bars, texts: texts, floors: floors, lines: [], dropped: dropped, bottom: y, minBar: minZ === 1e9 ? 0 : minZ };
   }
   function clampX(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
@@ -193,21 +187,13 @@
     function inside(b, what) { if (b.x0 < area.x0 - eps || b.x1 > area.x1 + eps || b.y0 < area.y0 - eps || b.y1 > area.y1 + eps) out.push(what + ' is outside the stage'); }
     L.texts.forEach(function (t) { inside(t.box, '"' + t.text + '"'); });
     L.bars.forEach(function (b) { inside(b, 'bar ' + b.id); });
+    (L.floors || []).forEach(function (f) { inside(f.box, 'the plinth of ' + f.key.slice(2)); });
     for (i = 0; i < L.texts.length; i++) {
       for (j = i + 1; j < L.texts.length; j++) if (C.boxHit(L.texts[i].box, L.texts[j].box, 0)) out.push('"' + L.texts[i].text + '" overlaps "' + L.texts[j].text + '"');
       for (j = 0; j < L.bars.length; j++) if (C.boxHit(L.texts[i].box, L.bars[j], 0)) out.push('"' + L.texts[i].text + '" overlaps bar ' + L.bars[j].id);
     }
     return out;
   }
-
-  // [bar height, gap between rows] in pixels. A tall stage gets roomy bars, a short one compact bars.
-  // g56 to g34 are the tiers for a tall stage: the bars grow toward the free height, up to a cap of 56 px.
-  var SIZES = { wide: { g56: [56, 34], g48: [48, 30], g40: [40, 26], roomy: [34, 22], full: [22, 10], compact: [14, 8] }, stacked: { g34: [34, 22], g30: [30, 18], roomy: [26, 16], full: [18, 10], compact: [12, 6] } };
-  // From the most generous to the least: the first variant whose text fits wins. Texts move to the step panel only at the end.
-  var VARIANTS = {
-    wide: [{ size: 'g56', caption: true }, { size: 'g48', caption: true }, { size: 'g40', caption: true }, { size: 'roomy', caption: true }, { size: 'full', caption: true }, { size: 'compact', caption: true }, { size: 'compact', caption: false }],
-    stacked: [{ size: 'g34', caption: true, notes: true }, { size: 'g30', caption: true, notes: true }, { size: 'roomy', caption: true, notes: true }, { size: 'full', caption: true, notes: true }, { size: 'compact', caption: true, notes: true }, { size: 'compact', caption: true, notes: false }, { size: 'compact', caption: false, notes: false }]
-  };
   // The view objects of a step: one, or one per reading.
   function viewObjs(sn) {
     var vs = viewsOf(sn), names = sn.readings ? [sn.readings[0].name, sn.readings[1].name] : null;
@@ -233,37 +219,33 @@
     if (run.type === 'cycle') return CYCLE.layoutRun(M, run, o); // hook cycle
     if (run.type === 'gears') return GEARS.layoutRun(M, run, o); // hook gears
     var scr = esize(o), padX = scr.pad, area = { x0: padX, x1: o.W - padX, y0: o.top, y1: o.H - o.bottom }, W = area.x1 - area.x0;
-    var stats = runStats(M, run, o, scr), res = placeRun(M, run, o, scr, area, stats, pickGeometry(stats, area.x0, W, o));
-    if (res.mode === 'stacked' && !allFit(res)) { // the stacked rows are too tall for the stage: try the wide rows, with the notes in the step panel
-      var wide = pickGeometry(stats, area.x0, W, o, true), r2 = wide && placeRun(M, run, o, scr, area, stats, wide);
-      if (r2 && allFit(r2)) res = r2;
-    }
-    return res;
+    return placeRun(M, run, o, scr, area, runStats(M, run, o, scr), W);
   }
-  function allFit(res) { for (var s in res.layouts) if (!res.layouts[s].fits) return false; return true; }
-  function placeRun(M, run, o, scr, area, stats, geo) {
-    var W = area.x1 - area.x0, res = { mode: geo.mode, layouts: {}, geo: geo }, vh = Math.round(scr.pill * 1.3);
-    // the band of a lens step: both names on one line when they fit, else one under the other. Only a lens step has the band, the other steps of the run start at the top edge.
-    geo.stack = stats.strip && stats.nameW1 + stats.nameW2 + 28 > W; geo.stripH = stats.strip ? (geo.stack ? 2 * vh + 4 : vh) + 10 : 0;
-    var vs = VARIANTS[geo.mode], pick = 0, si, vi, b, k;
-    if (o.from) vs = vs.slice(Math.max(0, vs.map(function (v) { return v.size; }).indexOf(o.from)));
-    function build(si, k, box, vv) { return buildBars(viewObjs(M.steps[si].sn)[k], geo, box, o, scr, Object.assign({ notes: true }, vv)); }
-    var viewsN = function (si) { return viewsOf(M.steps[si].sn).length; };
-    for (si = run.from; si <= run.to; si++) {
-      for (k = 0; k < viewsN(si); k++) {
-        for (vi = pick; vi < vs.length; vi++) { b = build(si, k, area, vs[vi]); if (vi === vs.length - 1 || !problemsOf(b, area).length) break; }
-        pick = vi;
+  // All views of all steps of a run share one size, the most generous one that fits, and one top edge, so a row keeps its cell between steps.
+  // The last two sizes also try with the notes and the caption in the step panel.
+  var VARIANTS = TIERS.map(function (t) { return { tier: t, notes: true, caption: true }; }).concat([{ tier: TIERS[TIERS.length - 1], notes: false, caption: true }, { tier: TIERS[TIERS.length - 1], notes: false, caption: false }]);
+  function placeRun(M, run, o, scr, area, stats, W) {
+    var res = { mode: 'iso', layouts: {}, geo: null }, vh = Math.round(scr.pill * 1.3), avail = area.y1 - area.y0, si, k, vi, E = null;
+    var viewsN = function (si2) { return viewsOf(M.steps[si2].sn).length; };
+    function evalV(vi2) {
+      var vv = VARIANTS[vi2], G = geom(stats, vv.tier, o, scr, W), used = 0, ok = !G.bad.length, built = {}, ob = Object.assign({ notes: true }, vv);
+      if (vv.notes && stats.notes.length && G.noteFail) ok = false;
+      G.stack = stats.strip && stats.nameW1 + stats.nameW2 + 28 > W; G.stripH = stats.strip ? (G.stack ? 2 * vh + 4 : vh) + 10 : 0;
+      for (var s2 = run.from; s2 <= run.to; s2++) for (var q = 0; q < viewsN(s2); q++) {
+        var b = buildBars(viewObjs(M.steps[s2].sn)[q], G, area, o, scr, ob); built[s2 + ':' + q] = b; used = Math.max(used, b.bottom - area.y0);
+        if (problemsOf(b, area).length) ok = false;
       }
+      return { vv: vv, vi: vi2, G: G, used: used, ok: ok, built: built };
     }
-    var used = 0;
-    for (si = run.from; si <= run.to; si++) for (k = 0; k < viewsN(si); k++) used = Math.max(used, build(si, k, area, vs[pick]).bottom - area.y0);
-    var dy = o.screen === 'phone' ? 0 : Math.max(0, Math.floor((area.y1 - area.y0 - used) * 0.4)); // a little above the middle of the free room below the chips. A phone stage is as tall as its chart, so it starts right under the chips
+    for (vi = Math.max(0, o.tier || 0); vi < VARIANTS.length; vi++) { E = evalV(vi); if ((E.ok && E.used <= avail + 0.5) || vi === VARIANTS.length - 1) break; }
+    var used = E.used, dy = o.screen === 'phone' ? 0 : Math.max(0, Math.floor((avail - used) * 0.4)); // a little above the middle of the free room below the chips. A phone stage is as tall as its chart, so it starts right under the chips
     if (!isFinite(dy)) dy = 0;
-    var placed = { x0: area.x0, x1: area.x1, y0: area.y0 + dy, y1: area.y1 };
-    function mk(si, k) {
-      b = build(si, k, placed, vs[pick]);
-      var L = { type: run.type, step: si, run: run.from, mode: geo.mode, size: vs[pick].size, bars: b.bars, texts: b.texts, lines: b.lines, dropped: b.dropped, minBar: b.minBar, area: area, W: o.W, H: o.H, scr: o.screen, used: used, need: o.top + used + o.bottom, first: null };
-      L.problems = problemsOf(L, area); L.fits = !L.problems.length;
+    var placed = { x0: area.x0, x1: area.x1, y0: area.y0 + dy, y1: area.y1 }, ob2 = Object.assign({ notes: true }, E.vv);
+    res.geo = E.G;
+    function mk(si2, q) {
+      var b = buildBars(viewObjs(M.steps[si2].sn)[q], E.G, placed, o, scr, ob2);
+      var L = { type: run.type, step: si2, run: run.from, mode: 'iso', size: 'c' + E.vv.tier[0], bars: b.bars, texts: b.texts, floors: b.floors, lines: [], dropped: b.dropped, minBar: b.minBar, area: area, W: o.W, H: o.H, scr: o.screen, used: used, need: o.top + used + o.bottom, first: null };
+      L.problems = problemsOf(L, area).concat(E.G.bad); L.fits = !L.problems.length;
       return L;
     }
     for (si = run.from; si <= run.to; si++) {
@@ -277,8 +259,8 @@
     }
     return res;
   }
-  function problemsOf(b, area) { return problems({ texts: b.texts, bars: b.bars }, area); }
-  // The stage height a run needs: the full size when that stays within cap, else the compact size.
+  function problemsOf(b, area) { return problems({ texts: b.texts, bars: b.bars, floors: b.floors }, area); }
+  // The stage height a run needs: the largest size whose height stays within cap, else the smallest.
   function need(M, run, o, cap) {
     if (run.type === 'panels') return PANELS().need(M, run, o, cap); // hook panels
     if (run.type === 'dig') return DIG().need(M, run, o, cap); // hook dig
@@ -294,12 +276,20 @@
     if (run.type === 'subset') return SUBSET.need(M, run, o, cap); // hook subset
     if (run.type === 'cycle') return CYCLE.need(M, run, o, cap); // hook cycle
     if (run.type === 'gears') return GEARS.need(M, run, o, cap); // hook gears
-    function worst(from) { var r = layoutRun(M, run, Object.assign({}, o, { H: 1e6, from: from })), h = 0; for (var s in r.layouts) h = Math.max(h, r.layouts[s].need); return Math.ceil(h); }
-    var full = worst('full');
-    return full <= cap ? full : worst('compact');
+    var t, r, h, s;
+    for (t = 0; t < VARIANTS.length; t++) {
+      r = layoutRun(M, run, Object.assign({}, o, { H: 1e6, tier: t })); h = 0;
+      for (s in r.layouts) h = Math.max(h, r.layouts[s].need);
+      h = Math.ceil(h); if (h <= cap || t === VARIANTS.length - 1) return h;
+    }
   }
-
   /* ---------- motion ---------- */
+  function lerpFloors(A, B, p) {
+    var ba = byKey(A || [], 'key'), bb = byKey(B || [], 'key'), out = [];
+    (B || []).forEach(function (n) { var o = ba[n.key]; out.push(o ? Object.assign({}, n, { ox: lerp(o.ox, n.ox, p), oy: lerp(o.oy, n.oy, p), op: 1 }) : Object.assign({}, n, { op: p })); });
+    (A || []).forEach(function (o) { if (!bb[o.key]) out.push(Object.assign({}, o, { op: 1 - p })); });
+    return out;
+  }
   function frameOf(L) {
     if (L && L.type === 'panels') return PANELS().frameOf(L); // hook panels
     if (L && L.type === 'dig') return DIG().frameOf(L); // hook dig
@@ -317,9 +307,10 @@
     if (L.type === 'cycle') return CYCLE.frameOf(L); // hook cycle
     if (L.type === 'gears') return GEARS.frameOf(L); // hook gears
     return {
-      bars: L.bars.map(function (b) { return { id: b.id, side: b.side, x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, tone: b.tone, look: b.look, own: b.row }; }),
+      floors: (L.floors || []).map(function (f) { return { key: f.key, ox: f.ox, oy: f.oy, U: f.U, V: f.V, T: f.T, mid: f.mid, op: 1 }; }),
+      bars: L.bars.map(function (b) { return { id: b.id, side: b.side, x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, g: b.g, tone: b.tone, look: b.look, own: b.row }; }),
       texts: L.texts.map(function (t) { return { key: t.key, text: t.text, cls: t.cls, px: t.px, x: t.x, cy: t.cy, anchor: t.anchor, own: t.own, op: 1 }; }),
-      lines: L.lines.map(function (l) { return { key: l.key, x: l.x, y0: l.y0, y1: l.y1, op: 1 }; })
+      lines: []
     };
   }
   function lerp(a, b, p) { return a + (b - a) * p; }
@@ -344,40 +335,41 @@
     if ((b || a) && (b || a).type === 'cycle') return CYCLE.interp(a, b, p, raw); // hook cycle
     if ((b || a) && (b || a).type === 'gears') return GEARS.interp(a, b, p, raw); // hook gears
     if (a && b && a.run !== b.run) a = apart(a);
-    var A = frameOf(a), B = frameOf(b), out = { bars: [], texts: [], lines: [] }, ba = byKey(A.bars, 'id'), bb = byKey(B.bars, 'id');
+    var A = frameOf(a), B = frameOf(b), out = { floors: lerpFloors(A.floors, B.floors, p), bars: [], texts: [], lines: [] }, ba = byKey(A.bars, 'id'), bb = byKey(B.bars, 'id');
     B.bars.forEach(function (n) {
       var o = ba[n.id], r;
-      if (o) r = { id: n.id, side: n.side, x0: lerp(o.x0, n.x0, p), x1: lerp(o.x1, n.x1, p), y0: lerp(o.y0, n.y0, p), y1: lerp(o.y1, n.y1, p), tone: raw < 0.5 ? o.tone : n.tone, look: raw < 0.5 ? o.look : n.look, own: n.own };
+      if (o) { var g = { px: lerp(o.g.px, n.g.px, p), py: lerp(o.g.py, n.g.py, p), z: lerp(o.g.z, n.g.z, p), c: lerp(o.g.c, n.g.c, p) }; r = Object.assign({ id: n.id, side: n.side, g: g, tone: raw < 0.5 ? o.tone : n.tone, look: raw < 0.5 ? o.look : n.look, own: n.own }, boxOf(g)); }
       else r = grow(n, p);
       out.bars.push(r);
     });
     A.bars.forEach(function (o) { if (!bb[o.id]) out.bars.push(grow(o, 1 - p)); });
     var ta = byKey(A.texts, 'key'), tb = byKey(B.texts, 'key'), fo = 1 - clamp01(raw / 0.2), fi = clamp01((raw - 0.7) / 0.3);
+    // a value text of a row whose columns move fades with them: a column that rises must not cover a text that stays
+    var moved = Object.create(null);
+    B.bars.forEach(function (n) { var o = ba[n.id]; if (!o || Math.abs(o.g.z - n.g.z) > 0.01 || Math.abs(o.g.px - n.g.px) > 0.01 || Math.abs(o.g.py - n.g.py) > 0.01) moved[n.own] = 1; if (o && o.own !== n.own) moved['*'] = 1; }); // a column that slides to another row passes over the others
+    A.bars.forEach(function (o) { if (!bb[o.id]) moved[o.own] = 1; });
     B.texts.forEach(function (n) {
       var o = ta[n.key];
-      if (o && o.text === n.text && Math.abs(o.x - n.x) < 0.5 && Math.abs(o.cy - n.cy) < 0.5) { out.texts.push(n); return; }
-      if (o) out.texts.push(Object.assign({}, o, { key: o.key + '#old', op: fo }));
-      out.texts.push(Object.assign({}, n, { op: fi }));
+      if (o && o.text === n.text && Math.abs(o.x - n.x) < 0.5 && Math.abs(o.cy - n.cy) < 0.5 && !(n.cls === 'v' && (moved[n.own] || moved['*']))) { out.texts.push(n); return; }
+      if (o) out.texts.push(Object.assign({}, o, { key: o.key + '#old', op: n.cls === 'v' ? 1 - clamp01(raw / 0.06) : fo }));
+      out.texts.push(Object.assign({}, n, { op: n.cls === 'v' ? clamp01((raw - 0.94) / 0.06) : fi })); // a value text shows when its column has nearly arrived
     });
-    A.texts.forEach(function (o) { if (!tb[o.key]) out.texts.push(Object.assign({}, o, { op: fo })); });
-    var la = byKey(A.lines, 'key'), lb = byKey(B.lines, 'key');
-    B.lines.forEach(function (n) { var o = la[n.key]; out.lines.push(o ? { key: n.key, x: lerp(o.x, n.x, p), y0: lerp(o.y0, n.y0, p), y1: lerp(o.y1, n.y1, p), op: 1 } : Object.assign({}, n, { op: clamp01((raw - 0.3) / 0.4) })); });
-    A.lines.forEach(function (o) { if (!lb[o.key]) out.lines.push(Object.assign({}, o, { op: 1 - clamp01(raw / 0.4) })); });
-    out.bars = out.bars.filter(function (x) { return x.x1 - x.x0 > 0.3; });
+    A.texts.forEach(function (o) { if (!tb[o.key]) out.texts.push(Object.assign({}, o, { op: o.cls === 'v' ? 1 - clamp01(raw / 0.06) : fo })); });
+    out.bars = out.bars.filter(function (x) { return x.g.z > 0.3; });
     out.texts = out.texts.filter(function (x) { return x.op > 0.01; });
-    out.lines = out.lines.filter(function (x) { return x.op > 0.01; });
+    out.floors = out.floors.filter(function (x) { return x.op > 0.01; });
     return out;
   }
-  // A layout from another run shares no scale with this one, so none of its bars may move into place: its ids and keys are made unequal,
-  // the old bars shrink away and the new ones grow in.
+  // A layout from another run shares no scale with this one, so none of its columns may move into place: its ids and keys are made unequal,
+  // the old columns shrink away and the new ones grow in.
   function apart(L) {
     function mark(list, k) { return list.map(function (x) { var c = Object.assign({}, x); c[k] = '~' + x[k]; return c; }); }
-    return { bars: mark(L.bars, 'id'), texts: mark(L.texts, 'key'), lines: mark(L.lines, 'key') };
+    return { floors: mark(L.floors || [], 'key'), bars: mark(L.bars, 'id'), texts: mark(L.texts, 'key'), lines: [] };
   }
-  // a bar at fraction f of its width, kept at the zero line
+  // a column at fraction f of its height, kept on its plinth
   function grow(n, f) {
-    var w = (n.x1 - n.x0) * f;
-    return { id: n.id, side: n.side, x0: n.side === 'l' ? n.x1 - w : n.x0, x1: n.side === 'l' ? n.x1 : n.x0 + w, y0: n.y0, y1: n.y1, tone: n.tone, look: n.look, own: n.own };
+    var g = Object.assign({}, n.g, { z: n.g.z * f });
+    return Object.assign({ id: n.id, side: n.side, g: g, tone: n.tone, look: n.look, own: n.own }, boxOf(g));
   }
 
   /* ---------- text alternative ---------- */
@@ -466,5 +458,5 @@
     ];
   }
 
-  return { runOf: runOf, figure: figure, layoutRun: layoutRun, need: need, interp: interp, frameOf: frameOf, describe: describe, notes: notes, problems: problems, EMPTY: EMPTY, MIN_BAR: MIN_BAR };
+  return { runOf: runOf, figure: figure, layoutRun: layoutRun, need: need, interp: interp, frameOf: frameOf, describe: describe, notes: notes, problems: problems, EMPTY: EMPTY };
 });

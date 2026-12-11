@@ -263,7 +263,7 @@ const FLATPROBE = `JSON.stringify((function(){
   if (!svg || !vis(svg)) { out.bad.push('the flat layer is not shown'); return out; }
   var R = svg.getBoundingClientRect(), minPx = innerWidth < 700 ? 9 : 11, texts = [], bars = [], chips = [];
   [].forEach.call(svg.querySelectorAll('text'), function (t) { if (!vis(t) || !t.textContent.trim()) return; var fs = parseFloat(getComputedStyle(t).fontSize); texts.push(box(t, { t0: t.textContent })); if (fs < minPx - 0.05) out.small.push('"' + t.textContent + '" is ' + fs + ' px'); });
-  [].forEach.call(svg.querySelectorAll('.fb'), function (g) { bars.push(box(g.querySelector('.fb-r'), { id: g.getAttribute('data-id'), row: g.getAttribute('data-row') })); });
+  [].forEach.call(svg.querySelectorAll('.fb'), function (g) { bars.push(box(g.classList.contains('fb3') ? g : g.querySelector('.fb-r'), { id: g.getAttribute('data-id'), row: g.getAttribute('data-row') })); });
   [].forEach.call(document.querySelectorAll('.chip, .stage-actions .btn'), function (c) { if (vis(c)) chips.push(box(c, { t0: c.textContent.trim().slice(0, 20) })); });
   texts.forEach(function (a, i) {
     if (a.l < R.left - 1 || a.r > R.right + 1 || a.t < R.top - 1 || a.b > R.bottom + 1) out.bad.push('"' + a.t0 + '" lies outside the stage');

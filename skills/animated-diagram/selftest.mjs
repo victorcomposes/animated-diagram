@@ -33,12 +33,11 @@ function check(name, L, area) {
     for (let j = i + 1; j < L.texts.length; j++) if (hit(L.texts[i].box, L.texts[j].box)) fails.push('"' + L.texts[i].text + '" overlaps "' + L.texts[j].text + '"');
     L.bars.forEach((b) => { if (hit(L.texts[i].box, b)) fails.push('"' + L.texts[i].text + '" overlaps bar ' + b.id); });
   }
-  for (let i = 0; i < L.bars.length; i++) for (let j = i + 1; j < L.bars.length; j++) if (hit(L.bars[i], L.bars[j])) fails.push('bar ' + L.bars[i].id + ' overlaps bar ' + L.bars[j].id);
-  L.bars.forEach((b) => { if (b.value > 0 && b.x1 - b.x0 < STAGES.MIN_BAR - 1e-6) fails.push('bar ' + b.id + ' is thinner than ' + STAGES.MIN_BAR + ' px'); });
-  // one scale and one zero line over every group: equal values on one side have equal lengths, and every bar starts at the same line
-  const zl = new Set(L.bars.map((b) => (b.side === 'l' ? b.x1 : b.x0).toFixed(3)));
-  if (zl.size > 1) fails.push('bars start at ' + zl.size + ' different zero lines');
-  L.bars.forEach((a) => L.bars.forEach((b) => { if (a.value === b.value && a.value > 0 && Math.abs((a.x1 - a.x0) - (b.x1 - b.x0)) > 1e-6) fails.push('bars ' + a.id + ' and ' + b.id + ' have the same value and different lengths'); }));
+  // the bars of a step are columns on plinths: a column stands inside its plinth, every column of a step has the same side, and one scale holds over every group: equal values have equal heights
+  (L.floors || []).forEach((f) => { if (f.box.y1 - f.box.y0 < 1) fails.push('plinth ' + f.key + ' has no height'); });
+  L.bars.forEach((b) => { const f = (L.floors || []).find((q) => q.key === 'f:' + b.row); if (!f) fails.push('bar ' + b.id + ' has no plinth'); else if (b.g.px < f.box.x0 - 0.5 || b.g.px > f.box.x1 + 0.5 || b.g.py < f.box.y0 - 0.5 || b.g.py + 2 * 0.4082 * b.g.c > f.box.y1 + 0.5) fails.push('bar ' + b.id + ' is not on its plinth'); });
+  if (new Set(L.bars.map((b) => b.g.c)).size > 1) fails.push('columns of different sides');
+  L.bars.forEach((a) => L.bars.forEach((b) => { if (a.value === b.value && a.value > 0 && Math.abs(a.g.z - b.g.z) > 1e-6) fails.push('bars ' + a.id + ' and ' + b.id + ' have the same value and different heights'); }));
   checked++;
   if (fails.length) { bad++; console.log('FAIL ' + name + ': ' + fails.slice(0, 4).join('; ')); }
 }
@@ -61,7 +60,7 @@ for (const f of files) {
           check(nm, L, L.area);
           if (L.first) { // the first reading of a lens: its own checks, and one scale with the end state
             check(nm + ' reading 1', L.first, L.area);
-            L.first.bars.forEach((a) => L.bars.forEach((b) => { if (a.value === b.value && a.value > 0 && Math.abs((a.x1 - a.x0) - (b.x1 - b.x0)) > 1e-6) { bad++; console.log('FAIL ' + nm + ': the two readings use two scales for ' + a.id + ' and ' + b.id); } }));
+            L.first.bars.forEach((a) => L.bars.forEach((b) => { if (a.value === b.value && a.value > 0 && Math.abs(a.g.z - b.g.z) > 1e-6) { bad++; console.log('FAIL ' + nm + ': the two readings use two scales for ' + a.id + ' and ' + b.id); } }));
           }
         }
         si = run.to + 1;
@@ -85,7 +84,7 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
   expect('R1-01 moves', f.bars.length === L.bars.length && g.bars.length === L.bars.length, f.bars.length + ' ' + g.bars.length);
 }
 {
-  // R1-02 a 0 on a side whose largest value is 0 keeps a stub inside the stage. Long labels, texts and notes force the stacked rows at 368 and 300 wide.
+  // R1-02 a 0 on a side whose largest value is 0 keeps a stub inside the stage. Long labels, texts and notes at 368 and 300 wide.
   const zeros = {
     'left zero only': [{ id: 'a', label: long, left: { value: 0, text: 'zero sixteen ch.' }, right: five, note }],
     'right zero only': [{ id: 'a', label: long, left: five, right: { value: 0, text: 'zero sixteen ch.' }, note }],
@@ -93,7 +92,7 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
   };
   for (const [name, rows] of Object.entries(zeros)) for (const W of [368, 300]) {
     const { r } = layoutsOf(mixedRows(rows), { W, H: 700, top: 150, bottom: 12, screen: 'phone' });
-    const L = r.layouts[0]; expect('R1-02 stacked rows ' + name + ' ' + W, r.mode === 'stacked', r.mode); check('R1-02 zero stub ' + name + ' ' + W, L, L.area);
+    const L = r.layouts[0]; check('R1-02 zero stub ' + name + ' ' + W, L, L.area);
   }
   { const d = mixedRows([{ id: 'z', label: 'zero', left: { value: 0, text: '0' }, right: { value: 0, text: '0' } }, { id: 'o', label: 'one', right: { value: 1, text: '1' } }]);
     const { r } = layoutsOf(d, { W: 1050, top: 84, bottom: 12, screen: 'desk', H: 640 }); check('R1-02 zero stub wide', r.layouts[0], r.layouts[0].area); }
@@ -113,25 +112,24 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
   expect('R1-13 blank label', /"label" is blank/.test(e), e);
 }
 {
-  // R1-11 one row pitch over the run: a row without bars or a note in one step does not move the rows below it. Long texts force the stacked rows at 368 and 300.
+  // R1-11 one cell size over the run: a row without bars or a note in one step does not move the rows below it. Long texts at 368 and 300.
   const rowsB = { id: 'b', label: long + 'x', left: { value: 3, text: 'three sixteen ch' }, right: { value: 4, text: 'four' } };
   const d = base(); d.steps = [[{ id: 'a', label: long, right: five, note }, rowsB], [{ id: 'a', label: long }, rowsB]].map((rows, i) => ({ title: 'S' + i, body: 'b', stage: { type: 'bars', rows } }));
   for (const W of [368, 300]) {
     const { r } = layoutsOf(d, { W, H: 900, top: 150, bottom: 12, screen: 'phone' });
-    const yOf = (L) => L.texts.find((t) => t.key === 'l:b').cy;
-    expect('R1-11 stacked rows ' + W, r.mode === 'stacked', r.mode);
-    expect('R1-11 same row pitch ' + W, yOf(r.layouts[0]) === yOf(r.layouts[1]), yOf(r.layouts[0]) + ' vs ' + yOf(r.layouts[1]));
+    const yOf = (L) => L.floors.find((f) => f.key === 'f:b').oy;
+    expect('R1-11 same cell ' + W, yOf(r.layouts[0]) === yOf(r.layouts[1]), yOf(r.layouts[0]) + ' vs ' + yOf(r.layouts[1]));
   }
 }
 {
-  // R1-10 a tall stage grows the bars, one size for the whole run, and the stage height need() asks for is the full size
+  // R1-10 a tall stage grows the columns, one size for the whole run, and the stage height need() asks for stays within the cap
   const d = mixedRows([{ id: 'a', label: 'A', right: { value: 1, text: '1' } }, { id: 'b', label: 'B', right: { value: 2, text: '2' } }, { id: 'c', label: 'C', right: { value: 3, text: '3' } }]);
   const { r } = layoutsOf(d, { W: 1440, H: 900, top: 84, bottom: 12, screen: 'desk' });
-  const L = r.layouts[0], hs = L.bars.map((b) => b.y1 - b.y0);
-  expect('R1-10 bars grow with the stage', hs[0] >= 40, 'bar ' + hs[0] + ' px, size ' + L.size);
-  expect('R1-10 one bar size', hs.every((h) => h === hs[0]));
+  const L = r.layouts[0], hs = L.bars.map((b) => b.g.z);
+  expect('R1-10 columns grow with the stage', Math.max(...hs) >= 120, 'column ' + Math.max(...hs) + ' px, size ' + L.size);
+  expect('R1-10 one column side', L.bars.every((b) => b.g.c === L.bars[0].g.c));
   const M = CORE.buildModel(d), n = STAGES.need(M, STAGES.runOf(M, 0), { W: 1440, top: 84, bottom: 12, screen: 'desk', style: 'paper' }, 640);
-  expect('R1-10 need is the full size', n < 300, 'need ' + n);
+  expect('R1-10 need is within the cap', n <= 640, 'need ' + n);
 }
 // panels (stage-panels.js): from outside, no panel leaves the stage or touches another, speech stays in its bubble, a name is never under its figure or its bubble tail, a panel keeps its row between steps
 {

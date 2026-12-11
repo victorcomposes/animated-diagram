@@ -1,13 +1,15 @@
 /* animated-diagram stage view: draws the frames that AD_STAGES computes onto a flat SVG layer in screen pixels.
  * The layer holds no state of its own beyond the elements it keeps for each bar, text and line, so a frame can be drawn at any time.
- * Colours come from the page's CSS tokens (see .flat-svg in style.css), so both styles and both themes work. */
+ * Colours come from the page's CSS tokens (see .flat-svg in style.css), so both styles and both themes work.
+ * The bars are 3D: each is a column that stands on the plinth of its row, drawn in the engine's isometric projection (a left face, a right face and a top, lit like the board stage:
+ * top lightest, left darkest). A plinth is a diamond slab with two side faces and a dashed divider between the left lane and the right lane. The texts stay flat above all of it. */
 (function (root) {
   'use strict';
   root.AD_STAGEVIEW = function (env) {
     var SV = env.SV, f2 = env.f2;
     var svg = SV('svg', { class: 'flat-svg', role: 'img', 'aria-label': '' }, env.host);
     SV('defs', null, svg).innerHTML = '<pattern id="f-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="fh-bg" width="7" height="7"/><line class="fh-l" x1="0" y1="0" x2="0" y2="7"/></pattern>';
-    var gLines = SV('g', { class: 'f-lines' }, svg), gBars = SV('g', { class: 'f-bars' }, svg), gTexts = SV('g', { class: 'f-texts' }, svg);
+    var gLines = SV('g', { class: 'f-lines' }, svg), gFloor = SV('g', { class: 'f-floor' }, svg), gBars = SV('g', { class: 'f-bars' }, svg), gTexts = SV('g', { class: 'f-texts' }, svg);
     var LV = root.AD_STAGEVIEW_LINE ? root.AD_STAGEVIEW_LINE(env, svg, gTexts) : null; // the line stage: stageview-line.js
     var pv = root.AD_STAGEVIEW_PATH ? root.AD_STAGEVIEW_PATH(svg, env) : null; // shared-change path: the path stage draws into its own group of this layer
     var sv = root.AD_STAGEVIEW_SCALES ? root.AD_STAGEVIEW_SCALES(svg, env, gTexts) : null; // hook scales: its drawing lies under the texts
@@ -20,7 +22,9 @@
     var cyc = root.AD_STAGEVIEW_CYCLE ? root.AD_STAGEVIEW_CYCLE(svg, env, gTexts) : null; // hook cycle: its drawing lies under the texts
     var grs = root.AD_STAGEVIEW_GEARS ? root.AD_STAGEVIEW_GEARS(svg, env, gTexts) : null; // hook gears: its drawing lies under the texts
     var pl = root.AD_STAGEVIEW_PULL ? root.AD_STAGEVIEW_PULL(svg, env, gTexts) : null; // hook pull: its drawing lies under the texts
-    var els = { bars: Object.create(null), texts: Object.create(null), lines: Object.create(null) }, last = { bars: [], texts: [], lines: [] };
+    function P4(a, b, c, d, e, f, g, h) { return 'M' + f2(a) + ' ' + f2(b) + 'L' + f2(c) + ' ' + f2(d) + 'L' + f2(e) + ' ' + f2(f) + 'L' + f2(g) + ' ' + f2(h) + 'Z'; }
+    var PX = 0.7071, PY = 0.4082; // the engine's isometric projection of the plan axes (see stages.js)
+    var els = { floors: Object.create(null), bars: Object.create(null), texts: Object.create(null), lines: Object.create(null) }, last = { bars: [], texts: [], lines: [] };
     var PV = root.AD_STAGEVIEW_PANELS ? root.AD_STAGEVIEW_PANELS({ SV: SV, f2: f2, svg: svg, before: gTexts }) : null; // hook panels: its shapes lie under the texts
     var DV = root.AD_STAGEVIEW_DIG ? root.AD_STAGEVIEW_DIG({ SV: SV, f2: f2, svg: svg, before: gTexts }) : null; // hook dig: its shapes lie under the texts
     // keeps one element per key: creates the new ones, updates the rest, removes what the frame no longer has
@@ -51,15 +55,30 @@
       sync(els.lines, frame.lines, 'key', function () { var g = SV('line', { class: 'fz' }, gLines); return { g: g }; }, function (e, l) {
         e.g.setAttribute('x1', f2(l.x)); e.g.setAttribute('x2', f2(l.x)); e.g.setAttribute('y1', f2(l.y0)); e.g.setAttribute('y2', f2(l.y1)); e.g.style.opacity = l.op;
       });
-      sync(els.bars, frame.bars, 'id', function () {
-        var g = SV('g', { class: 'fb' }, gBars); SV('rect', { class: 'fb-sh' }, g); SV('rect', { class: 'fb-r' }, g); return { g: g, sh: g.firstChild, r: g.lastChild, sig: '' };
+      sync(els.floors, frame.floors || [], 'key', function () { // the plinth of a row: a diamond top, a left side, a right side and the divider between the two lanes
+        var g = SV('g', null, gFloor), t = SV('path', { class: 'fb3-ft' }, g), l = SV('path', { class: 'fb3-ff' }, g), r = SV('path', { class: 'fb3-fr' }, g), d = SV('line', { class: 'fb3-dv' }, g);
+        return { g: g, t: t, l: l, r: r, d: d };
+      }, function (e, fl) {
+        var u = fl.U, v = fl.V, T = fl.T, ox = fl.ox, oy = fl.oy;
+        var A = [ox, oy], B = [ox + PX * u, oy + PY * u], Cc = [ox + PX * (u - v), oy + PY * (u + v)], D = [ox - PX * v, oy + PY * v];
+        e.t.setAttribute('d', P4(A[0], A[1], B[0], B[1], Cc[0], Cc[1], D[0], D[1]));
+        e.l.setAttribute('d', P4(D[0], D[1], Cc[0], Cc[1], Cc[0], Cc[1] + T, D[0], D[1] + T));
+        e.r.setAttribute('d', P4(Cc[0], Cc[1], B[0], B[1], B[0], B[1] + T, Cc[0], Cc[1] + T));
+        if (fl.mid >= 0) { e.d.style.display = ''; e.d.setAttribute('x1', f2(ox + PX * fl.mid)); e.d.setAttribute('y1', f2(oy + PY * fl.mid)); e.d.setAttribute('x2', f2(ox + PX * (fl.mid - v))); e.d.setAttribute('y2', f2(oy + PY * (fl.mid + v))); } else e.d.style.display = 'none';
+        e.g.style.opacity = fl.op;
+      });
+      sync(els.bars, frame.bars, 'id', function () { // a column: a left face, a right face and a top
+        var g = SV('g', { class: 'fb fb3' }, gBars), l = SV('path', { class: 'fb3-l' }, g), r = SV('path', { class: 'fb3-r' }, g), t = SV('path', { class: 'fb3-t' }, g);
+        return { g: g, l: l, r: r, t: t, sig: '' };
       }, function (e, b) {
-        var thin = b.look !== 'outline' && b.x1 - b.x0 < 7, sig = b.tone + ' ' + b.look + ' ' + thin; // a sliver shows its tone colour, so it never reads as the zero stub
-        if (e.sig !== sig) { e.sig = sig; e.g.setAttribute('class', 'fb t-' + b.tone + ' tone-blue l-' + b.look + (thin ? ' thin' : '')); }
-        [e.sh, e.r].forEach(function (r) { r.setAttribute('x', f2(b.x0)); r.setAttribute('width', f2(Math.max(0, b.x1 - b.x0))); r.setAttribute('height', f2(b.y1 - b.y0)); });
-        e.r.setAttribute('y', f2(b.y0)); e.sh.setAttribute('y', f2(b.y0 + 3));
+        var sig = b.tone + ' ' + b.look; if (e.sig !== sig) { e.sig = sig; e.g.setAttribute('class', 'fb fb3 t-' + b.tone + ' tone-blue l-' + b.look); }
+        var c = b.g.c, z = b.g.z, x = b.g.px, y = b.g.py, w = PX * c, h = PY * c; // the top corner of the foot, and the half sizes of its rhombus
+        e.t.setAttribute('d', P4(x, y - z, x + w, y + h - z, x, y + 2 * h - z, x - w, y + h - z));
+        e.l.setAttribute('d', P4(x - w, y + h, x, y + 2 * h, x, y + 2 * h - z, x - w, y + h - z));
+        e.r.setAttribute('d', P4(x, y + 2 * h, x + w, y + h, x + w, y + h - z, x, y + 2 * h - z));
         e.g.setAttribute('data-id', b.id); e.g.setAttribute('data-row', b.own);
       });
+      frame.bars.forEach(function (b, i) { var e = els.bars[b.id]; if (e && gBars.children[i] !== e.g) gBars.insertBefore(e.g, gBars.children[i] || null); }); // painter order: the layout lists a column behind before one in front, and an element made for an earlier step keeps its old place in the document
       sync(els.texts, frame.texts, 'key', function () { var t = SV('text', null, gTexts); return { g: t, sig: '' }; }, function (e, t) {
         var t0 = e.g;
         if (e.sig !== t.text) { e.sig = t.text; t0.textContent = t.text; }

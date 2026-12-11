@@ -301,7 +301,7 @@ A step with a `stage` draws a flat chart in place of the diagram. Use it for siz
 
 ### bars
 
-Rows of bars on either side of a zero line. The side gives the direction, so a value is never negative.
+Columns on diamond plinths, drawn in 3D in the engine's isometric projection. Each row stands on a plinth (a diamond slab with two side faces). The `left` bar and the `right` bar of a row are two columns on it, the left lane up and left and the right lane down and right, with a dashed divider between them. The height of a column is its value, and the value text stands on top of it. The shading adds no data. All texts stay flat.
 
 ```json
 {
@@ -318,14 +318,14 @@ Rows of bars on either side of a zero line. The side gives the direction, so a v
 }
 ```
 
-- Stage fields: `type` (`"bars"`), `unit` (see below), `rows` (required), `left` and `right` (names of the two sides), `zero` (name of the zero line) and `caption`.
+- Stage fields: `type` (`"bars"`), `unit` (see below), `rows` (required), `left` and `right` (names of the two lanes), `zero` (name of the divider between them) and `caption`. The three names stand in a line above the plinths.
 - A row has `label` (required), `id`, `left`, `right` and `note`. `left` and `right` are bars: `{"value", "text", "tone", "look", "id"}`.
 - `value` is a number from 0 to 1e12. `text` is what the chart shows, such as `"$400k"`. The engine never formats a number or a unit.
 - `tone`: `info` (default), `ok`, `error`, `warn` or `muted`. `look`: `solid` (default), `hatched` or `outline`. A value of 0 draws an outline stub.
 - Limits: 1 to 6 rows. `label` 24 characters. Bar `text` 16. `note` 40. `caption` 90. `left`, `right` and `zero` 12. No word in a `note` or `caption` may be longer than 30 characters.
-- Consecutive steps of the same stage type join one run when their `unit` is equal. A step with no `unit` counts as equal to another step with no `unit`, so steps without it share one scale. A run shares one scale, so a value keeps its bar length from step to step. A bar that keeps its `id` in the next step of the run moves from its old box to its new box. A bar without `id` takes `<row id>.left` or `<row id>.right`. A row without `id` takes its label.
+- Consecutive steps of the same stage type join one run when their `unit` is equal. A step with no `unit` counts as equal to another step with no `unit`, so steps without it share one scale. A run shares one scale, so a value keeps its bar length from step to step. A bar that keeps its `id` in the next step of the run rises or falls from its old height to its new height. A bar without `id` takes `<row id>.left` or `<row id>.right`. A row without `id` takes its label.
 - Give a bar the same `id` in two steps to make it move. Give it another row in the second step to make it slide.
-- Text that has no room moves to the step panel, and the build prints a note. A page that cannot fit a stage fails the check.
+- The plinths stand in one line when they fit, else in lines of fewer plinths (a phone). The columns and plinths grow with the stage. A value text that would touch another text or column stands one to three steps higher. The row label and the note stand under the plinth. Text that has no room moves to the step panel, and the build prints a note. A page that cannot fit a stage fails the check.
 - `node $SK/selftest.mjs` runs the layout of every stage on a desktop, a short desktop and two phones, with no browser.
 - `unit` is a short word of 12 characters or fewer, such as `"$k"` or `"tickets"`. The chart does not show it. A step with another `unit` than the step before it starts a run of its own on its own scale: its bars grow in, and the old bars shrink away. Give each chart a `unit` when the charts measure different things. When joined steps have largest values more than 10 times apart, the build prints a note that asks for a `unit`.
 
@@ -345,11 +345,11 @@ Give each row a `group` to draw the same choice in two situations that differ in
 ```
 
 - At most 2 groups. A `group` is 24 characters or fewer. Keep the rows of one group together, and give every row a group or none.
-- A group name stands as a heading above its rows. The engine never moves a heading to the step panel.
+- A group name stands as a heading above its plinths. Two groups stand side by side when all plinths fit in one line, else one group under the other. The engine never moves a heading to the step panel.
 
 #### Readings (a lens)
 
-`readings` shows the same rows twice: how it seems, then how it is. The stage enters on reading 1, holds it for about a second, then moves each bar to its place in reading 2. The stage ends on reading 2. On a lens step, a band above the rows names both readings and marks the one on show with a filled dot and a bold name. It is a display and takes no click. The text alternative of the step describes both readings in order.
+`readings` shows the same rows twice: how it seems, then how it is. The stage enters on reading 1, holds it for about a second, then raises or lowers each column to its height in reading 2. The stage ends on reading 2. On a lens step, a band above the rows names both readings and marks the one on show with a filled dot and a bold name. It is a display and takes no click. The text alternative of the step describes both readings in order.
 
 ```json
 "stage": {
