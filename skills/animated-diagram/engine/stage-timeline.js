@@ -224,7 +224,7 @@
       sn.lanes.forEach(function (l) { labW = Math.max(labW, wn(l.label)); l.label.split(/\s+/).forEach(function (wd) { wordW = Math.max(wordW, wn(wd)); }); });
     }
     G.nl = nl; G.lo = lo; G.hi = hi; G.lhN = lhN; G.lhT = lhT;
-    G.R = kk(scr, 7); G.tickLen = kk(scr, 5); G.m = G.R + 6;
+    G.R = kk(scr, 12); G.tickLen = kk(scr, 5); G.m = G.R + 6;
     G.LW = narrow ? 0 : clamp(Math.ceil(labW) + 2, Math.ceil(wordW) + 2, Math.floor(W * 0.22));
     G.px0 = area.x0 + (narrow ? 0 : G.LW + sp(scr, 22)) + G.m; G.px1 = area.x1 - G.m;
     G.lim = { x0: narrow ? area.x0 : area.x0 + G.LW + sp(scr, 22), x1: area.x1 };
@@ -397,7 +397,7 @@
       else if (was) { var tw = passAt(frac(x0 - e.x, x0 - x1)); op = 1 - fade(t, tw, tw + FADE_MS); } // the cursor walks back: the event goes as it leaves
       else op = 0;
       evOp[e.key] = op;
-      events.push({ key: e.key, x: e.x, y: e.y, result: e.result, op: op, r: G.R * (e.result ? 1.35 : 1) * (0.5 + 0.5 * op) });
+      events.push({ key: e.key, x: e.x, y: e.y, result: e.result, op: op, sc: 0.5 + 0.5 * op, r: G.R * (e.result ? 1.35 : 1) * (0.5 + 0.5 * op) });
     });
     L.texts.forEach(function (x) {
       var op = x.ek !== undefined ? evOp[x.ek] : fade(t, x.f0, x.f1);

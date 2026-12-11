@@ -698,17 +698,26 @@ li:not(:last-child) > .st::after { content: ""; position: absolute; left: 19px; 
 .ft-pl { font-family: var(--f-name); fill: var(--head); font-weight: 700; }
 [data-style="blueprint"] .ft-pl { font-weight: 600; letter-spacing: .02em; }
 /* end stage pull */
-/* stage timeline: events on a time scale, one or two lanes, and a cursor. The cursor and the result use the accent of the board stage (--b-acc). */
-.f-timeline { pointer-events: none; }
-.tl-ln { fill: none; stroke: var(--muted); stroke-width: 3; stroke-linecap: round; opacity: .55; }
+/* stage timeline: events on a time scale in 3D. Each lane is a raised track, each event a block that stands on it, the cursor a post with a cube on its head. The light is the light of the board stage (top light, left dark, right light). The cursor and the result use the accent of the board stage (--b-acc). */
+.f-timeline { pointer-events: none; --b-top: #f4efe7; --b-l: #d9d1c4; --b-r: #e8e1d6; --b-board: #ece6dc; --b-ink: #1d1d1f; }
+[data-theme="dark"] .f-timeline { --b-top: #e9e4dc; --b-l: #b9b2a6; --b-r: #cfc8bc; --b-board: #2a2e35; --b-ink: #ece9e3; }
+.f-timeline path, .f-timeline ellipse { stroke-linejoin: round; }
+.tl-tt, .tl-tb, .tl-tr, .tl-at, .tl-ab, .tl-ar, .tl-bt, .tl-bl, .tl-br { stroke: var(--b-ink); stroke-width: 1.2; }
+.tl-tt { fill: var(--b-board); } .tl-tb { fill: var(--b-l); } .tl-tr { fill: var(--b-r); }
+.tl-at, .tl-ab, .tl-ar { stroke-width: 1; } .tl-at { fill: var(--b-top); } .tl-ab { fill: var(--b-l); } .tl-ar { fill: var(--b-r); }
 .tl-gr { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 5; opacity: .4; }
 .tl-ax { fill: none; stroke: var(--text); stroke-width: 2; stroke-linecap: round; opacity: .85; }
 .tl-ld { stroke: var(--muted); stroke-width: 1.4; opacity: .8; }
-.tl-d { fill: var(--head); stroke: var(--stage); stroke-width: 2; }
+.f-timeline { --tc: var(--accent); } [data-style="paper"] .f-timeline { --tc: var(--ac); }
+.tl-bt { fill: color-mix(in srgb, var(--tc) 30%, var(--b-top)); } .tl-bl { fill: color-mix(in srgb, var(--tc) 62%, var(--b-l)); } .tl-br { fill: color-mix(in srgb, var(--tc) 42%, var(--b-r)); }
+.tl-bs { fill: var(--b-ink); stroke: none; opacity: .22; }
 .tl-rg { fill: none; stroke: var(--b-acc); stroke-width: 2; display: none; }
-.tl-e.res .tl-d { fill: var(--b-acc); } .tl-e.res .tl-rg { display: block; }
-.tl-cu { fill: none; stroke: var(--b-acc); stroke-width: 2; stroke-dasharray: 5 4; }
-.tl-ct { fill: var(--b-acc); stroke-linejoin: round; }
+.tl-e.res .tl-bt, .tl-ht { fill: color-mix(in srgb, var(--b-acc) 70%, #fff); } .tl-e.res .tl-bl, .tl-hl { fill: color-mix(in srgb, var(--b-acc) 78%, #000); } .tl-e.res .tl-br, .tl-hr { fill: var(--b-acc); }
+.tl-e.res .tl-rg { display: block; }
+.tl-ht, .tl-hl, .tl-hr { stroke: var(--b-ink); stroke-width: 1.2; }
+.tl-ps, .tl-pw, .tl-pc, .tl-ph { fill: none; stroke-linecap: round; }
+.tl-ps { stroke: var(--b-ink); opacity: .2; } .tl-pw { stroke: color-mix(in srgb, var(--b-acc) 60%, #000); } .tl-pc { stroke: var(--b-acc); } .tl-ph { stroke: #fff; opacity: .5; }
+.tl-pf { fill: var(--b-ink); opacity: .25; }
 /* the texts of the timeline sit over the cursor and the grid: a halo in the stage colour keeps a line from running through a letter */
 .ft-tl, .ft-tr, .ft-tn, .ft-pt, .ft-px { paint-order: stroke; stroke: var(--stage); stroke-width: 4px; stroke-linejoin: round; }
 .ft-tl { fill: var(--text); font-weight: 700; } .ft-tr { fill: var(--head); font-weight: 700; }
