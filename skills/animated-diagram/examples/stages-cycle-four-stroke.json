@@ -1,0 +1,95 @@
+{
+  "title": "The four-stroke engine",
+  "subtitle": "One phase at a time, round and round",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": ["Cycle stage", "Beginner"],
+  "steps": [
+    {
+      "title": "Intake: the piston falls",
+      "tag": "Intake",
+      "body": "The engine is in one phase at a time. It starts with **intake**. The piston moves down and pulls air and fuel into the cylinder.",
+      "stage": {
+        "type": "cycle", "unit": "stroke",
+        "phases": [
+          { "id": "intake", "label": "Intake", "note": "intake valve open" },
+          { "id": "compress", "label": "Compression", "note": "both valves shut" },
+          { "id": "power", "label": "Power", "note": "spark, gas expands" },
+          { "id": "exhaust", "label": "Exhaust", "note": "exhaust valve open" }
+        ],
+        "at": "intake",
+        "lap": { "value": 1, "text": "cycle 1" },
+        "detail": "The piston moves down. The intake valve is open and the exhaust valve is shut. Air and fuel flow in."
+      }
+    },
+    {
+      "title": "Compression: the piston rises",
+      "tag": "Compression",
+      "body": "The intake valve shuts. The piston moves up and squeezes the mix into a small space. The engine only moves on when a named event happens.",
+      "stage": {
+        "type": "cycle", "unit": "stroke",
+        "phases": [
+          { "id": "intake", "label": "Intake", "note": "intake valve open" },
+          { "id": "compress", "label": "Compression", "note": "both valves shut" },
+          { "id": "power", "label": "Power", "note": "spark, gas expands" },
+          { "id": "exhaust", "label": "Exhaust", "note": "exhaust valve open" }
+        ],
+        "at": "compress", "via": "intake valve shuts",
+        "lap": { "value": 1, "text": "cycle 1" },
+        "detail": "Both valves are shut. The piston rises and the mix gets hot and dense."
+      }
+    },
+    {
+      "title": "Power: the spark fires",
+      "tag": "Power",
+      "body": "A spark lights the squeezed mix. The hot gas expands and pushes the piston down hard. This is the only stroke that makes power.",
+      "stage": {
+        "type": "cycle", "unit": "stroke",
+        "phases": [
+          { "id": "intake", "label": "Intake", "note": "intake valve open" },
+          { "id": "compress", "label": "Compression", "note": "both valves shut" },
+          { "id": "power", "label": "Power", "note": "spark, gas expands" },
+          { "id": "exhaust", "label": "Exhaust", "note": "exhaust valve open" }
+        ],
+        "at": "power", "via": "spark fires",
+        "lap": { "value": 1, "text": "cycle 1" },
+        "detail": "Both valves stay shut. The spark plug fires. The burning gas pushes the piston down."
+      }
+    },
+    {
+      "title": "Exhaust: the burnt gas leaves",
+      "tag": "Exhaust",
+      "body": "The exhaust valve opens. The piston rises again and pushes the burnt gas out of the cylinder.",
+      "stage": {
+        "type": "cycle", "unit": "stroke",
+        "phases": [
+          { "id": "intake", "label": "Intake", "note": "intake valve open" },
+          { "id": "compress", "label": "Compression", "note": "both valves shut" },
+          { "id": "power", "label": "Power", "note": "spark, gas expands" },
+          { "id": "exhaust", "label": "Exhaust", "note": "exhaust valve open" }
+        ],
+        "at": "exhaust", "via": "exhaust valve opens",
+        "lap": { "value": 1, "text": "cycle 1" },
+        "detail": "The exhaust valve is open and the intake valve is shut. The piston rises and clears the cylinder."
+      }
+    },
+    {
+      "title": "Round again: a new cycle",
+      "tag": "Wraps round",
+      "body": "After the last phase the engine goes back to the first one. The counter goes up by one. Four strokes make one cycle.",
+      "stage": {
+        "type": "cycle", "unit": "stroke",
+        "phases": [
+          { "id": "intake", "label": "Intake", "note": "intake valve open" },
+          { "id": "compress", "label": "Compression", "note": "both valves shut" },
+          { "id": "power", "label": "Power", "note": "spark, gas expands" },
+          { "id": "exhaust", "label": "Exhaust", "note": "exhaust valve open" }
+        ],
+        "at": "intake", "via": "exhaust valve shuts",
+        "lap": { "value": 2, "text": "cycle 2" },
+        "detail": "The exhaust valve shuts and the intake valve opens. The piston falls and the engine starts the next cycle.",
+        "caption": "Four strokes, then round again."
+      }
+    }
+  ]
+}

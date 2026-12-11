@@ -1,0 +1,576 @@
+{
+  "title": "Cycle stress",
+  "subtitle": "Eight phases, long labels, two exits",
+  "layout": "lesson",
+  "style": "paper",
+  "steps": [
+    {
+      "title": "Eight phases at the limit",
+      "tag": "Limit",
+      "body": "Every label has up to 18 characters and every note up to 22. Only two notes are shown, so the ring keeps room for the names.",
+      "stage": {
+        "type": "cycle",
+        "unit": "order",
+        "phases": [
+          {
+            "id": "p1",
+            "label": "Awaiting approval",
+            "note": "a person must say yes"
+          },
+          {
+            "id": "p2",
+            "label": "Checking payment"
+          },
+          {
+            "id": "p3",
+            "label": "Packing parcel"
+          },
+          {
+            "id": "p4",
+            "label": "With the courier"
+          },
+          {
+            "id": "p5",
+            "label": "Out for delivery",
+            "note": "on the van today"
+          },
+          {
+            "id": "p6",
+            "label": "Left at the door"
+          },
+          {
+            "id": "p7",
+            "label": "Signed for"
+          },
+          {
+            "id": "p8",
+            "label": "Back at depot"
+          }
+        ],
+        "at": "p1",
+        "lap": {
+          "value": 1,
+          "text": "order 1"
+        },
+        "detail": "Each step names the phase the parcel is in. The event on the arc says what moved it on. This detail text is at the limit of one hundred and sixty characters.",
+        "caption": "A caption of some length that may wrap onto a second line of the stage."
+      }
+    },
+    {
+      "title": "A long event on the arc",
+      "tag": "Long event",
+      "body": "The event text has 20 characters and wraps on the arc if it must.",
+      "stage": {
+        "type": "cycle",
+        "unit": "order",
+        "phases": [
+          {
+            "id": "p1",
+            "label": "Awaiting approval",
+            "note": "a person must say yes"
+          },
+          {
+            "id": "p2",
+            "label": "Checking payment"
+          },
+          {
+            "id": "p3",
+            "label": "Packing parcel"
+          },
+          {
+            "id": "p4",
+            "label": "With the courier"
+          },
+          {
+            "id": "p5",
+            "label": "Out for delivery",
+            "note": "on the van today"
+          },
+          {
+            "id": "p6",
+            "label": "Left at the door"
+          },
+          {
+            "id": "p7",
+            "label": "Signed for"
+          },
+          {
+            "id": "p8",
+            "label": "Back at depot"
+          }
+        ],
+        "at": "p2",
+        "lap": {
+          "value": 1,
+          "text": "order 1"
+        },
+        "via": "approval is given",
+        "detail": "Each step names the phase the parcel is in. The event on the arc says what moved it on. This detail text is at the limit of one hundred and sixty characters."
+      }
+    },
+    {
+      "title": "Three arcs in one step",
+      "tag": "Jump",
+      "body": "The token passes two phases on the way.",
+      "stage": {
+        "type": "cycle",
+        "unit": "order",
+        "phases": [
+          {
+            "id": "p1",
+            "label": "Awaiting approval",
+            "note": "a person must say yes"
+          },
+          {
+            "id": "p2",
+            "label": "Checking payment"
+          },
+          {
+            "id": "p3",
+            "label": "Packing parcel"
+          },
+          {
+            "id": "p4",
+            "label": "With the courier"
+          },
+          {
+            "id": "p5",
+            "label": "Out for delivery",
+            "note": "on the van today"
+          },
+          {
+            "id": "p6",
+            "label": "Left at the door"
+          },
+          {
+            "id": "p7",
+            "label": "Signed for"
+          },
+          {
+            "id": "p8",
+            "label": "Back at depot"
+          }
+        ],
+        "at": "p5",
+        "lap": {
+          "value": 1,
+          "text": "order 1"
+        },
+        "via": "courier is booked",
+        "detail": "Each step names the phase the parcel is in. The event on the arc says what moved it on. This detail text is at the limit of one hundred and sixty characters."
+      }
+    },
+    {
+      "title": "Round the wrap",
+      "tag": "Wrap",
+      "body": "The token passes the last phase and the lap counter ticks.",
+      "stage": {
+        "type": "cycle",
+        "unit": "order",
+        "phases": [
+          {
+            "id": "p1",
+            "label": "Awaiting approval",
+            "note": "a person must say yes"
+          },
+          {
+            "id": "p2",
+            "label": "Checking payment"
+          },
+          {
+            "id": "p3",
+            "label": "Packing parcel"
+          },
+          {
+            "id": "p4",
+            "label": "With the courier"
+          },
+          {
+            "id": "p5",
+            "label": "Out for delivery",
+            "note": "on the van today"
+          },
+          {
+            "id": "p6",
+            "label": "Left at the door"
+          },
+          {
+            "id": "p7",
+            "label": "Signed for"
+          },
+          {
+            "id": "p8",
+            "label": "Back at depot"
+          }
+        ],
+        "at": "p2",
+        "lap": {
+          "value": 2,
+          "text": "order 2"
+        },
+        "via": "payment clears ok",
+        "detail": "Each step names the phase the parcel is in. The event on the arc says what moved it on. This detail text is at the limit of one hundred and sixty characters."
+      }
+    },
+    {
+      "title": "A refused event",
+      "tag": "Refused",
+      "body": "This state has no arrow for the event.",
+      "stage": {
+        "type": "cycle",
+        "unit": "order",
+        "phases": [
+          {
+            "id": "p1",
+            "label": "Awaiting approval",
+            "note": "a person must say yes"
+          },
+          {
+            "id": "p2",
+            "label": "Checking payment"
+          },
+          {
+            "id": "p3",
+            "label": "Packing parcel"
+          },
+          {
+            "id": "p4",
+            "label": "With the courier"
+          },
+          {
+            "id": "p5",
+            "label": "Out for delivery",
+            "note": "on the van today"
+          },
+          {
+            "id": "p6",
+            "label": "Left at the door"
+          },
+          {
+            "id": "p7",
+            "label": "Signed for"
+          },
+          {
+            "id": "p8",
+            "label": "Back at depot"
+          }
+        ],
+        "at": "p2",
+        "lap": {
+          "value": 2,
+          "text": "order 2"
+        },
+        "refused": {
+          "on": "cancel parcel"
+        },
+        "detail": "Each step names the phase the parcel is in. The event on the arc says what moved it on. This detail text is at the limit of one hundred and sixty characters."
+      }
+    },
+    {
+      "title": "Back to the van",
+      "tag": "Van",
+      "body": "Another step along the ring.",
+      "stage": {
+        "type": "cycle",
+        "unit": "order",
+        "phases": [
+          {
+            "id": "p1",
+            "label": "Awaiting approval",
+            "note": "a person must say yes"
+          },
+          {
+            "id": "p2",
+            "label": "Checking payment"
+          },
+          {
+            "id": "p3",
+            "label": "Packing parcel"
+          },
+          {
+            "id": "p4",
+            "label": "With the courier"
+          },
+          {
+            "id": "p5",
+            "label": "Out for delivery",
+            "note": "on the van today"
+          },
+          {
+            "id": "p6",
+            "label": "Left at the door"
+          },
+          {
+            "id": "p7",
+            "label": "Signed for"
+          },
+          {
+            "id": "p8",
+            "label": "Back at depot"
+          }
+        ],
+        "at": "p5",
+        "lap": {
+          "value": 2,
+          "text": "order 2"
+        },
+        "via": "parcel goes out",
+        "detail": "Each step names the phase the parcel is in. The event on the arc says what moved it on. This detail text is at the limit of one hundred and sixty characters."
+      }
+    },
+    {
+      "title": "Left at the door",
+      "tag": "Door",
+      "body": "A step along the ring.",
+      "stage": {
+        "type": "cycle",
+        "unit": "order",
+        "phases": [
+          {
+            "id": "p1",
+            "label": "Awaiting approval",
+            "note": "a person must say yes"
+          },
+          {
+            "id": "p2",
+            "label": "Checking payment"
+          },
+          {
+            "id": "p3",
+            "label": "Packing parcel"
+          },
+          {
+            "id": "p4",
+            "label": "With the courier"
+          },
+          {
+            "id": "p5",
+            "label": "Out for delivery",
+            "note": "on the van today"
+          },
+          {
+            "id": "p6",
+            "label": "Left at the door"
+          },
+          {
+            "id": "p7",
+            "label": "Signed for"
+          },
+          {
+            "id": "p8",
+            "label": "Back at depot"
+          }
+        ],
+        "at": "p6",
+        "lap": {
+          "value": 2,
+          "text": "order 2"
+        },
+        "via": "driver leaves it",
+        "detail": "Each step names the phase the parcel is in. The event on the arc says what moved it on. This detail text is at the limit of one hundred and sixty characters."
+      }
+    },
+    {
+      "title": "Four phases and two exits",
+      "tag": "Exits",
+      "body": "A new ring has four phases and two exits at the limit. Each exit has an event and a place it leads to.",
+      "stage": {
+        "type": "cycle",
+        "unit": "small",
+        "phases": [
+          {
+            "id": "w",
+            "label": "Awaiting approval",
+            "note": "a person must say yes"
+          },
+          {
+            "id": "c",
+            "label": "Checking payment",
+            "note": "the bank can say no"
+          },
+          {
+            "id": "k",
+            "label": "Packing parcel",
+            "note": "boxes, tape, a label"
+          },
+          {
+            "id": "s",
+            "label": "Sent",
+            "note": "on its way"
+          }
+        ],
+        "exits": [
+          {
+            "id": "stop",
+            "from": "c",
+            "to": "Cancelled order",
+            "on": "cancel"
+          },
+          {
+            "from": "k",
+            "to": "Lost parcel",
+            "on": "claim filed"
+          }
+        ],
+        "at": "w",
+        "lap": {
+          "value": 1,
+          "text": "order 1"
+        },
+        "detail": "Two exits leave the ring. A reset or a cancel does not follow the arrows."
+      }
+    },
+    {
+      "title": "An exit is taken",
+      "tag": "Took",
+      "body": "The token leaves along the exit and the place it leads to lights up.",
+      "stage": {
+        "type": "cycle",
+        "unit": "small",
+        "phases": [
+          {
+            "id": "w",
+            "label": "Awaiting approval",
+            "note": "a person must say yes"
+          },
+          {
+            "id": "c",
+            "label": "Checking payment",
+            "note": "the bank can say no"
+          },
+          {
+            "id": "k",
+            "label": "Packing parcel",
+            "note": "boxes, tape, a label"
+          },
+          {
+            "id": "s",
+            "label": "Sent",
+            "note": "on its way"
+          }
+        ],
+        "exits": [
+          {
+            "id": "stop",
+            "from": "c",
+            "to": "Cancelled order",
+            "on": "cancel"
+          },
+          {
+            "from": "k",
+            "to": "Lost parcel",
+            "on": "claim filed"
+          }
+        ],
+        "at": "c",
+        "via": "payment is sent",
+        "lap": {
+          "value": 1,
+          "text": "order 1"
+        },
+        "detail": "Two exits leave the ring."
+      }
+    },
+    {
+      "title": "An exit is taken",
+      "tag": "Took",
+      "body": "The token leaves along the exit.",
+      "stage": {
+        "type": "cycle",
+        "unit": "small",
+        "phases": [
+          {
+            "id": "w",
+            "label": "Awaiting approval",
+            "note": "a person must say yes"
+          },
+          {
+            "id": "c",
+            "label": "Checking payment",
+            "note": "the bank can say no"
+          },
+          {
+            "id": "k",
+            "label": "Packing parcel",
+            "note": "boxes, tape, a label"
+          },
+          {
+            "id": "s",
+            "label": "Sent",
+            "note": "on its way"
+          }
+        ],
+        "exits": [
+          {
+            "id": "stop",
+            "from": "c",
+            "to": "Cancelled order",
+            "on": "cancel"
+          },
+          {
+            "from": "k",
+            "to": "Lost parcel",
+            "on": "claim filed"
+          }
+        ],
+        "at": "c",
+        "took": "stop",
+        "lap": {
+          "value": 1,
+          "text": "order 1"
+        },
+        "detail": "The order is cancelled. The token left the ring."
+      }
+    },
+    {
+      "title": "Back on the ring",
+      "tag": "Back",
+      "body": "The next step puts the token on a phase of the ring again.",
+      "stage": {
+        "type": "cycle",
+        "unit": "small",
+        "phases": [
+          {
+            "id": "w",
+            "label": "Awaiting approval",
+            "note": "a person must say yes"
+          },
+          {
+            "id": "c",
+            "label": "Checking payment",
+            "note": "the bank can say no"
+          },
+          {
+            "id": "k",
+            "label": "Packing parcel",
+            "note": "boxes, tape, a label"
+          },
+          {
+            "id": "s",
+            "label": "Sent",
+            "note": "on its way"
+          }
+        ],
+        "exits": [
+          {
+            "id": "stop",
+            "from": "c",
+            "to": "Cancelled order",
+            "on": "cancel"
+          },
+          {
+            "from": "k",
+            "to": "Lost parcel",
+            "on": "claim filed"
+          }
+        ],
+        "at": "w",
+        "lap": {
+          "value": 2,
+          "text": "order 2"
+        },
+        "detail": "A new order starts."
+      }
+    }
+  ]
+}

@@ -1,0 +1,162 @@
+{
+  "title": "A TCP connection",
+  "subtitle": "States, events and one refused event",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": ["Cycle stage", "Intermediate"],
+  "steps": [
+    {
+      "title": "No connection yet",
+      "tag": "CLOSED",
+      "body": "A TCP client is in one **state** at a time. A named event moves it along an arrow to the next state. It starts in CLOSED.",
+      "stage": {
+        "type": "cycle", "unit": "conn",
+        "phases": [
+          { "id": "closed", "label": "CLOSED", "note": "no connection" },
+          { "id": "syn", "label": "SYN_SENT", "note": "waits for the server" },
+          { "id": "est", "label": "ESTABLISHED", "note": "data may flow" },
+          { "id": "fin", "label": "FIN_WAIT", "note": "closing" },
+          { "id": "tw", "label": "TIME_WAIT", "note": "waits out old packets" }
+        ],
+        "exits": [{ "from": "est", "to": "CLOSED", "on": "RST" }],
+        "at": "closed",
+        "lap": { "value": 1, "text": "conn 1" },
+        "detail": "The client has no state for this server. It can only open a connection."
+      }
+    },
+    {
+      "title": "The client sends SYN",
+      "tag": "SYN_SENT",
+      "body": "The client asks to connect and waits. The arrow it took is lit, with the event on it.",
+      "stage": {
+        "type": "cycle", "unit": "conn",
+        "phases": [
+          { "id": "closed", "label": "CLOSED", "note": "no connection" },
+          { "id": "syn", "label": "SYN_SENT", "note": "waits for the server" },
+          { "id": "est", "label": "ESTABLISHED", "note": "data may flow" },
+          { "id": "fin", "label": "FIN_WAIT", "note": "closing" },
+          { "id": "tw", "label": "TIME_WAIT", "note": "waits out old packets" }
+        ],
+        "exits": [{ "from": "est", "to": "CLOSED", "on": "RST" }],
+        "at": "syn", "via": "send SYN",
+        "lap": { "value": 1, "text": "conn 1" },
+        "detail": "The SYN carries a first sequence number. The client now waits for an answer."
+      }
+    },
+    {
+      "title": "Data too early is refused",
+      "tag": "Refused",
+      "body": "The client tries to send data before the handshake is done. This state has no arrow for data, so the machine refuses it.",
+      "stage": {
+        "type": "cycle", "unit": "conn",
+        "phases": [
+          { "id": "closed", "label": "CLOSED", "note": "no connection" },
+          { "id": "syn", "label": "SYN_SENT", "note": "waits for the server" },
+          { "id": "est", "label": "ESTABLISHED", "note": "data may flow" },
+          { "id": "fin", "label": "FIN_WAIT", "note": "closing" },
+          { "id": "tw", "label": "TIME_WAIT", "note": "waits out old packets" }
+        ],
+        "exits": [{ "from": "est", "to": "CLOSED", "on": "RST" }],
+        "at": "syn", "refused": { "on": "send data" },
+        "lap": { "value": 1, "text": "conn 1" },
+        "detail": "Only a SYN-ACK from the server moves the client on. Data has no arrow here."
+      },
+      "guess": { "q": "The server's SYN-ACK arrives. Which state is next?", "options": ["SYN_SENT again", "ESTABLISHED", "FIN_WAIT"], "answer": 1, "why": "The client sends an ACK and the connection is open. The next state is ESTABLISHED." }
+    },
+    {
+      "title": "The handshake completes",
+      "tag": "ESTABLISHED",
+      "body": "The client gets the SYN-ACK and sends an ACK. The connection is open and data may flow both ways.",
+      "stage": {
+        "type": "cycle", "unit": "conn",
+        "phases": [
+          { "id": "closed", "label": "CLOSED", "note": "no connection" },
+          { "id": "syn", "label": "SYN_SENT", "note": "waits for the server" },
+          { "id": "est", "label": "ESTABLISHED", "note": "data may flow" },
+          { "id": "fin", "label": "FIN_WAIT", "note": "closing" },
+          { "id": "tw", "label": "TIME_WAIT", "note": "waits out old packets" }
+        ],
+        "exits": [{ "from": "est", "to": "CLOSED", "on": "RST" }],
+        "at": "est", "via": "SYN-ACK, send ACK",
+        "lap": { "value": 1, "text": "conn 1" },
+        "detail": "Both sides have agreed on sequence numbers. Data now has an arrow of its own."
+      }
+    },
+    {
+      "title": "The client closes",
+      "tag": "FIN_WAIT",
+      "body": "The client has no more to send. It sends a FIN and waits for the server to finish.",
+      "stage": {
+        "type": "cycle", "unit": "conn",
+        "phases": [
+          { "id": "closed", "label": "CLOSED", "note": "no connection" },
+          { "id": "syn", "label": "SYN_SENT", "note": "waits for the server" },
+          { "id": "est", "label": "ESTABLISHED", "note": "data may flow" },
+          { "id": "fin", "label": "FIN_WAIT", "note": "closing" },
+          { "id": "tw", "label": "TIME_WAIT", "note": "waits out old packets" }
+        ],
+        "exits": [{ "from": "est", "to": "CLOSED", "on": "RST" }],
+        "at": "fin", "via": "send FIN",
+        "lap": { "value": 1, "text": "conn 1" },
+        "detail": "The client may still receive data until the server closes its side too."
+      }
+    },
+    {
+      "title": "The client waits",
+      "tag": "TIME_WAIT",
+      "body": "The server's FIN arrives and the client acks it. The client waits so that late packets of this connection die out.",
+      "stage": {
+        "type": "cycle", "unit": "conn",
+        "phases": [
+          { "id": "closed", "label": "CLOSED", "note": "no connection" },
+          { "id": "syn", "label": "SYN_SENT", "note": "waits for the server" },
+          { "id": "est", "label": "ESTABLISHED", "note": "data may flow" },
+          { "id": "fin", "label": "FIN_WAIT", "note": "closing" },
+          { "id": "tw", "label": "TIME_WAIT", "note": "waits out old packets" }
+        ],
+        "exits": [{ "from": "est", "to": "CLOSED", "on": "RST" }],
+        "at": "tw", "via": "get FIN, send ACK",
+        "lap": { "value": 1, "text": "conn 1" },
+        "detail": "The wait is twice the longest time a packet may live on the network."
+      }
+    },
+    {
+      "title": "Closed again",
+      "tag": "Round again",
+      "body": "The wait ends and the client is back in CLOSED. The counter goes up by one. The same ring serves the next connection.",
+      "stage": {
+        "type": "cycle", "unit": "conn",
+        "phases": [
+          { "id": "closed", "label": "CLOSED", "note": "no connection" },
+          { "id": "syn", "label": "SYN_SENT", "note": "waits for the server" },
+          { "id": "est", "label": "ESTABLISHED", "note": "data may flow" },
+          { "id": "fin", "label": "FIN_WAIT", "note": "closing" },
+          { "id": "tw", "label": "TIME_WAIT", "note": "waits out old packets" }
+        ],
+        "exits": [{ "from": "est", "to": "CLOSED", "on": "RST" }],
+        "at": "closed", "via": "timer ends",
+        "lap": { "value": 2, "text": "conn 2" },
+        "detail": "The client has no state for the old connection. It can open a new one."
+      }
+    },
+    {
+      "title": "A reset skips the ring",
+      "tag": "Reset",
+      "body": "A second connection opens and then the server sends a reset. A reset is not an arrow of the ring. It leaves the ring and drops the state at once.",
+      "stage": {
+        "type": "cycle", "unit": "conn",
+        "phases": [
+          { "id": "closed", "label": "CLOSED", "note": "no connection" },
+          { "id": "syn", "label": "SYN_SENT", "note": "waits for the server" },
+          { "id": "est", "label": "ESTABLISHED", "note": "data may flow" },
+          { "id": "fin", "label": "FIN_WAIT", "note": "closing" },
+          { "id": "tw", "label": "TIME_WAIT", "note": "waits out old packets" }
+        ],
+        "exits": [{ "from": "est", "to": "CLOSED", "on": "RST" }],
+        "at": "est", "took": "x1",
+        "lap": { "value": 2, "text": "conn 2" },
+        "detail": "The reset skips FIN_WAIT and TIME_WAIT. No goodbye, no wait."
+      }
+    }
+  ]
+}

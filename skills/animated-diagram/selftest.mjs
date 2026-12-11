@@ -12,7 +12,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const CORE = require(path.join(here, 'engine', 'core.js'));
 const STAGES = require(path.join(here, 'engine', 'stages.js'));
-const files = process.argv.length > 2 ? process.argv.slice(2) : ['stages-bars-stress', 'stages-bars-stress-2', 'stages-mixed', 'stages-bars-worlds', 'stages-bars-lens', 'sunk-cost', 'stages-panels', 'stages-panels-stress', 'stages-line', 'stages-line-stress', 'stages-path', 'stages-path-stress', 'stages-dig', 'stages-dig-stress', 'stages-scales', 'stages-scales-stress', 'stages-pull', 'stages-pull-stress', 'stages-board-two-pointers', 'stages-board-big-o', 'stages-board-linked-list', 'stages-board-bfs', 'stages-board-stress', 'stages-timeline', 'stages-timeline-stress', 'stages-tally', 'stages-tally-stress', 'stages-subset', 'stages-subset-stress', 'stages-scales-struck', 'stages-scales-struck-stress', 'stages-panels-thought', 'stages-panels-thought-stress', 'stages-path-pastmark', 'stages-line-guess', 'stages-line-guess-stress'].map((f) => path.join(here, 'examples', f + '.json'));
+const files = process.argv.length > 2 ? process.argv.slice(2) : ['stages-bars-stress', 'stages-bars-stress-2', 'stages-mixed', 'stages-bars-worlds', 'stages-bars-lens', 'sunk-cost', 'stages-panels', 'stages-panels-stress', 'stages-line', 'stages-line-stress', 'stages-path', 'stages-path-stress', 'stages-dig', 'stages-dig-stress', 'stages-scales', 'stages-scales-stress', 'stages-pull', 'stages-pull-stress', 'stages-board-two-pointers', 'stages-board-big-o', 'stages-board-linked-list', 'stages-board-bfs', 'stages-board-stress', 'stages-timeline', 'stages-timeline-stress', 'stages-tally', 'stages-tally-stress', 'stages-subset', 'stages-subset-stress', 'stages-scales-struck', 'stages-scales-struck-stress', 'stages-panels-thought', 'stages-panels-thought-stress', 'stages-path-pastmark', 'stages-line-guess', 'stages-line-guess-stress', 'stages-cycle-four-stroke', 'stages-cycle-tcp', 'stages-cycle-heart', 'stages-cycle-stress'].map((f) => path.join(here, 'examples', f + '.json'));
 
 // style 'paper' or 'blueprint' changes the estimated width a little, so both run
 const GEOMS = [
@@ -1082,6 +1082,78 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
         }
       }
     }
+  }
+}
+/* ---------- cycle stage (stage-cycle.js): validation messages, geometry and motion checked from outside ---------- */
+{
+  const ph = (n) => Array.from({ length: n }, (_, i) => ({ id: 'p' + i, label: 'Phase ' + i }));
+  const T = (o) => Object.assign({ type: 'cycle', phases: ph(4), at: 'p1' }, o);
+  const brk = (st) => { try { return CORE.validate({ title: 'T', layout: 'lesson', steps: [{ title: 'S', body: 'b', stage: st }] }).join(' | '); } catch (e) { return 'THROW ' + e.message; } };
+  const msgs = [
+    ['phases missing', { phases: undefined }, /missing required field "phases"/], ['one phase', { phases: ph(1), at: 'p0' }, /needs at least 2/], ['nine phases', { phases: ph(9) }, /"phases" has 9 phases. The limit is 8/],
+    ['duplicate id', { phases: [{ id: 'a', label: 'A' }, { id: 'a', label: 'B' }], at: 'a' }, /duplicate phase id "a"/], ['label missing', { phases: [{ id: 'a' }, { id: 'b', label: 'B' }], at: 'b' }, /phase 1: missing required field "label"/],
+    ['label long', { phases: [{ label: 'x '.repeat(10) }, { label: 'B' }], at: 'B' }, /"label" is 20 characters, the limit is 18/], ['label word', { phases: [{ label: 'x'.repeat(13) }, { label: 'B' }], at: 'B' }, /the word "x{13}" \(13 characters\).*limit is 12 per word/],
+    ['at missing', { at: undefined }, /missing required field "at"/], ['at unknown', { at: 'p9' }, /"at" is "p9", which is not a phase id.*Phase ids: "p0", "p1"/], ['at typo', { at: 'p' }, /not a phase id/], ['at type', { at: 3 }, /"at" must be a phase id/],
+    ['via long', { via: 'x '.repeat(11) }, /"via" is 22 characters, the limit is 20/], ['via blank', { via: ' ' }, /"via" is blank/], ['tone', { phases: [{ label: 'A', tone: 'sucess' }, { label: 'B' }], at: 'B' }, /Did you mean "ok"|not allowed/],
+    ['lap type', { lap: 3 }, /"lap" must be an object/], ['lap empty', { lap: {} }, /give "value" \(a number\) or "text"/], ['lap value string', { lap: { value: '2' } }, /Remove the quotes: "value": 2/], ['lap text long', { lap: { text: 'x'.repeat(13) } }, /the limit is 12/],
+    ['exit from unknown', { exits: [{ from: 'zz', to: 'Out', on: 'RST' }] }, /"from" is "zz", which is not a phase id/], ['exit to missing', { exits: [{ from: 'p1', on: 'RST' }] }, /exit 1: missing required field "to"/], ['three exits', { exits: [1, 2, 3].map((n) => ({ id: 'x' + n, from: 'p1', to: 'Out', on: 'E' })) }, /"exits" has 3 exits. The limit is 2/],
+    ['exit id twice', { exits: [{ id: 'x', from: 'p1', to: 'A', on: 'E' }, { id: 'x', from: 'p0', to: 'B', on: 'E' }] }, /duplicate exit id "x"/], ['took no exits', { took: 'x1' }, /"took" is "x1", but the stage has no "exits"/],
+    ['took unknown', { exits: [{ from: 'p1', to: 'Out', on: 'RST' }], took: 'x9' }, /not an exit id.*Exit ids: "x1"/], ['took and via', { exits: [{ from: 'p1', to: 'Out', on: 'RST' }], took: 'x1', via: 'go' }, /"took" leaves the ring, so "via" has no arc/],
+    ['refused and via', { refused: { on: 'data' }, via: 'go' }, /an event that has no arrow, so "via"/], ['refused type', { refused: 'data' }, /"refused" must be an object/], ['refused on missing', { refused: {} }, /refused: missing required field "on"/], ['refused and took', { exits: [{ from: 'p1', to: 'Out', on: 'RST' }], took: 'x1', refused: { on: 'data' } }, /cannot be in the same step/],
+    ['detail long', { detail: 'x '.repeat(81) }, /"detail" is 162 characters, the limit is 160/], ['caption long', { caption: 'x '.repeat(46) }, /"caption" is 92 characters/], ['type alias', { type: 'state-machine' }, /Use "cycle"/], ['unknown key', { colour: 'red' }, /unknown field "colour"/], ['key alias', { at: undefined, state: 'p1' }, /Rename it to "at"/], ['unit blank', { unit: ' ' }, /"unit" is blank/]
+  ];
+  for (const [name, st, re] of msgs) { const e = brk(T(st)); expect('cycle message: ' + name, re.test(e), e.slice(0, 260)); }
+  expect('cycle valid', brk(T({ unit: 'lap', via: 'go', lap: { value: 2 }, caption: 'ok', detail: 'ok', exits: [{ from: 'p1', to: 'Out', on: 'RST' }] })) === '' && brk(T({ exits: [{ from: 'p1', to: 'Out', on: 'RST' }], took: 'x1' })) === '' && brk(T({ refused: { on: 'data' }, lap: { text: 'lap 2' } })) === '');
+  for (const v of [null, [], 5, 'x', NaN, { phases: null, at: [] }, { phases: [null, 5, {}], at: 'a' }, { phases: ph(3), at: 'p1', exits: [null, 5, { from: [] }], took: {} }, { phases: ph(3), at: 'p1', lap: [], refused: 4 }, { unit: 'x'.repeat(5000), caption: 7, phases: 3 }]) {
+    let ok = true; try { CORE.validate({ title: 'T', layout: 'lesson', steps: [{ title: 'S', body: 'b', stage: v === null || typeof v !== 'object' || Array.isArray(v) ? v : Object.assign({ type: 'cycle' }, v) }] }); } catch (e) { ok = false; }
+    expect('cycle malformed input does not crash: ' + JSON.stringify(v).slice(0, 40), ok);
+  }
+  { const sn = CORE.buildModel({ title: 'T', layout: 'lesson', style: 'paper', steps: [{ title: 'S', body: 'b', stage: T({ refused: { on: 'data' }, lap: { value: 3 }, exits: [{ from: 'p2', to: 'Out', on: 'RST' }] }) }] }).steps[0].sn, d2 = STAGES.describe(sn);
+    expect('cycle describe: the phases, the phase it is in, the refusal, the lap and the exit', d2.includes('A cycle of 4 phases round a ring: Phase 0, then Phase 1') && d2.includes('in the phase "Phase 1"') && d2.includes('The event "data" has no arrow from here') && d2.includes('Lap counter: 3.') && d2.includes('An exit leaves "Phase 2" on "RST" and goes to Out.'), d2); }
+  // geometry, from outside: every text inside the stage and clear of the floor and of every other box, the pads on the floor, the token on the ring at every frame of every move, the lap ticks
+  const geoms = GEOMS.concat([['wide 600', { W: 600, H: 560, top: 84, bottom: 12, screen: 'desk' }], ['phone 320', { W: 320, top: 150, bottom: 12, screen: 'phone', grow: true }]]);
+  for (const f of ['stages-cycle-four-stroke', 'stages-cycle-tcp', 'stages-cycle-heart', 'stages-cycle-stress']) {
+    const data = JSON.parse(fs.readFileSync(path.join(here, 'examples', f + '.json'), 'utf8'));
+    for (const style of ['paper', 'blueprint']) {
+      const M = CORE.buildModel(Object.assign({}, data, { style }));
+      for (const [gn, g] of geoms) {
+        let si = 0;
+        while (si < M.steps.length) {
+          if (!M.steps[si].flat) { si++; continue; }
+          const run = STAGES.runOf(M, si), o = Object.assign({ style }, g); o.H = g.H || STAGES.need(M, run, o, 640);
+          const r = STAGES.layoutRun(M, run, o);
+          for (let s = run.from; s <= run.to; s++) {
+            const L = r.layouts[s], nm = `${f} ${style} ${gn} step ${s + 1}`, fails = [], fr = STAGES.frameOf(L), prev = s > run.from ? r.layouts[s - 1] : null, G = L.G;
+            if (!L.fits) fails.push('does not fit: ' + L.problems.slice(0, 2).join('; '));
+            const onRing = (x, y) => Math.abs(Math.hypot((x - G.cx) / G.R, (y - L.cy) / (0.5774 * G.R)) - 1);
+            fr.g.phases.forEach((p) => { if (onRing(p.x, p.y) > 1e-6) fails.push('a pad is off the ring'); if (!(Math.pow((p.x - G.cx) / G.fx, 2) + Math.pow((p.y - L.cy) / G.fy, 2) < 1)) fails.push('a pad is off the floor'); });
+            const litNow = fr.g.phases.filter((p) => p.lit > 0.999).map((p) => p.key);
+            if (L.took < 0 && (litNow.length !== 1 || litNow[0] !== L.sn.phases[L.sn.at].id)) fails.push('the end frame does not light the phase it is in: ' + litNow.join());
+            if (L.took >= 0 && litNow.length) fails.push('an exit step lights a phase');
+            if (L.took < 0 && !(fr.g.token && Math.abs(fr.g.token.x - L.dots[L.at].x) < 1e-6)) fails.push('the token is not on the phase it is in');
+            for (let q = 0; q <= (g.W === 1050 || g.W === 368 ? 60 : 0); q++) { // the token stays on the ring (or on its exit) at every moment of a move
+              const t = q / 60, a = STAGES.interp(prev, L, t, t), tk = a.g.token;
+              if (tk && tk.op > 0.01) { const y = tk.y + a.g.trk; const ex = L.took >= 0 ? L.exits[L.took] : null, offRing = onRing(tk.x, y) > 0.02; if (offRing && !(ex && tk.x * 0 === 0)) { fails.push('the token leaves the ring at t=' + t); break; } }
+              if (a.texts.some((x) => !isFinite(x.x) || !isFinite(x.cy) || !(x.op >= 0 && x.op <= 1.0001))) { fails.push('a text has a bad position or opacity at t=' + t); break; }
+              if (a.g.phases.some((p) => !isFinite(p.x) || !isFinite(p.h))) { fails.push('a pad has a bad position at t=' + t); break; }
+            }
+            const rd = (gd) => JSON.stringify(gd, (k, v) => typeof v === 'number' ? Math.round(v * 1e5) / 1e5 : v); if (rd(STAGES.interp(prev, L, 1, 1).g.phases.map((p) => [p.key, p.lit])) !== rd(fr.g.phases.map((p) => [p.key, p.lit]))) fails.push('the move does not end on the end frame');
+            if (L.sn.lap && !fr.texts.some((x) => x.key === 'lap' && x.text === L.sn.lap.text)) fails.push('the lap counter is not shown');
+            if (L.sn.caption && !L.dropped.length && !L.texts.some((t) => t.cls === 'g')) fails.push('the caption is neither shown nor listed');
+            checked++; if (fails.length) { bad++; console.log('FAIL ' + nm + ': ' + fails.slice(0, 3).join('; ')); }
+          }
+          si = run.to + 1;
+        }
+      }
+    }
+  }
+  { // the lap ticks when the token passes the wrap: the counter text of the old lap is gone and the new one is there at the end of the move
+    const M = CORE.buildModel(Object.assign({}, JSON.parse(fs.readFileSync(path.join(here, 'examples', 'stages-cycle-four-stroke.json'), 'utf8')), { style: 'paper' })), run = STAGES.runOf(M, 0), r = STAGES.layoutRun(M, run, { style: 'paper', W: 1050, H: 640, top: 84, bottom: 12, screen: 'desk' }), L = r.layouts[4], P = r.layouts[3];
+    const lapAt = (t) => STAGES.interp(P, L, t, t).texts.filter((x) => x.key === 'lap' || x.key === 'lap#old').map((x) => x.text + ':' + x.op.toFixed(2));
+    expect('cycle the lap shows the old count before the wrap and the new one after it', lapAt(0.1).join() === 'cycle 1:1.00' && lapAt(1).join() === 'cycle 2:1.00', lapAt(0.1).join() + ' | ' + lapAt(1).join());
+    const tcp = CORE.buildModel(Object.assign({}, JSON.parse(fs.readFileSync(path.join(here, 'examples', 'stages-cycle-tcp.json'), 'utf8')), { style: 'paper' })), rt = STAGES.layoutRun(tcp, STAGES.runOf(tcp, 0), { style: 'paper', W: 1050, H: 640, top: 84, bottom: 12, screen: 'desk' });
+    expect('cycle a refused event bounces: the X is not there at the start and is there at the end', STAGES.interp(rt.layouts[1], rt.layouts[2], 0, 0.05).g.refs.every((q) => q.xop === 0 || q.key === 'rf#old') && STAGES.frameOf(rt.layouts[2]).g.refs[0].xop === 1);
+    expect('cycle an exit step ends with the exit lit and no pad lit', (() => { const f = STAGES.frameOf(rt.layouts[7]).g; return f.exits[0].lit === 1 && f.exits[0].tipLit === 1 && f.phases.every((p) => p.lit === 0); })());
   }
 }
 // R1-07 contrast of the flat stage tokens

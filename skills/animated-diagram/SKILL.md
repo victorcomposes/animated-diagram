@@ -441,6 +441,8 @@ Mark a series with `"guess": true` to draw it as a guess: a dashed line, whateve
 | events in time order, who acts when, retries and backoff, a race | `timeline` |
 | counting every case against a belief, a running tally in two or three bins | `tally` |
 | a part inside a whole, a part that can never be bigger than the whole | `subset` |
+| a system in one phase at a time, moving round in order: an engine, a heartbeat, a connection | `cycle` |
+| an event the machine does not accept, a state that can be left only by a reset | `cycle` with `refused` or `exits` |
 
 Change the stage only when the idea changes. Keep bar `id`s the same across a run so bars move. Use one unit in the bars of one step, and give a step with another unit its own `unit` field. Put numbers in `value` and shown text in `text`.
 
@@ -734,6 +736,44 @@ One circle inside another, with labels and counts. The circles resize between st
 - Example: `examples/stages-subset.json`. `stages-subset-stress.json` holds the limits.
 <!-- end stage subset -->
 
+<!-- stage cycle -->
+### cycle
+
+Phases round a ring, a state machine in 3D. Use it where a system is in one phase at a time and a named event moves it to the next: a four-stroke engine, the cardiac cycle, a TCP connection, an order, a build. The ring lies on an isometric floor. Each phase is a round pad. The pad the system is in stands taller and lights. A puck travels along a raised track from the old phase to the new one, and the track lights with the event on it.
+
+```json
+{
+  "title": "Compression: the piston rises",
+  "body": "The intake valve shuts. The piston squeezes the mix.",
+  "stage": {
+    "type": "cycle", "unit": "stroke",
+    "phases": [
+      { "id": "intake", "label": "Intake", "note": "intake valve open" },
+      { "id": "compress", "label": "Compression", "note": "both valves shut" },
+      { "id": "power", "label": "Power", "note": "spark, gas expands" },
+      { "id": "exhaust", "label": "Exhaust", "note": "exhaust valve open" }
+    ],
+    "at": "compress", "via": "intake valve shuts",
+    "lap": { "value": 1, "text": "cycle 1" },
+    "detail": "Both valves are shut. The piston rises and the mix gets hot and dense."
+  }
+}
+```
+
+- Fields: `type` (`"cycle"`), `unit`, `phases` (required), `at` (required), `via`, `lap`, `exits`, `took`, `refused`, `detail` and `caption`.
+- A phase has `label` (required), `id` (default the label), `note` and `tone` (`info`, `ok`, `error`, `warn`, `muted`, a tint of the pad). The engine places 2 to 8 phases evenly on the ring, the first at the top, and the order of the list is the order round the ring, clockwise.
+- `at` is the id of the phase the system is in. `via` is the event on the arc just taken. The arc into `at` lights and the event stands on it as a pill. Without `via` the step shows no event.
+- `lap` is the counter, `{"value", "text"}`: the engine formats no number, so write the `text` (default the value). It stands in a pill above the ring. It ticks when its text changes between two steps of a run, as the token passes the wrap from the last phase to the first.
+- `exits` leave the ring: `{"from", "to", "on", "id"}`. `from` is a phase id, `to` is the place the exit leads to (shown at the tip of the arrow), `on` is the event on the arrow. An exit shows in every step where you list it. `took` is the `id` of the exit the step takes (an exit without `id` is `"x1"`, `"x2"`). The token leaves along the arrow and the place it leads to lights. A step with `took` may not have `via` or `refused`. The step after it puts the token on a phase again.
+- `refused` is `{"on"}`: an event that has no arrow from the phase the system is in. A marker comes from the middle of the ring, bounces off the phase and leaves a red X, with the event in a pill. The step may not have `via` or `took`. Use it to teach what the machine refuses.
+- `detail` is a text beside the ring (under it on a phone) that changes in each step.
+- Limits: 2 to 8 phases. `label` 18 characters and no word over 12. `note` 22 and no word over 14. `via` 20 and no word over 14. `lap.text` 12. 2 exits, `to` 16 and no word over 12, `on` 14. `refused.on` 14. `detail` 160 and no word over 18. `caption` 90 and no word over 30. `unit` 12.
+- A run (consecutive `cycle` steps with equal `unit`) shares one ring, one floor and one size, so a pad keeps its place. Two steps share a ring when their phase ids match. A step with other phases starts a new run: the old ring fades away first. Write every phase and every exit again in every step.
+- Motion: a step that follows another on the ring dims the old pad, lights the arcs it takes one after the other and moves the puck along them. A jump of several phases passes the phases between, and wrapping past the last phase ticks the lap. A step with no move changes only the event, the detail and the lap. A refused event takes about 1.3 seconds: the marker comes in, bounces and the X pops in. Reduced motion and `?step=N` show the end state.
+- Names and texts are flat and stand outside the floor, beside the pads. When no size gives every name its room, the notes go to the step panel (the build prints a note). When even the names do not fit, the pads are numbered and the names are listed under the ring.
+- Examples: `examples/stages-cycle-four-stroke.json`, `stages-cycle-tcp.json` (a refused event, a guess, an exit), `stages-cycle-heart.json`. `stages-cycle-stress.json` holds 8 phases with long labels and a ring of 4 phases with two exits.
+<!-- end stage cycle -->
+
 ## Icons
 
 `laptop`, `phone`, `desktop`, `server`, `server-rack`, `database`, `router`, `switch`, `firewall`, `cloud`, `dns`, `load-balancer`, `cache`, `queue`, `api-gateway`, `storage`, `cdn`, `container`, `function`, `user`, `browser-window`, `mail`, `lock`, `generic-box`.
@@ -786,6 +826,9 @@ Run `node $SK/build.mjs --icon-sheet icons.html` to see every icon in all four s
 | `duplicate id` or `stands on the same place as cube` (cubes) | Give each cube its own `id` and its own `x`, `y`. |
 | `"now" is "x", which is not an event id` (timeline) | Use an event `id` of the same step, or `"start"`. Give the events an `id`. |
 | `the inner circle would be bigger than the outer one` | The `inner` value is above the `outer` value. A subset can never be larger than its set. Fix the numbers, or swap `inner` and `outer`. |
+| `"at" is "x", which is not a phase id of this stage` (cycle) | Use a phase `id` from `phases`, as the message lists. Every step lists all its phases. |
+| `"took" leaves the ring, so "via" has no arc` or `an event that has no arrow, so "via"` (cycle) | A step has one of `via`, `took` and `refused`. Remove the others. |
+| `"took" is "x", but the stage has no "exits"` or `not an exit id` (cycle) | List the exit in `exits` of the same step, and use its `id` (`x1` and `x2` when it has none). |
 | `"guess" must be true or false` | Write `"guess": true` without quotes. |
 | `"gap" joins the end of a guessed line and the end of a real line` | Mark the guessed line with `"guess": true` and keep at least one real line without it, or remove `gap`. |
 | `"bubble" is "x", which is not allowed` | Use `"speech"` or `"thought"`. The words go in `says`. |
@@ -804,6 +847,8 @@ Run `node $SK/build.mjs --icon-sheet icons.html` to see every icon in all four s
 | `does not fit its stage. Remove a cube or shorten the pill texts` | Read the cause in the note: a value too wide for its cube, or a pill that finds no free place. Use fewer or smaller values, or fewer cubes. |
 | `does not fit its stage. Remove an event or shorten the event texts` | A label finds no free place beside its event. Shorten the event texts, remove an event or move events that stand close in time apart. |
 | `does not fit its stage. Shorten the bin names or count fewer cases` | A bin name needs more room, or the fullest bin is too tall. Shorten the names or count fewer cases. |
+| `does not fit its stage. Shorten the phase labels, the event texts or the detail, or use fewer phases` | A name, an event, an exit or the refused event finds no free place round the ring. Shorten the texts or use fewer phases. The note names the text. |
+| `lists the phase notes in the step panel, because the ring has no room` | Nothing: the page works. To show the notes on the ring, shorten them or use fewer phases. |
 | `does not fit its stage. Shorten the labels or bring the outer values of the run closer` | A label needs more room, or the outer values of the run differ too much to draw on one scale. |
 | `is only N px long, so its arrow is hard to see` | Put the two nodes 3 rows or 3 columns apart. |
 | `a second link between "a" and "b"` | Delete the second link. Set `"arrow": "both"` on the first one. |
@@ -828,6 +873,7 @@ Each FAIL line names the frame, such as `390x844-dark step03-p1`, and the text i
 | `the path stage does not fit (the walker passes over "x"` | A text of the past lies on the road the walker walks. Shorten the mark or the "behind you" label, or remove a mark. If the limits are met, report an engine fault. |
 | `the tally stage does not fit` | Shorten the bin names or count fewer cases. If the limits are met, report an engine fault. |
 | `the timeline stage does not fit` or `the event texts do not fit without overlap` | Shorten the event texts, remove an event or move two close events apart in time. If the limits are met, report an engine fault. |
+| `the cycle stage does not fit` | Shorten the phase labels, the event texts or the detail, or use fewer phases. If the limits are met, report an engine fault. |
 | `this is an engine fault` | Report it with the JSON file. |
 
 ## Notes
