@@ -614,41 +614,49 @@ li:not(:last-child) > .st::after { content: ""; position: absolute; left: 19px; 
 .fl-pn .pn-t { fill: color-mix(in srgb, var(--panel-2) 70%, var(--stage)); stroke: var(--edge); stroke-width: 1.2; }
 .fl-pn .pn-r { fill: color-mix(in srgb, var(--text) 38%, var(--stage)); } .fl-pn .pn-b { fill: color-mix(in srgb, var(--text) 24%, var(--stage)); }
 .fl-p.fl-sh { stroke: color-mix(in srgb, var(--text) 40%, var(--stage)); opacity: .55; fill: none; }
+.fl-p.fl-rb { stroke: color-mix(in srgb, var(--tc) 40%, #000); opacity: 1; }
+.fl-ds { fill: color-mix(in srgb, var(--text) 40%, var(--stage)); opacity: .55; stroke: none; } .fl-gs { fill: none; stroke: color-mix(in srgb, var(--text) 40%, var(--stage)); stroke-width: 2.6; stroke-linecap: round; opacity: .55; }
 .fl-cu { fill: none; stroke: var(--b-acc); stroke-width: 2.4; } .fl-cs { fill: none; stroke: color-mix(in srgb, var(--b-acc) 45%, var(--stage)); stroke-width: 2.4; opacity: .6; } .fl-ch { fill: var(--b-acc); }
 .fl-gp { fill: none; stroke: var(--b-acc); stroke-width: 2.6; stroke-linecap: round; } /* the bracket of the gap between a guess and what happened: the coral accent of the board stage */
 /* end stage line */
-/* stage path */
-.f-path { pointer-events: none; }
+/* stage path: a road through time in 3D. The ground is a raised slab with an isometric lattice, the roads stand on it with a wall, the signposts are blocks, the past marks are posts and the walker is a pawn. The light is the light of the board stage (top light, left dark, right light). */
+.f-path { pointer-events: none; --b-top: #f4efe7; --b-l: #d9d1c4; --b-r: #e8e1d6; --b-board: #ece6dc; --b-ink: #1d1d1f; }
+[data-theme="dark"] .f-path { --b-top: #e9e4dc; --b-l: #b9b2a6; --b-r: #cfc8bc; --b-board: #2a2e35; --b-ink: #ece9e3; }
+.f-path path, .f-path rect, .f-path ellipse, .f-path circle { stroke-linejoin: round; }
 .pt { --tc: var(--accent); }
 [data-style="paper"] .pt.t-info { --tc: var(--ac); }
 .pt.t-ok { --tc: var(--ok); } .pt.t-error { --tc: var(--err); } .pt.t-warn { --tc: var(--warn); } .pt.t-muted { --tc: var(--muted); }
-.pr-edge, .pr-surf, .pr-mid { fill: none; stroke-linejoin: round; stroke-linecap: butt; }
-.pr-edge.k-past, .pr-surf.k-past { stroke-linecap: round; } /* the road behind: hatched and solid-edged, with no centre line. The roads ahead: plain, dashed centre line */
-.pr-edge { stroke: var(--text); }
-.pr-edge.k-past { stroke: var(--muted); }
-[data-style="paper"] .pr-edge { stroke-width: calc(var(--rw) + 5px); }
-[data-style="blueprint"] .pr-edge { stroke: var(--tc); stroke-width: calc(var(--rw) + 3.2px); }
-[data-style="blueprint"] .pr-edge.k-past { stroke: var(--muted); }
+.pg-t, .pg-b, .pg-r { stroke: var(--b-ink); stroke-width: 1.2; }
+.pg-t { fill: color-mix(in srgb, var(--b-board) 60%, var(--stage)); } .pg-b { fill: color-mix(in srgb, var(--b-l) 70%, var(--stage)); } .pg-r { fill: color-mix(in srgb, var(--b-r) 70%, var(--stage)); }
+.pg-lat { fill: url(#pg-lat); stroke: none; } .pg-l { fill: none; stroke: var(--b-ink); stroke-width: 1; opacity: .07; }
+.pr-edge, .pr-surf, .pr-mid, .pr-we, .pr-wf { fill: none; stroke-linejoin: round; stroke-linecap: butt; }
+.pr-edge.k-past, .pr-surf.k-past, .pr-we.k-past, .pr-wf.k-past { stroke-linecap: round; } /* the road behind: hatched and solid-edged, with no centre line. The roads ahead: plain, dashed centre line */
+.pr-edge, .pr-we { stroke: var(--b-ink); stroke-width: calc(var(--rw) + 2.4px); }
+.pr-wf { stroke: color-mix(in srgb, var(--tc) 30%, var(--b-l)); stroke-width: var(--rw); }
+.pr-wf.k-past { stroke: var(--b-l); }
 .pr-surf { stroke-width: var(--rw); }
 [data-style="paper"] .pr-surf.k-ahead { stroke: color-mix(in srgb, var(--tc) 30%, var(--pill-bg)); }
 [data-style="blueprint"] .pr-surf.k-ahead { stroke: color-mix(in srgb, var(--tc) 16%, var(--stage)); }
 .pr-surf.k-past { stroke: url(#f-hatch); }
 .pr-mid { stroke: var(--text); stroke-width: 2; stroke-dasharray: 9 8; }
 .pk { stroke: var(--muted); stroke-width: 2; stroke-linecap: round; }
-.pp-r { rx: 6px; }
-.pp-sh { rx: 6px; fill: var(--ink); }
-[data-style="paper"] .pp-r { fill: color-mix(in srgb, var(--tc) 22%, var(--pill-bg)); stroke: var(--stroke); stroke-width: 2.2; }
+.ps-t, .ps-l, .ps-r { stroke: var(--b-ink); stroke-width: 1.2; } .ps-t { fill: var(--b-top); } .ps-l { fill: var(--b-l); } .ps-r { fill: var(--b-r); }
+.ps-s, .pf-s { fill: var(--b-ink); stroke: none; opacity: .22; }
+.pp-r { rx: 3px; }
+.pp-b, .pp-rs { stroke: var(--b-ink); stroke-width: 1.2; }
+.pp-b { fill: color-mix(in srgb, var(--tc) 42%, var(--b-l)); } .pp-rs { fill: color-mix(in srgb, var(--tc) 28%, var(--b-r)); }
+[data-style="paper"] .pp-r { fill: color-mix(in srgb, var(--tc) 22%, var(--pill-bg)); stroke: var(--b-ink); stroke-width: 1.6; }
 [data-style="blueprint"] .pp-r { fill: color-mix(in srgb, var(--tc) 14%, var(--panel-2)); stroke: var(--tc); stroke-width: 1.4; }
-[data-style="blueprint"] .pp-sh { display: none; }
-.pp.k-past .pp-sh { display: none; }
 .pp.k-past .pp-r { fill: var(--panel-2); stroke: var(--muted); stroke-width: 1.6; stroke-dasharray: 5 4; }
-.pp.k-pull .pp-sh { display: none; }
+.pp.k-past .pp-b { fill: var(--b-l); } .pp.k-past .pp-rs { fill: var(--b-r); }
+.pl-sh { fill: none; stroke: var(--b-ink); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; opacity: .2; transform: translate(2px, 3px); }
 .pl-halo { fill: none; stroke: var(--stage); stroke-width: 6.5; stroke-linecap: round; stroke-linejoin: round; }
 .pl-line { fill: none; stroke: var(--warn); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .pl-head { fill: var(--warn); stroke: var(--warn); stroke-width: 1; stroke-linejoin: round; }
-.pf-b { stroke-linejoin: round; }
-[data-style="paper"] .pf-b { fill: color-mix(in srgb, var(--tc) 62%, var(--pill-bg)); stroke: var(--stroke); stroke-width: 2.4; }
-[data-style="blueprint"] .pf-b { fill: color-mix(in srgb, var(--tc) 45%, var(--stage)); stroke: var(--tc); stroke-width: 1.8; }
+.pf-b { stroke-linejoin: round; stroke: var(--b-ink); stroke-width: 1.4; }
+[data-style="paper"] .pf-b { fill: color-mix(in srgb, var(--tc) 62%, var(--pill-bg)); }
+[data-style="blueprint"] .pf-b { fill: color-mix(in srgb, var(--tc) 45%, var(--stage)); }
+.pf-o { stroke: none; pointer-events: none; }
 [data-style="paper"] .pl-line { stroke: color-mix(in srgb, var(--warn) 55%, var(--stroke)); } /* plain --warn is 2.4:1 on the light paper stage: mixed with --stroke it passes 3:1 */
 [data-style="paper"] .pl-head { fill: color-mix(in srgb, var(--warn) 55%, var(--stroke)); stroke: color-mix(in srgb, var(--warn) 55%, var(--stroke)); }
 [data-style="paper"] .pp.k-pull .pp-r { stroke: color-mix(in srgb, var(--warn) 55%, var(--stroke)); }
@@ -749,17 +757,27 @@ li:not(:last-child) > .st::after { content: ""; position: absolute; left: 19px; 
 .ft-pl { font-family: var(--f-name); fill: var(--head); font-weight: 700; }
 [data-style="blueprint"] .ft-pl { font-weight: 600; letter-spacing: .02em; }
 /* end stage pull */
-/* stage timeline: events on a time scale, one or two lanes, and a cursor. The cursor and the result use the accent of the board stage (--b-acc). */
-.f-timeline { pointer-events: none; }
-.tl-ln { fill: none; stroke: var(--muted); stroke-width: 3; stroke-linecap: round; opacity: .55; }
+/* stage timeline: events on a time scale in 3D. Each lane is a raised track, each event a block that stands on it, the cursor a post with a cube on its head. The light is the light of the board stage (top light, left dark, right light). The cursor and the result use the accent of the board stage (--b-acc). */
+.f-timeline { pointer-events: none; --b-top: #f4efe7; --b-l: #d9d1c4; --b-r: #e8e1d6; --b-board: #ece6dc; --b-ink: #1d1d1f; }
+[data-theme="dark"] .f-timeline { --b-top: #e9e4dc; --b-l: #b9b2a6; --b-r: #cfc8bc; --b-board: #2a2e35; --b-ink: #ece9e3; }
+.f-timeline path, .f-timeline ellipse { stroke-linejoin: round; }
+.tl-tt, .tl-tb, .tl-tr, .tl-at, .tl-ab, .tl-ar, .tl-bt, .tl-bl, .tl-br { stroke: var(--b-ink); stroke-width: 1.2; }
+.tl-tt { fill: var(--b-board); } .tl-tb { fill: var(--b-l); } .tl-tr { fill: var(--b-r); }
+.tl-at, .tl-ab, .tl-ar { stroke-width: 1; } .tl-at { fill: var(--b-top); } .tl-ab { fill: var(--b-l); } .tl-ar { fill: var(--b-r); }
 .tl-gr { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 5; opacity: .4; }
 .tl-ax { fill: none; stroke: var(--text); stroke-width: 2; stroke-linecap: round; opacity: .85; }
 .tl-ld { stroke: var(--muted); stroke-width: 1.4; opacity: .8; }
-.tl-d { fill: var(--head); stroke: var(--stage); stroke-width: 2; }
+.f-timeline { --tc: var(--accent); } [data-style="paper"] .f-timeline { --tc: var(--ac); }
+.tl-bt { fill: color-mix(in srgb, var(--tc) 30%, var(--b-top)); } .tl-bl { fill: color-mix(in srgb, var(--tc) 62%, var(--b-l)); } .tl-br { fill: color-mix(in srgb, var(--tc) 42%, var(--b-r)); }
+.tl-bs { fill: var(--b-ink); stroke: none; opacity: .22; }
 .tl-rg { fill: none; stroke: var(--b-acc); stroke-width: 2; display: none; }
-.tl-e.res .tl-d { fill: var(--b-acc); } .tl-e.res .tl-rg { display: block; }
-.tl-cu { fill: none; stroke: var(--b-acc); stroke-width: 2; stroke-dasharray: 5 4; }
-.tl-ct { fill: var(--b-acc); stroke-linejoin: round; }
+.tl-e.res .tl-bt, .tl-ht { fill: color-mix(in srgb, var(--b-acc) 70%, #fff); } .tl-e.res .tl-bl, .tl-hl { fill: color-mix(in srgb, var(--b-acc) 78%, #000); } .tl-e.res .tl-br, .tl-hr { fill: var(--b-acc); }
+.tl-e.res .tl-rg { display: block; }
+.tl-ht, .tl-hl, .tl-hr { stroke: var(--b-ink); stroke-width: 1.2; }
+.tl-pp { fill: color-mix(in srgb, var(--b-acc) 20%, transparent); stroke: none; } .tl-pe { fill: none; stroke: var(--b-acc); stroke-width: 3; stroke-linecap: round; }
+.tl-ps, .tl-pw, .tl-pc, .tl-ph { fill: none; stroke-linecap: round; }
+.tl-ps { stroke: var(--b-ink); opacity: .2; } .tl-pw { stroke: color-mix(in srgb, var(--b-acc) 60%, #000); } .tl-pc { stroke: var(--b-acc); } .tl-ph { stroke: #fff; opacity: .5; }
+.tl-pf { fill: var(--b-ink); opacity: .25; }
 /* the texts of the timeline sit over the cursor and the grid: a halo in the stage colour keeps a line from running through a letter */
 .ft-tl, .ft-tr, .ft-tn, .ft-pt, .ft-px { paint-order: stroke; stroke: var(--stage); stroke-width: 4px; stroke-linejoin: round; }
 .ft-tl { fill: var(--text); font-weight: 700; } .ft-tr { fill: var(--head); font-weight: 700; }

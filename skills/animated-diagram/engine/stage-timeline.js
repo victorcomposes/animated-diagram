@@ -163,45 +163,61 @@
     x0 = anchor === 'start' ? x : anchor === 'end' ? x - w : x - w / 2;
     return { key: key, text: text, cls: cls, px: px, font: font, x: x, cy: cy, anchor: anchor, own: '', f0: f0 || 0, f1: f1 || 0, box: { x0: x0, x1: x0 + w, y0: cy - h / 2, y1: cy + h / 2 } };
   }
-  // The parts of the vertical line at x from y0 to y1 that no box covers (a box is widened by pad). A piece under 6 px is dropped: it would read as a stray dot.
-  function cut(x, y0, y1, boxes, pad) {
-    var hits = boxes.filter(function (b) { return x > b.x0 - pad && x < b.x1 + pad && b.y1 + pad > y0 && b.y0 - pad < y1; }).sort(function (a, b) { return a.y0 - b.y0; }), out = [], cur = y0;
-    hits.forEach(function (b) { var a = b.y0 - pad; if (a - cur >= 6) out.push([cur, a]); cur = Math.max(cur, b.y1 + pad); });
-    if (y1 - cur >= 6) out.push([cur, y1]);
-    return out;
-  }
   function unitStr(unit) { return unit ? (/[A-Za-z0-9]/.test(unit) ? ' ' + unit : unit) : ''; }
 
   /* ---------- timeline (milliseconds) ---------- */
   // The cursor walks from its old place to the event (0-MOVE_MS, easing out). An event shows when the cursor reaches it and fades in over FADE_MS.
   var MOVE_MS = 1100, FADE_MS = 200, DUR_MS = MOVE_MS + FADE_MS;
 
-  /* ---------- the labels of one lane ---------- */
-  // Places the label of each event of a lane above or below its line, in the first free slot: level 0 sits next to the dot, a higher level hangs on a leader.
-  // A label is centred on its dot, or stands to the right or the left of it, so close events can part. A search with backtracking, so an early choice never blocks a later label.
-  // Coordinates are relative to the lane line (y = 0). Returns the placements, or null when some label finds no slot within lv levels.
-  var LABEL_GAP = 8, MIN_GAP = 8; // the gap between two labels that the layout keeps, and the least it accepts as a proof
-  function placeLane(evs, xs, lines, widths, lim, G, lv, sides) {
-    var out = [], budget = 20000;
+  /* ---------- the scene ---------- */
+  // The scene is isometric, in the projection of the board stage: a floor point (a, b) at height z lies at x = ox + (a - b) * K, y = oy + (a + b) / 2 - z.
+  // The time axis is the floor axis a, so every lane is a raised track that runs down and to the right at the slope SL. A lane lies at the floor offset b, which is also its vertical distance from the first lane.
+  // On a phone the lanes sit under each other with the same x range (sf = 0) so that the width goes to the time scale. The cursor is a glass plane across every lane at its time.
+  var K = 0.8660254, SL = 0.5773503, LABEL_GAP = 8, MIN_GAP = 8;
+  // Does a box touch the sloped band of a track? The band is y = m x + c, from a above to b below, between the x range x0..x1.
+  function bandHit(bx, ln, pad) {
+    var xa = (bx.y0 - pad - ln.b - ln.c) / ln.m, xb = (bx.y1 + pad + ln.a - ln.c) / ln.m;
+    return Math.max(bx.x0, xa, ln.x0) <= Math.min(bx.x1, xb, ln.x1);
+  }
+
+  // the top of a lane name on a phone: under the start of its track, below the track where it falls away to the right of the start
+  function nameTop(S, w, tb, x0) { return S.y + tb + 3 + SL * Math.max(0, x0 + w + 2 - S.x); }
+
+  /* ---------- the labels of one step ---------- */
+  // Each label stands flat above or below its cube, at the first free level: level 0 sits just by the cube, a higher level hangs on a leader. Above the track a label starts near its cube and runs to the right (the track
+  // falls away there) or is centred on it. Below the track a label runs to the left, for the same reason. It never touches a track (a sloped band), a cube or a name. A search with backtracking, so an early choice never blocks a later label.
+  // items: { x, y, w, h, top } with the anchor (the top face of the track under the cube) and the height of the cube above it. lvU and lvD are the levels above and below. Returns the placements in item order, or null.
+  function placeAll(items, G, lim, lvU, lvD, bands, fixed) {
+    var out = [], budget = 30000;
     function cands(i) {
-      var w = widths[i], h = lines[i].length * G.lhT, cs = [xs[i], xs[i] + w / 2 - 6, xs[i] - w / 2 + 6].map(function (c) { return clamp(c, lim.x0 + w / 2, lim.x1 - w / 2); }), list = [], l, si, ci;
-      for (l = 0; l < lv; l++) for (si = 0; si < sides.length; si++) for (ci = 0; ci < cs.length; ci++) {
-        var side = sides[si], y0 = side === 'above' ? -(G.R + 4) - l * G.LH - h : G.R + 4 + l * G.LH, box = { x0: cs[ci] - w / 2, x1: cs[ci] + w / 2, y0: y0, y1: y0 + h };
-        list.push({ i: i, side: side, level: l, box: box, cx: cs[ci], ld: l > 0 ? { x: xs[i], y0: side === 'above' ? box.y1 : G.R, y1: side === 'above' ? -G.R : box.y0 } : null });
+      var it = items[i], w = it.w, h = it.h, list = [], seen = Object.create(null), l, si, vi, tb = G.Wt / 2 + G.Ht;
+      for (l = 0; l < Math.max(lvU, lvD); l++) for (si = 0; si < 2; si++) {
+        if (l >= (si ? lvD : lvU)) continue;
+        var vs = si ? [it.x - w + 10, it.x - w * 0.7, it.x - w / 2, it.x - w * 0.3] : [it.x - 10, it.x - w * 0.3, it.x - w / 2, it.x - w + 10];
+        for (vi = 0; vi < vs.length; vi++) {
+          var x0 = clamp(vs[vi], lim.x0, lim.x1 - w), key = si + ':' + l + ':' + Math.round(x0);
+          if (seen[key] || x0 > it.x - 4 || x0 + w < it.x + 4) continue;
+          seen[key] = 1;
+          var y0 = si ? it.y + tb + G.gp + l * G.LH : it.y - it.top - G.gp - l * G.LH - h, box = { x0: x0, x1: x0 + w, y0: y0, y1: y0 + h };
+          list.push({ i: i, level: l, side: si ? 'below' : 'above', box: box, cx: x0 + w / 2, ld: l > 0 ? (si ? { x: it.x, y0: it.y + tb + 1, y1: box.y0 } : { x: it.x, y0: box.y1, y1: it.y - it.top }) : null });
+        }
       }
       return list;
     }
     function free(c) {
-      for (var j = 0; j < out.length; j++) {
-        var p = out[j]; if (p.side !== c.side) continue;
-        if (hit(c.box, p.box, LABEL_GAP)) return false; // two labels on one side keep a gap, or they read as one phrase
-        if (c.ld && xs[c.i] > p.box.x0 - 3 && xs[c.i] < p.box.x1 + 3 && c.ld.y1 > p.box.y0 && c.ld.y0 < p.box.y1) return false; // my leader crosses a label
+      var j, p, ld = c.ld && { x0: c.ld.x - 0.5, x1: c.ld.x + 0.5, y0: c.ld.y0, y1: c.ld.y1 };
+      for (j = 0; j < bands.length; j++) if (bandHit(c.box, bands[j], 3) || (ld && bandHit(ld, bands[j], 0))) return false;
+      for (j = 0; j < fixed.length; j++) if (hit(c.box, fixed[j], 4) || (ld && fixed[j].ev !== c.i && hit(ld, fixed[j], 1))) return false;
+      for (j = 0; j < out.length; j++) {
+        p = out[j];
+        if (hit(c.box, p.box, LABEL_GAP)) return false; // two labels keep a gap, or they read as one phrase
+        if (c.ld && c.ld.x > p.box.x0 - 3 && c.ld.x < p.box.x1 + 3 && c.ld.y1 > p.box.y0 && c.ld.y0 < p.box.y1) return false; // my leader crosses a label
         if (p.ld && p.ld.x > c.box.x0 - 3 && p.ld.x < c.box.x1 + 3 && p.ld.y1 > c.box.y0 && p.ld.y0 < c.box.y1) return false; // a leader crosses my label
       }
       return true;
     }
     function dfs(i) {
-      if (i === evs.length) return true;
+      if (i === items.length) return true;
       var list = cands(i), k;
       for (k = 0; k < list.length; k++) {
         if (--budget < 0) return false;
@@ -213,112 +229,145 @@
   }
 
   /* ---------- geometry of the run ---------- */
-  var TIERS = [{ k: 1.75 }, { k: 1.5 }, { k: 1.25 }, { k: 1 }, { k: 1, g: 0.5 }], CAP_LINES = 3, LABEL_LINES = 3; // text size and drawing size, then the compact tier: same text, tight spaces
-  function runGeom(M, run, o, scr, ms, area, W, narrow) {
-    var G = { k: scr.k || 1, bad: [], narrow: narrow }, pxN = scr.name, pxT = scr.pill, lhN = lhOf(pxN), lhT = lhOf(pxT), si, nl = 1, labW = 0, wordW = 0, lo = Infinity, hi = -Infinity;
+  var TIERS = [{ k: 1.75 }, { k: 1.5 }, { k: 1.25 }, { k: 1 }, { k: 1, g: 0.5 }, { k: 1, g: 0.5, ls: 0.8 }, { k: 1, g: 0.5, ls: 0.6 }, { k: 1, g: 0.5, ls: 0.45 }, { k: 1, g: 0.5, ls: 0.3 }], CAP_LINES = 3, LABEL_LINES = 3; // text size and drawing size, then compact tiers: same text, tight spaces, a shorter time axis
+  function runGeom(M, run, o, scr, ms, area, W, narrow, tk) {
+    var G = { k: scr.k || 1, bad: [], narrow: narrow, sf: narrow ? 0 : 1 }, pxN = scr.name, pxT = scr.pill, lhN = lhOf(pxN), lhT = lhOf(pxT), si, nl = 1, lo = Infinity, hi = -Infinity, wname = [0, 0], tickV = [], tickW = 0, xnameW = 0, li;
     function wn(t) { return ms(t, pxN, 'name'); }
     function wT(t) { return ms(t, pxT, 'monoB'); }
     for (si = run.from; si <= run.to; si++) {
       var sn = M.steps[si].sn;
       nl = Math.max(nl, sn.lanes.length); lo = Math.min(lo, sn.min); hi = Math.max(hi, sn.max);
-      sn.lanes.forEach(function (l) { labW = Math.max(labW, wn(l.label)); l.label.split(/\s+/).forEach(function (wd) { wordW = Math.max(wordW, wn(wd)); }); });
+      sn.lanes.forEach(function (l, i) { wname[i] = Math.max(wname[i], wn(l.label)); });
+      sn.ticks.forEach(function (v) { if (tickV.indexOf(v) < 0) tickV.push(v); tickW = Math.max(tickW, wT(numText(v) + unitStr(sn.unit))); });
+      if (sn.xname) xnameW = Math.max(xnameW, wT(sn.xname));
     }
-    G.nl = nl; G.lo = lo; G.hi = hi; G.lhN = lhN; G.lhT = lhT;
-    G.R = kk(scr, 7); G.tickLen = kk(scr, 5); G.m = G.R + 6;
-    G.LW = narrow ? 0 : clamp(Math.ceil(labW) + 2, Math.ceil(wordW) + 2, Math.floor(W * 0.22));
-    G.px0 = area.x0 + (narrow ? 0 : G.LW + sp(scr, 22)) + G.m; G.px1 = area.x1 - G.m;
-    G.lim = { x0: narrow ? area.x0 : area.x0 + G.LW + sp(scr, 22), x1: area.x1 };
-    if (G.px1 - G.px0 < 120) G.bad.push('the time axis is only ' + Math.round(G.px1 - G.px0) + ' px wide');
-    G.xOf = function (v) { return G.px0 + (v - G.lo) / (G.hi - G.lo) * (G.px1 - G.px0); };
-    G.mw = Math.max(40, Math.min(Math.floor((G.lim.x1 - G.lim.x0) * (narrow ? 0.42 : 0.3)), kk(scr, 170)));
+    G.nl = nl; G.lo = lo; G.hi = hi; G.lhN = lhN; G.lhT = lhT; G.wname = wname; G.tickV = tickV.sort(function (a, b) { return a - b; });
+    G.R = kk(scr, narrow ? 11 : !tk.ls ? 15 : tk.ls >= 0.8 ? 14 : tk.ls >= 0.6 ? 12 : tk.ls >= 0.45 ? 8 : 6); G.Wt = Math.round(G.R * 1.7); G.Ht = Math.round(G.R * 0.5); G.s = Math.round(G.R * 0.95); G.z = G.R; G.cubeTop = Math.round(G.z * 1.25 + G.s * 0.55); // the tallest block is the result: 1.25 times as tall and 1.1 times as wide
+    G.gp = 6; G.Wr = Math.round(G.R * 0.85); G.Hr = Math.max(4, Math.round(G.R * 0.35)); G.tickLen = kk(scr, 8);
+    G.hasTicks = G.tickV.length > 0; G.hasX = xnameW > 0; G.ruler = G.hasTicks || G.hasX;
+    G.mw = Math.max(40, Math.min(Math.floor(W * (narrow || tk.ls ? 0.42 : 0.3)), kk(scr, tk.ls ? 230 : 170)));
     var ml = 1; // the tallest label of the run sets the height of a level
     for (si = run.from; si <= run.to; si++) M.steps[si].sn.events.forEach(function (e) { var ls = wrap(e.text, G.mw, LABEL_LINES, wT); if (ls) ml = Math.max(ml, ls.length); });
-    G.LH = lhT * ml + 4;
-    // the labels: the fewest levels that give every label of every step a free slot
-    var lv, plan = null, sides = nl === 1 ? ['above', 'below'] : null;
-    for (lv = 1; lv <= 6 && !plan; lv++) {
-      var cur = {}, fail = false;
-      for (si = run.from; si <= run.to && !fail; si++) {
-        var sn2 = M.steps[si].sn, per = {};
-        sn2.lanes.forEach(function (ln, li) {
-          var es = sn2.events.map(function (e, i) { return [e, i]; }).filter(function (q) { return q[0].lane === ln.id; });
-          var lines = es.map(function (q) { return wrap(q[0].text, G.mw, LABEL_LINES, wT) || (G.bad.push('the text "' + q[0].text + '" does not fit the stage'), [q[0].text]); });
-          var res = placeLane(es.map(function (q) { return q[0]; }), es.map(function (q) { return G.xOf(q[0].at); }), lines, lines.map(function (ls) { return Math.max.apply(null, ls.map(wT)); }), G.lim, G, lv, sides || [li === 0 ? 'above' : 'below']);
-          if (!res) { fail = true; return; }
-          per[ln.id] = { es: es, lines: lines, res: res };
-        });
-        cur[si] = per;
+    G.LH = lhT * ml + LABEL_GAP + 1; // a level and the next keep the gap that two labels keep
+    G.lim = { x0: area.x0, x1: area.x1 };
+    // the fewest label levels that give every label of every step a free slot
+    var combos = [], tot, dn, plan = null;
+    var wmaxL = 0; for (si = run.from; si <= run.to; si++) M.steps[si].sn.events.forEach(function (e) { var ls = wrap(e.text, G.mw, LABEL_LINES, wT); if (ls) wmaxL = Math.max(wmaxL, Math.max.apply(null, ls.map(wT))); });
+    G.slope = Math.round(SL * wmaxL);
+    for (tot = 1; tot <= 12; tot++) for (dn = 0; dn <= 5 && dn < tot; dn++) combos.push([tot - dn, dn]); // levels above and below
+    combos.sort(function (p, q) { return ((p[0] + p[1]) * G.LH + (p[1] ? G.slope : 0)) - ((q[0] + q[1]) * G.LH + (q[1] ? G.slope : 0)); }); // the cheapest in height first
+    var nameH = narrow ? lhN + 6 + Math.round(SL * Math.max(wname[0], wname[1])) : 0; // on a phone the lane name stands under the start of its track
+    for (var ci = 0; ci < combos.length && !plan; ci++) {
+      var lvU = combos[ci][0], lvD = combos[ci][1], slope = lvD ? G.slope : 0; // a label below runs to the left, where the next track rises: it needs the room of its slope
+      var pitch = Math.round(G.cubeTop + 2 * G.gp + lvU * G.LH + G.Wt / 2 + G.Ht + (lvD ? lvD * G.LH + G.gp + slope : 0) + nameH), pitchR = Math.round(G.Wt / 2 + G.Ht + G.gp + 4 + G.Wr / 2 + (lvD ? lvD * G.LH + slope : 0) + nameH), b = [], k2;
+      for (k2 = 0; k2 < nl; k2++) b.push(k2 * pitch);
+      var bR = b[nl - 1] + pitchR, sf = G.sf, need = narrow ? K * G.Wt / 2 + 4 : 0;
+      if (!narrow) { for (k2 = 0; k2 < nl; k2++) need = Math.max(need, wname[k2] + 10 + K * G.Wt / 2 + sf * K * b[k2]); if (G.ruler) need = Math.max(need, sf * K * bR + K * G.Wr / 2 + 2, G.hasX && G.hasTicks ? sf * K * (bR + G.Wr / 2 + G.tickLen) + tickW / 2 + 10 + xnameW : 0); }
+      var oxMin = area.x0 + need, xEnd = area.x1 - Math.ceil(G.mw * 0.3), Lmax = (xEnd - oxMin - K * G.Wt / 2 - 3) / K, Lf = Lmax * (tk.ls || 1), ox = oxMin + (Lmax - Lf) * K / 2;
+      if (Lf < 50) { G.bad.push('the time axis is only ' + Math.round(Lf * K) + ' px wide'); }
+      var pos = function (bb, a, zz) { return { x: ox - sf * K * bb + K * a, y: (sf ? 0.5 : 1) * bb + 0.5 * a - (zz || 0) }; };
+      var bands = [], lanesXY = [];
+      for (k2 = 0; k2 < nl; k2++) {
+        var S = pos(b[k2], 0, G.Ht), E = pos(b[k2], Lf, G.Ht), vbx = sf ? K * G.Wt / 2 : 0;
+        bands.push({ m: SL, c: S.y - SL * S.x, a: G.Wt / 2, b: G.Wt / 2 + G.Ht, x0: S.x - vbx - 2, x1: E.x + vbx + 2 });
+        lanesXY.push([S, E]);
       }
-      if (!fail) plan = { lv: lv, steps: cur };
+      var rb = null;
+      if (G.ruler) { var RS = pos(bR, 0, G.Hr), RE = pos(bR, Lf, G.Hr), rvx = sf ? K * G.Wr / 2 : 0; rb = { m: SL, c: RS.y - SL * RS.x, a: G.Wr / 2, b: G.Wr / 2 + G.Hr, x0: RS.x - rvx - 2, x1: RE.x + rvx + 2 }; bands.push(rb); }
+      var steps = {}, fail = false;
+      for (si = run.from; si <= run.to && !fail; si++) {
+        var sn2 = M.steps[si].sn, items = [], fixed = [], aOf = function (v) { return (v - lo) / (hi - lo) * Lf; };
+        sn2.events.forEach(function (e, i) {
+          var ln = sn2.lanes.map(function (l) { return l.id; }).indexOf(e.lane), C = pos(b[ln], aOf(e.at), G.Ht), ls = wrap(e.text, G.mw, LABEL_LINES, wT) || (G.bad.push('the text "' + e.text + '" does not fit the stage'), [e.text]), top = e.result ? G.cubeTop : G.z + G.s / 2, sw = e.result ? 1.1 : 1;
+          items.push({ x: C.x, y: C.y, w: Math.max.apply(null, ls.map(wT)), h: ls.length * lhT, lines: ls, ln: ln, top: top });
+          fixed.push({ x0: C.x - K * G.s * sw - 1, x1: C.x + K * G.s * sw + 1, y0: C.y - top - 1, y1: C.y + G.s * sw / 2 + 1, ev: i });
+        });
+        sn2.lanes.forEach(function (l, i) { // the lane name: above the first block on a phone, left of the track on a wide stage
+          var S0 = lanesXY[i][0];
+          if (narrow) fixed.push({ x0: area.x0 - 2, x1: area.x0 + wname[i] + 2, y0: nameTop(S0, wname[i], G.Wt / 2 + G.Ht, area.x0), y1: nameTop(S0, wname[i], G.Wt / 2 + G.Ht, area.x0) + lhN, ev: -1 });
+          else fixed.push({ x0: S0.x - K * G.Wt / 2 - 10 - wname[i] - 2, x1: S0.x - K * G.Wt / 2 - 8, y0: S0.y - lhN / 2, y1: S0.y + lhN / 2, ev: -1 });
+        });
+        var res = placeAll(items, G, G.lim, lvU, lvD, bands, fixed);
+        if (!res) { fail = true; break; }
+        steps[si] = { items: items, res: res };
+      }
+      if (!fail) plan = { lv: lvU + lvD, lvU: lvU, lvD: lvD, steps: steps, b: b, bR: bR, ox: ox, Lf: Lf, bands: bands };
     }
-    if (!plan) { G.bad.push('the event texts do not fit without overlap'); plan = { lv: 6, steps: {} }; }
-    G.plan = plan;
-    // the levels used above and below each lane, over the run
-    G.up = [0, 0]; G.dn = [0, 0];
-    Object.keys(plan.steps).forEach(function (s) { var per = plan.steps[s]; Object.keys(per).forEach(function (id) {
-      var li = M.steps[s].sn.lanes.map(function (l) { return l.id; }).indexOf(id);
-      per[id].res.forEach(function (p) { if (p.side === 'above') G.up[li] = Math.max(G.up[li], p.level + 1); else G.dn[li] = Math.max(G.dn[li], p.level + 1); });
-    }); });
-    // y from the top of the drawing (0)
-    var y = 2; G.tri = kk(scr, 8); G.laneY = []; G.labY = [];
-    for (var li = 0; li < nl; li++) {
-      if (narrow) { G.labY.push(y + lhN / 2); y += lhN + sp(scr, 4); }
-      if (li === 0) { y += G.tri + 2; G.curTop = y; } // the cursor starts under its marker, at the top of the label levels of the first lane
-      y += G.up[li] ? G.up[li] * G.LH : 0;
-      G.laneY.push(y + G.R + 4);
-      y = G.laneY[li] + G.R + 4 + (G.dn[li] ? G.dn[li] * G.LH : 0);
-      if (li < nl - 1) y += sp(scr, 14);
+    if (!plan) { G.bad.push('the event texts do not fit without overlap'); plan = { lv: 8, steps: {}, b: [0, G.Wt + 40], bR: 90, ox: area.x0 + 40, Lf: 100, bands: [] }; }
+    G.plan = plan; G.b = plan.b; G.bR = plan.bR; G.ox = plan.ox; G.Lf = plan.Lf;
+    G.pos = function (bb, a, zz, oy) { return { x: G.ox - G.sf * K * bb + K * a, y: (oy || 0) + (G.sf ? 0.5 : 1) * bb + 0.5 * a - (zz || 0) }; };
+    G.aOf = function (v) { return (v - G.lo) / (G.hi - G.lo) * G.Lf; };
+    // the cursor: a glass plane across every lane and a post behind the first lane
+    G.bBack = -(G.Wt / 2 + 6); G.bFront = (G.ruler ? G.bR + G.Wr / 2 : G.b[nl - 1] + G.Wt / 2) + 6;
+    G.Hp = Math.round(G.cubeTop + 4); G.Hpost = G.Hp + 10; G.head = Math.round(G.R * 0.55); // the post stands at the front end of the plane, where no label is
+    // the extent above and below the lane 0 line (oy = 0): the labels, the post and the cubes on top; the ruler, its numbers and its name below
+    var top = Math.min(G.pos(G.bBack, 0, G.Hp).y, G.pos(0, 0, G.cubeTop + G.Ht).y), bot = G.pos(G.b[nl - 1], G.Lf, 0).y + G.Wt / 2 + G.Ht, botL = -Infinity;
+    Object.keys(plan.steps).forEach(function (s) { plan.steps[s].res.forEach(function (p) { top = Math.min(top, p.box.y0); botL = Math.max(botL, p.box.y1); }); });
+    G.top = top - 2;
+    G.axisLine = null;
+    if (G.ruler) {
+      var edge0 = G.pos(G.bR + G.Wr / 2, 0, 0); G.axisLine = { m: SL, c: edge0.y - SL * edge0.x };
+      bot = G.pos(G.bR, G.Lf, 0).y + G.Wr / 2 + G.Hr;
+      G.tickBox = [];
+      G.tickV.forEach(function (v) {
+        var a = G.aOf(v), T = G.pos(G.bR + G.Wr / 2 + G.tickLen, a, 0), w = tickW, x1 = T.x + w / 2, y0 = Math.max(T.y + 4, SL * x1 + G.axisLine.c + 4);
+        bot = Math.max(bot, y0 + lhT);
+      });
+      G.tickBottom = bot;
+      if (G.hasX && (narrow || !G.hasTicks)) bot += lhT + 2; // on a wide stage the name of the axis stands left of the first number
     }
-    G.lanesBottom = y;
-    G.hasTicks = false; G.hasX = false;
-    for (si = run.from; si <= run.to; si++) { if (M.steps[si].sn.ticks.length) G.hasTicks = true; if (M.steps[si].sn.xname) G.hasX = true; }
-    G.axisY = y + sp(scr, 10);
-    G.bottom = G.axisY + 2;
-    if (G.hasTicks) G.bottom = G.axisY + G.tickLen + 3 + lhT;
-    if (G.hasX) G.xTop = G.bottom + (G.hasTicks ? 2 : 4), G.bottom = G.xTop + lhT;
+    G.bottom = Math.max(bot, botL + 2);
+    for (si = run.from; si <= run.to; si++) if (M.steps[si].sn.caption) G.hasCap = true;
     G.capTop = G.bottom + sp(scr, 12);
     G.dur = DUR_MS;
+    G.tickW = tickW;
     return G;
   }
 
   /* ---------- one step on the geometry ---------- */
   function buildStep(sn, si, G, scr, ms, area, W, capOn, oy, plan) {
-    var pxN = scr.name, pxT = scr.pill, lhT = G.lhT, texts = [], dropped = [], events = [], leaders = [], boxes = [], dur = G.dur, lim = { x0: area.x0, x1: area.x1 };
+    var pxN = scr.name, pxT = scr.pill, lhT = G.lhT, texts = [], dropped = [], events = [], leaders = [], boxes = [], dur = G.dur, lim = { x0: area.x0, x1: area.x1 }, sf = G.sf, nl = sn.lanes.length;
     function wT(t) { return ms(t, pxT, 'monoB'); }
-    sn.lanes.forEach(function (ln, li) {
-      var ly = G.laneY[li] + oy;
-      // the lane name: left of the line on a wide stage, above it on a phone
-      if (G.narrow) texts.push(pt(ms, 'lane:' + ln.id, ln.label, 'tn', pxN, 'name', area.x0, G.labY[li] + oy, 'start', 0, 250, lim));
-      else texts.push(pt(ms, 'lane:' + ln.id, ln.label, 'tn', pxN, 'name', area.x0, ly, 'start', 0, 250, lim));
+    function pos(b, a, zz) { return G.pos(b, a, zz, oy); }
+    var lanes = sn.lanes.map(function (ln, li) {
+      var S = pos(G.b[li], 0, G.Ht), E = pos(G.b[li], G.Lf, G.Ht);
+      // the lane name: left of the track on a wide stage, above its start on a phone
+      if (G.narrow) texts.push(pt(ms, 'lane:' + ln.id, ln.label, 'tn', pxN, 'name', area.x0, nameTop(S, G.wname[li], G.Wt / 2 + G.Ht, area.x0) + G.lhN / 2, 'start', 0, 250, lim));
+      else texts.push(pt(ms, 'lane:' + ln.id, ln.label, 'tn', pxN, 'name', S.x - K * G.Wt / 2 - 10, S.y, 'end', 0, 250, lim));
+      return { key: ln.id, x0: S.x, y0: S.y, x1: E.x, y1: E.y };
     });
-    var per = plan || {};
-    sn.lanes.forEach(function (ln, li) {
-      var pl = per[ln.id]; if (!pl) return;
-      var ly = G.laneY[li] + oy;
-      pl.res.forEach(function (p, q) {
-        var e = pl.es[q][0], idx = pl.es[q][1], lines = pl.lines[q], ex = G.xOf(e.at), key = e.id;
-        events.push({ key: key, idx: idx, lane: ln.id, x: ex, y: ly, result: e.result, at: e.at });
-        boxes.push({ x0: ex - G.R, x1: ex + G.R, y0: ly - G.R, y1: ly + G.R, what: 'the dot of "' + e.text + '"' });
-        var top = ly + p.box.y0;
-        lines.forEach(function (t, k) { texts.push(Object.assign(pt(ms, 'ev:' + key + (lines.length > 1 ? '#' + k : ''), t, e.result ? 'tr' : 'tl', pxT, 'monoB', p.cx, top + (k + 0.5) * lhT, 'middle', 0, 0, lim), { ek: key })); });
-        if (p.ld) leaders.push({ key: key, x: ex, y0: ly + Math.min(p.ld.y0, p.ld.y1), y1: ly + Math.max(p.ld.y0, p.ld.y1) });
+    var per = plan || { items: [], res: [] };
+    sn.events.forEach(function (e, i) {
+      var it = per.items[i], p = per.res[i]; if (!it || !p) return;
+      var ln = it.ln, C = pos(G.b[ln], G.aOf(e.at), G.Ht), key = e.id, top = p.box.y0 + oy;
+      events.push({ key: key, idx: i, lane: sn.lanes[ln].id, x: C.x, y: C.y, a: G.aOf(e.at), result: e.result, at: e.at });
+      boxes.push({ x0: C.x - K * G.s * (e.result ? 1.1 : 1), x1: C.x + K * G.s * (e.result ? 1.1 : 1), y0: C.y - it.top, y1: C.y + G.s * (e.result ? 1.1 : 1) / 2, what: 'the block of "' + e.text + '"' });
+      it.lines.forEach(function (t, k) { texts.push(Object.assign(pt(ms, 'ev:' + key + (it.lines.length > 1 ? '#' + k : ''), t, e.result ? 'tr' : 'tl', pxT, 'monoB', p.cx, top + (k + 0.5) * lhT, 'middle', 0, 0, lim), { ek: key })); });
+      if (p.ld) leaders.push({ key: key, x: C.x, y0: p.ld.y0 + oy, y1: p.ld.y1 + oy });
+    });
+    // the ruler and its numbers
+    var axis = null, grid = [], ticks = [];
+    if (G.ruler) {
+      var S2 = pos(G.bR, 0, G.Hr), E2 = pos(G.bR, G.Lf, G.Hr);
+      axis = { x0: S2.x, y0: S2.y, x1: E2.x, y1: E2.y, ticks: [] };
+      sn.ticks.forEach(function (v) {
+        var a = G.aOf(v), t0 = pos(G.bR + G.Wr / 2, a, 0), T = pos(G.bR + G.Wr / 2 + G.tickLen, a, 0), tx = numText(v) + unitStr(sn.unit), w = wT(tx), x1 = T.x + w / 2, y0 = Math.max(T.y + 4, SL * x1 + G.axisLine.c + oy + 4);
+        texts.push(pt(ms, 'tk:' + numText(v), tx, 'pt', pxT, 'monoB', T.x, y0 + lhT / 2, 'middle', 0, 0, lim));
+        axis.ticks.push({ x0: t0.x, y0: t0.y, x1: T.x, y1: T.y });
+        var g0 = pos(G.bBack, a, 0), g1 = pos(G.bR + G.Wr / 2, a, 0); grid.push({ x0: g0.x, y0: g0.y, x1: g1.x, y1: g1.y });
       });
-    });
-    var ticks = sn.ticks.map(function (v) {
-      var x = G.xOf(v), t = numText(v) + unitStr(sn.unit);
-      texts.push(pt(ms, 'tk:' + numText(v), t, 'pt', pxT, 'monoB', x, G.axisY + oy + G.tickLen + 3 + lhT / 2, 'middle', 0, 0, lim));
-      return { x: x, v: v };
-    });
-    if (sn.xname) texts.push(pt(ms, 'xname', sn.xname, 'px', pxT, 'monoB', G.px1 + G.m, G.xTop + oy + lhT / 2, 'end', 0, 250, lim));
-    var tboxes = texts.map(function (t) { return t.box; });
-    ticks.forEach(function (tk) { tk.segs = cut(tk.x, G.laneY[0] + oy, G.axisY + oy, tboxes, 4); });
+      if (sn.xname) {
+        if (G.narrow || !sn.ticks.length) texts.push(pt(ms, 'xname', sn.xname, 'px', pxT, 'monoB', area.x1, G.tickBottom + oy + 2 + lhT / 2, 'end', 0, 250, lim));
+        else { var tf = texts.filter(function (t) { return t.key.indexOf('tk:') === 0; })[0]; texts.push(pt(ms, 'xname', sn.xname, 'px', pxT, 'monoB', tf.box.x0 - 10, tf.cy, 'end', 0, 250, lim)); }
+      }
+    }
     if (sn.caption) {
       var cl = capOn ? wrap(sn.caption, W, CAP_LINES, wT) : null;
       if (!cl) dropped.push({ kind: 'caption', row: 'Caption', text: sn.caption });
       else cl.forEach(function (t, q) { texts.push(pt(ms, 'cap' + (cl.length > 1 ? '#' + q : ''), t, 'g', pxT, 'monoB', (area.x0 + area.x1) / 2, G.capTop + oy + (q + 0.5) * lhT, 'middle', dur - 400, dur - 100, lim)); });
     }
-    var nowX = sn.now >= 0 ? G.xOf(sn.events[sn.now].at) : G.px0;
-    return { texts: texts, dropped: dropped, events: events, leaders: leaders, ticks: ticks, boxes: boxes, nowX: nowX, now: sn.now };
+    var nowA = sn.now >= 0 ? G.aOf(sn.events[sn.now].at) : 0;
+    return { texts: texts, dropped: dropped, events: events, leaders: leaders, lanes: lanes, axis: axis, grid: grid, boxes: boxes, nowA: nowA, now: sn.now };
   }
 
   /* ---------- the problems of a layout: the layout's own proof ---------- */
@@ -328,14 +377,18 @@
     G.bad.forEach(function (m) { out.push(m); });
     L.texts.forEach(function (t) { inside(t.box, '"' + t.text + '"'); });
     L.boxes.forEach(function (b) { inside(b, b.what); });
-    inside({ x0: G.px0, x1: G.px1, y0: G.axisY + L.oy - 2, y1: G.axisY + L.oy + 2 }, 'the time axis');
+    L.lanes.forEach(function (l) { inside({ x0: Math.min(l.x0, l.x1) - K * G.Wt / 2 * G.sf, x1: Math.max(l.x0, l.x1) + K * G.Wt / 2 * G.sf, y0: Math.min(l.y0, l.y1) - G.Wt / 2, y1: Math.max(l.y0, l.y1) + G.Wt / 2 + G.Ht }, 'the lane ' + l.key); });
+    if (L.axis) inside({ x0: L.axis.x0 - K * G.Wr / 2 * G.sf, x1: L.axis.x1 + K * G.Wr / 2 * G.sf, y0: L.axis.y0 - G.Wr / 2, y1: L.axis.y1 + G.Wr / 2 + G.Hr }, 'the time axis');
+    var bands = L.lanes.map(function (l, k) { return { m: SL, c: l.y0 - SL * l.x0, a: G.Wt / 2, b: G.Wt / 2 + G.Ht, x0: l.x0 - K * G.Wt / 2 * G.sf - 2, x1: l.x1 + K * G.Wt / 2 * G.sf + 2 }; });
     for (i = 0; i < L.texts.length; i++) {
+      var tb = L.texts[i].box, nm = L.texts[i].key.indexOf('lane:') === 0;
       for (j = i + 1; j < L.texts.length; j++) {
-        if (hit(L.texts[i].box, L.texts[j].box, 0)) out.push('"' + L.texts[i].text + '" overlaps "' + L.texts[j].text + '"');
-        else if (L.texts[i].ek !== undefined && L.texts[j].ek !== undefined && L.texts[i].ek !== L.texts[j].ek && hit(L.texts[i].box, L.texts[j].box, MIN_GAP)) out.push('"' + L.texts[i].text + '" is less than ' + MIN_GAP + ' px from "' + L.texts[j].text + '"');
+        if (hit(tb, L.texts[j].box, 0)) out.push('"' + L.texts[i].text + '" overlaps "' + L.texts[j].text + '"');
+        else if (L.texts[i].ek !== undefined && L.texts[j].ek !== undefined && L.texts[i].ek !== L.texts[j].ek && hit(tb, L.texts[j].box, MIN_GAP)) out.push('"' + L.texts[i].text + '" is less than ' + MIN_GAP + ' px from "' + L.texts[j].text + '"');
       }
-      L.boxes.forEach(function (b) { if (hit(L.texts[i].box, b, 0)) out.push('"' + L.texts[i].text + '" overlaps ' + b.what); });
-      L.leaders.forEach(function (ld) { var b = L.texts[i].box; if (L.texts[i].ek !== ld.key && ld.x > b.x0 && ld.x < b.x1 && ld.y1 > b.y0 && ld.y0 < b.y1) out.push('the line to "' + ld.key + '" crosses "' + L.texts[i].text + '"'); });
+      L.boxes.forEach(function (b) { if (hit(tb, b, 0)) out.push('"' + L.texts[i].text + '" overlaps ' + b.what); });
+      if (L.texts[i].ek !== undefined) bands.forEach(function (bd) { if (bandHit(tb, bd, 0)) out.push('"' + L.texts[i].text + '" overlaps a track'); });
+      L.leaders.forEach(function (ld) { if (L.texts[i].ek !== ld.key && ld.x > tb.x0 && ld.x < tb.x1 && ld.y1 > tb.y0 && ld.y0 < tb.y1) out.push('the line to "' + ld.key + '" crosses "' + L.texts[i].text + '"'); });
     }
     var seen = Object.create(null); return out.filter(function (m) { if (seen[m]) return false; seen[m] = 1; return true; });
   }
@@ -354,17 +407,16 @@
   function allFit(res) { for (var s in res.layouts) if (!res.layouts[s].fits) return false; return true; }
   function anyDropped(res) { for (var s in res.layouts) if (res.layouts[s].dropped.length) return true; return false; }
   function place(M, run, o, scr, ms, area, W, narrow, tk) {
-    var G = runGeom(M, run, o, scr, ms, area, W, narrow), res = { mode: narrow ? 'tall' : 'wide', layouts: {} }, avail = area.y1 - area.y0, hasCap = false, si, capOn, used, dy, oy, capH = 0;
-    for (si = run.from; si <= run.to; si++) if (M.steps[si].sn.caption) hasCap = true;
+    var G = runGeom(M, run, o, scr, ms, area, W, narrow, tk), res = { mode: narrow ? 'tall' : 'wide', layouts: {} }, avail = area.y1 - area.y0, hasCap = !!G.hasCap, si, capOn, used, dy, oy, capH = 0;
     for (si = run.from; si <= run.to; si++) buildStep(M.steps[si].sn, si, G, scr, ms, area, W, true, 0, G.plan.steps[si]).texts.forEach(function (t) { if (t.cls === 'g') capH = Math.max(capH, t.box.y1 - G.capTop); });
-    capOn = hasCap && G.bottom + (capH ? G.capTop - G.bottom + capH : 0) + 4 <= avail;
-    used = Math.ceil((capOn ? G.capTop + capH : G.bottom) + 4);
+    capOn = hasCap && G.bottom - G.top + (capH ? G.capTop - G.bottom + capH : 0) + 4 <= avail;
+    used = Math.ceil((capOn ? G.capTop + capH : G.bottom) - G.top + 4);
     dy = o.screen === 'phone' ? 0 : Math.max(0, Math.floor((avail - used) * 0.5)); if (!isFinite(dy)) dy = 0;
-    oy = area.y0 + dy;
+    oy = area.y0 + dy - G.top + 2;
     for (si = run.from; si <= run.to; si++) {
       var sn = M.steps[si].sn, B = buildStep(sn, si, G, scr, ms, area, W, capOn, oy, G.plan.steps[si]), L = {
-        type: 'timeline', step: si, run: run.from, mode: res.mode, size: 'k' + tk.k + (tk.g ? 'c' : ''), bars: [], lines: [], texts: B.texts, dropped: B.dropped, minBar: 0, area: area, W: o.W, H: o.H, scr: o.screen, used: used, need: o.top + used + o.bottom, first: null,
-        G: G, oy: oy, events: B.events, leaders: B.leaders, ticks: B.ticks, boxes: B.boxes, nowX: B.nowX, now: B.now, dur: G.dur, hasCap: !!sn.caption, lanes: sn.lanes.map(function (l, i) { return { key: l.id, y: G.laneY[i] + oy }; })
+        type: 'timeline', step: si, run: run.from, mode: res.mode, size: 'k' + tk.k + (tk.g ? 'c' : '') + (tk.ls ? 'l' : ''), bars: [], lines: [], texts: B.texts, dropped: B.dropped, minBar: 0, area: area, W: o.W, H: o.H, scr: o.screen, used: used, need: o.top + used + o.bottom, first: null,
+        G: G, oy: oy, events: B.events, leaders: B.leaders, lanes: B.lanes, axis: B.axis, grid: B.grid, boxes: B.boxes, nowA: B.nowA, now: B.now, dur: G.dur, hasCap: !!sn.caption
       };
       L.problems = problems(L, area); L.fits = !L.problems.length;
       res.layouts[si] = L;
@@ -387,30 +439,31 @@
   // The time (ms) the cursor needs to pass a fraction f of its way: the cursor eases out, so this is the inverse of outE.
   function frac(a, b) { return b === 0 ? 1 : a / b; }
   function passAt(f) { return MOVE_MS * (1 - Math.pow(1 - clamp01(f), 1 / 3)); }
+  // The glass plane and the post of the cursor at the time position a (the floor axis): the screen points the view draws.
+  function cursorAt(L, a) {
+    var G = L.G, oy = L.oy, p = function (b, zz) { return G.pos(b, a, zz, oy); }, q = [p(G.bBack, 0), p(G.bFront, 0), p(G.bFront, G.Hp), p(G.bBack, G.Hp)], base = p(G.bFront - 3, 0), foot = p(G.bFront - 3, 0);
+    return { a: a, plane: q, post: { x: base.x, y: base.y, h: G.Hpost, head: G.head }, foot: foot, x: base.x };
+  }
   // The drawing at time t (ms) of layout L. prev: the layout of the step before in the same run (the cursor starts where it stood), else the cursor starts at the start of the axis.
   function frameAtT(L, t, prev) {
-    var G = L.G, x0 = prev ? prev.nowX : G.px0, x1 = L.nowX, cx = lerp(x0, x1, outE(clamp01(t / MOVE_MS))), pidx = prev ? prev.now : -1, pe = prev ? byKey(prev.events, 'key') : Object.create(null), evOp = Object.create(null), events = [], texts = [];
+    var G = L.G, a0 = prev ? prev.nowA : 0, a1 = L.nowA, ca = lerp(a0, a1, outE(clamp01(t / MOVE_MS))), pidx = prev ? prev.now : -1, pe = prev ? byKey(prev.events, 'key') : Object.create(null), evOp = Object.create(null), events = [], texts = [];
     L.events.forEach(function (e) {
       var now = e.idx <= L.now, was = !!pe[e.key] && pe[e.key].idx <= pidx, op;
       if (now && was) op = 1;
-      else if (now) { var tn = passAt(frac(e.x - x0, x1 - x0)); op = fade(t, tn, tn + FADE_MS); } // the cursor walks forward: the event shows as it arrives
-      else if (was) { var tw = passAt(frac(x0 - e.x, x0 - x1)); op = 1 - fade(t, tw, tw + FADE_MS); } // the cursor walks back: the event goes as it leaves
+      else if (now) { var tn = passAt(frac(e.a - a0, a1 - a0)); op = fade(t, tn, tn + FADE_MS); } // the cursor walks forward: the event shows as it arrives
+      else if (was) { var tw = passAt(frac(a0 - e.a, a0 - a1)); op = 1 - fade(t, tw, tw + FADE_MS); } // the cursor walks back: the event goes as it leaves
       else op = 0;
       evOp[e.key] = op;
-      events.push({ key: e.key, x: e.x, y: e.y, result: e.result, op: op, r: G.R * (e.result ? 1.35 : 1) * (0.5 + 0.5 * op) });
+      events.push({ key: e.key, x: e.x, y: e.y, a: e.a, result: e.result, op: op, sc: 0.5 + 0.5 * op });
     });
     L.texts.forEach(function (x) {
       var op = x.ek !== undefined ? evOp[x.ek] : fade(t, x.f0, x.f1);
       texts.push({ key: x.key, text: x.text, cls: x.cls, px: x.px, x: x.x, cy: x.cy, anchor: x.anchor, own: '', op: op, font: x.font });
     });
-    var shown = L.texts.filter(function (x) { return x.ek !== undefined ? evOp[x.ek] > 0.3 : x.cls === 'tn'; }).map(function (x) { return x.box; });
-    var y0 = G.curTop + L.oy, y1 = G.hasTicks || G.hasX ? G.axisY + L.oy : G.lanesBottom + L.oy;
     var d = {
-      op: 1, k: G.k, R: G.R, tri: G.tri,
-      lanes: L.lanes.map(function (l) { return { key: l.key, x0: G.px0 - G.R, x1: G.px1 + G.R, y: l.y }; }),
-      grid: L.ticks.map(function (tk) { return { x: tk.x, segs: tk.segs }; }),
-      axis: G.hasTicks || G.hasX ? { x0: G.px0 - G.R, x1: G.px1 + G.R, y: G.axisY + L.oy, len: G.tickLen, ticks: L.ticks.map(function (tk) { return tk.x; }) } : null,
-      cursor: { x: cx, y0: y0, y1: y1, segs: cut(cx, y0, y1, shown, 3), tri: G.tri },
+      op: 1, k: G.k, sf: G.sf, R: G.R, Wt: G.Wt, Ht: G.Ht, s: G.s, z: G.z, Wr: G.Wr, Hr: G.Hr,
+      lanes: L.lanes, grid: L.grid, axis: L.axis,
+      cursor: cursorAt(L, ca),
       events: events,
       leaders: L.leaders.map(function (l) { return { key: l.key, x: l.x, y0: l.y0, y1: l.y1, op: evOp[l.key] }; })
     };

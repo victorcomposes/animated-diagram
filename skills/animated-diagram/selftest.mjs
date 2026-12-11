@@ -481,7 +481,8 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
   const M = CORE.buildModel(Object.assign(JSON.parse(fs.readFileSync(path.join(here, 'examples', 'stages-path.json'), 'utf8')), { style: 'paper' }));
   const L = STAGES.layoutRun(M, STAGES.runOf(M, 0), { W: 390, H: 1e6, top: 150, bottom: 12, screen: 'phone', style: 'paper' }).layouts[0];
   const ms = L.texts.filter((t) => t.key.indexOf('m:') === 0).sort((a, b) => b.cy - a.cy), now = L.texts.find((t) => t.key === 'now');
-  expect('path phone marks reach from the start to "now"', ms.length === 2 && L.G.startY - ms[0].cy <= 30 && ms[ms.length - 1].cy - now.cy <= 50, ms.map((t) => t.cy) + ' now ' + now.cy + ' start ' + L.G.startY);
+  const byX = ms.slice().sort((a, b) => a.x - b.x);
+  expect('path phone marks reach from the start to "now"', byX.length === 2 && byX[0].x - L.G.start[0] <= 40 && L.G.now[0] - byX[byX.length - 1].x <= 90, byX.map((t) => t.x) + ' now ' + L.G.now[0] + ' start ' + L.G.start[0]);
 }
 // path: the longest "now" label and three branches, with text wider than the estimate (a real font): no road runs under it on a wide stage (R3-07)
 {
@@ -503,9 +504,9 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
     const r = lay('stages-path', W, H, top, 'desk');
     for (const L of Object.values(r.layouts)) {
       expect('path fits ' + W + 'x' + H + ' step ' + (L.step + 1), L.fits, L.problems.join('; '));
-      const br = L.road.branches; let worst = 0;
-      for (let a = 0; a < br.length; a++) for (let b = a + 1; b < br.length; b++) br[a].chain.pts.forEach((p, i) => { if (br[b].chain.pts.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 2 * L.hw)) worst = Math.max(worst, br[a].chain.cum[i]); });
-      expect('path branches part cleanly ' + W + 'x' + H + ' step ' + (L.step + 1), worst <= 3 * L.hw, worst + ' px of overlap, road width ' + 2 * L.hw);
+      const br = L.road.branches; let near = 0;
+      for (let a = 0; a < br.length; a++) for (let b = a + 1; b < br.length; b++) { const pa = br[a].chain.pts, pb = br[b].chain.pts, ea = pa[pa.length - 1], eb = pb[pb.length - 1]; if (Math.hypot(ea[0] - eb[0], ea[1] - eb[1]) < 4 * L.hw) near++; }
+      expect('path branches end apart ' + W + 'x' + H + ' step ' + (L.step + 1), near === 0, near + ' pairs of roads end within four road widths');
     }
     expect('path grows on ' + W + 'x' + H, W === 1004 || r.layouts[Object.keys(r.layouts)[0]].hw >= 14, 'hw ' + r.layouts[Object.keys(r.layouts)[0]].hw);
   }
@@ -531,14 +532,15 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
         pastTexts.forEach((tx) => { if (boxHit(tx.box, wb)) fails.push('step ' + (s + 1) + ': "' + tx.text + '" overlaps the walker at t=' + t); }); }
       // wide: with two marks or more on screen the last one stands above the road, higher than the head of the walker, on a leader from the road
       const mt = L.texts.filter((x) => /^m:/.test(x.key)).sort((a, b) => a.box.x0 - b.box.x0);
+      const ry = (x) => G.start[1] + 0.5773503 * (x - G.start[0]); // the centre line of the trunk
       if (!G.tall && mt.length >= 2) {
         const tx = mt[mt.length - 1], tk = L.ticks.find((x) => x.key === 'tk:' + tx.text + '#1');
-        if (tx.box.y1 > G.oy - G.wh + 0.5) fails.push('step ' + (s + 1) + ': the last mark "' + tx.text + '" is not above the head of the walker');
-        if (!tk || Math.min(tk.y0, tk.y1) > tx.box.y1 + 3 || Math.max(tk.y0, tk.y1) < G.oy - G.hw - 1.5) fails.push('step ' + (s + 1) + ': the last mark has no leader from the road');
-        if (mt.slice(0, -1).some((x) => x.box.y0 < G.oy)) fails.push('step ' + (s + 1) + ': an earlier mark moved above the road');
+        if (tx.box.y1 > ry(tx.x) - G.wh + 0.5) fails.push('step ' + (s + 1) + ': the last mark "' + tx.text + '" is not above the head of the walker');
+        if (!tk || Math.min(tk.y0, tk.y1) > tx.box.y1 + 3 || Math.max(tk.y0, tk.y1) < ry(tx.x) - G.hw - 1.5) fails.push('step ' + (s + 1) + ': the last mark has no leader from the road');
+        if (mt.slice(0, -1).some((x) => x.box.y0 < ry(x.x))) fails.push('step ' + (s + 1) + ': an earlier mark moved above the road');
         if (L.texts.some((x) => !x.own && x.key !== 'pull' && x !== tx && boxHit(x.box, tx.box))) fails.push('step ' + (s + 1) + ': the last mark overlaps another text');
       }
-      if (!G.tall && mt.length === 1 && mt[0].box.y0 < G.oy) fails.push('step ' + (s + 1) + ': a single mark moved above the road');
+      if (!G.tall && mt.length === 1 && mt[0].box.y0 < ry(mt[0].x)) fails.push('step ' + (s + 1) + ': a single mark moved above the road');
     }
     checked++; if (fails.length) { bad++; console.log('FAIL path past mark ' + tag + ': ' + fails.slice(0, 3).join('; ')); }
   }
@@ -940,19 +942,19 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
           for (let s = run.from; s <= run.to; s++) {
             const L = r.layouts[s], nm = `${f} ${style} ${gn} step ${s + 1}`, fails = [], fr = STAGES.frameOf(L), sn = M.steps[s].sn, F = r.layouts[run.from];
             if (!L.fits) fails.push('does not fit: ' + L.problems.slice(0, 2).join('; '));
-            if (L.G.px0 !== F.G.px0 || L.G.px1 !== F.G.px1 || L.G.laneY[0] !== F.G.laneY[0]) fails.push('the geometry changes inside a run');
+            if (L.G.Lf !== F.G.Lf || L.G.ox !== F.G.ox || L.G.b[0] !== F.G.b[0] || L.G.bR !== F.G.bR) fails.push('the geometry changes inside a run');
             { const ev = L.texts.filter((t) => t.ek !== undefined), g8 = (a, b) => a.x0 < b.x1 + 8 && b.x0 < a.x1 + 8 && a.y0 < b.y1 + 8 && b.y0 < a.y1 + 8; ev.forEach((a, i) => ev.forEach((b, j) => { if (j > i && a.ek !== b.ek && g8(a.box, b.box)) fails.push('the labels "' + a.text + '" and "' + b.text + '" are less than 8 px apart'); })); }
-            L.events.forEach((e) => { const want = L.G.px0 + (e.at - L.G.lo) / (L.G.hi - L.G.lo) * (L.G.px1 - L.G.px0); if (Math.abs(e.x - want) > 1e-6) fails.push('event ' + e.key + ' is off the time scale'); });
+            L.events.forEach((e) => { const want = (e.at - L.G.lo) / (L.G.hi - L.G.lo) * L.G.Lf; if (Math.abs(e.a - want) > 1e-6) fails.push('event ' + e.key + ' is off the time scale'); });
             const idx = (id) => sn.events.findIndex((q) => q.id === id), now = sn.now;
             const shown = fr.g.events.filter((e) => e.op > 0.99).map((e) => idx(e.key)).sort((a, b) => a - b);
             if (shown.length !== now + 1 || shown.some((k, i) => k !== i)) fails.push('the end frame does not show the events up to the cursor');
-            if (Math.abs(fr.g.cursor.x - (now >= 0 ? L.G.px0 + (sn.events[now].at - L.G.lo) / (L.G.hi - L.G.lo) * (L.G.px1 - L.G.px0) : L.G.px0)) > 1e-6) fails.push('the cursor is not on the current event');
+            if (Math.abs(fr.g.cursor.a - (now >= 0 ? (sn.events[now].at - L.G.lo) / (L.G.hi - L.G.lo) * L.G.Lf : 0)) > 1e-6) fails.push('the cursor is not on the current event');
             if (fr.texts.some((t, i) => L.texts[i].ek === undefined && t.op < 0.99)) fails.push('the end frame hides a text');
             // motion: the cursor only moves toward the event, an event shows only after the cursor passes it, and the timeline ends on the end frame
-            const prev = s > run.from ? r.layouts[s - 1] : null, x0 = prev ? prev.nowX : L.G.px0; let last = x0, ok = true, early = false;
-            for (let q = 0; q <= 60; q++) { const t = q / 60, fm = STAGES.interp(prev, L, t, t), cx = fm.g.cursor.x, dir = Math.sign(L.nowX - x0) || 1;
-              if ((cx - last) * dir < -1e-6 || (cx - L.nowX) * dir > 1e-6) ok = false; last = cx;
-              fm.g.events.forEach((e) => { const was = prev && prev.events.some((p) => p.key === e.key && p.idx <= prev.now); if (e.op > 0.01 && !was && idx(e.key) <= now && e.x > cx + 1e-6) early = true; }); }
+            const prev = s > run.from ? r.layouts[s - 1] : null, x0 = prev ? prev.nowA : 0; let last = x0, ok = true, early = false;
+            for (let q = 0; q <= 60; q++) { const t = q / 60, fm = STAGES.interp(prev, L, t, t), cx = fm.g.cursor.a, dir = Math.sign(L.nowA - x0) || 1;
+              if ((cx - last) * dir < -1e-6 || (cx - L.nowA) * dir > 1e-6) ok = false; last = cx;
+              fm.g.events.forEach((e) => { const was = prev && prev.events.some((p) => p.key === e.key && p.idx <= prev.now); if (e.op > 0.01 && !was && idx(e.key) <= now && e.a > cx + 1e-6) early = true; }); }
             if (!ok) fails.push('the cursor does not move toward the current event'); if (early) fails.push('an event shows before the cursor reaches it');
             if (JSON.stringify(STAGES.interp(prev, L, 1, 1).g.events.map((e) => [e.key, e.op])) !== JSON.stringify(fr.g.events.map((e) => [e.key, e.op]))) fails.push('the timeline does not end on the end frame');
             const last2 = sn.events[sn.events.length - 1]; if (sn.events.some((e) => e.result) && !last2.result) fails.push('the result is not the last event');

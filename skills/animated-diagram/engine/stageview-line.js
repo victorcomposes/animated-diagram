@@ -6,8 +6,8 @@
   root.AD_STAGEVIEW_LINE = function (env, svg, before) {
     var SV = env.SV, f2 = env.f2, DASH = ['', '10 6', '1 7', '14 5 3 5'];
     function layer(cls) { var g = SV('g', { class: cls }, svg); svg.insertBefore(g, before); return g; }
-    var gPan = layer('fl-panels'), gAx = layer('fl-axes'), gMk = layer('fl-marks'), gShade = layer('fl-shade'), gPath = layer('fl-paths'), gDot = layer('fl-dots'), gGap = layer('fl-gap'), gapEl = SV('path', { class: 'fl-gp' }, gGap), gCur = layer('fl-cursor'), curShadow = SV('path', { class: 'fl-cs' }, gCur), curEl = SV('path', { class: 'fl-cu' }, gCur), curHead = SV('path', { class: 'fl-ch' }, gCur);
-    var els = { panels: Object.create(null), shadows: Object.create(null), axes: Object.create(null), marks: Object.create(null), paths: Object.create(null), swatches: Object.create(null), dots: Object.create(null) }, last = [];
+    var gPan = layer('fl-panels'), gAx = layer('fl-axes'), gMk = layer('fl-marks'), gShade = layer('fl-shade'), gPath = layer('fl-paths'), gDot = layer('fl-dots'), gGap = layer('fl-gap'), gapSh = SV('path', { class: 'fl-gs' }, gGap), gapEl = SV('path', { class: 'fl-gp' }, gGap), gCur = layer('fl-cursor'), curShadow = SV('path', { class: 'fl-cs' }, gCur), curEl = SV('path', { class: 'fl-cu' }, gCur), curHead = SV('path', { class: 'fl-ch' }, gCur);
+    var els = { panels: Object.create(null), shadows: Object.create(null), axes: Object.create(null), marks: Object.create(null), paths: Object.create(null), swatches: Object.create(null), dots: Object.create(null), dshadows: Object.create(null), ribs: Object.create(null) }, last = [];
     function sync(map, items, key, make, set) {
       var used = Object.create(null); // no prototype: a key may hold an author's id such as "constructor"
       items.forEach(function (it) { var e = map[it[key]]; if (!e) e = map[it[key]] = make(it); set(e, it); used[it[key]] = 1; });
@@ -30,11 +30,18 @@
       sync(els.paths, line.paths, 'id', function () { return SV('path', null, gPath); }, function (e, p) {
         cls(e, 'fl-p t-' + p.tone + ' tone-blue d' + ((p.dash !== undefined ? p.dash : p.idx) % DASH.length)); e.setAttribute('d', p.d); e.setAttribute('data-id', p.id); // tone-blue gives the paper style its info colour
       });
-      // the depth of a trace: the same line, a little lower and to the right, in the shade of the panel side
-      var dp = line.depth || 0;
-      sync(els.shadows, dp ? line.paths : [], 'id', function () { return SV('path', null, gShade); }, function (e, p) {
-        cls(e, 'fl-p fl-sh d' + ((p.dash !== undefined ? p.dash : p.idx) % DASH.length)); e.setAttribute('d', p.d); e.setAttribute('transform', 'translate(' + dp * 0.6 + ' ' + dp * 0.8 + ')');
+      // The depth of a trace. Lanes: the same line a little lower and to the right, in the shade of the panel side. A single chart: a ribbon, the line with a darker side face RIB deep under it
+      // (copies of the line a step apart, so the side is solid and a dashed line keeps its dashes).
+      var dp = line.depth || 0, rb = line.ribbon || 0, RN = 4;
+      var dsh = function (p) { return (p.dash !== undefined ? p.dash : p.idx) % DASH.length !== 0; }; // a dashed series keeps flat dashes and a soft shadow: a side face would stack the dashes into blocks
+      sync(els.shadows, dp ? (rb ? line.paths.filter(dsh) : line.paths) : [], 'id', function () { return SV('path', null, gShade); }, function (e, p) {
+        cls(e, 'fl-p fl-sh d' + ((p.dash !== undefined ? p.dash : p.idx) % DASH.length)); e.setAttribute('d', p.d); e.setAttribute('transform', rb ? 'translate(0 ' + f2(rb * 0.5) + ')' : 'translate(' + dp * 0.6 + ' ' + dp * 0.8 + ')');
       });
+      sync(els.ribs, rb ? line.paths.filter(function (p) { return !dsh(p); }) : [], 'id', function () { var g = SV('g', null, gShade), c = []; for (var q = 0; q < RN; q++) c.push(SV('path', null, g)); g.c = c; g.remove = g.remove.bind(g); return g; }, function (g, p) {
+        g.c.forEach(function (e, q) { cls(e, 'fl-p fl-rb t-' + p.tone + ' tone-blue d' + ((p.dash !== undefined ? p.dash : p.idx) % DASH.length)); e.setAttribute('d', p.d); e.setAttribute('transform', 'translate(0 ' + f2(rb * (q + 1) / RN) + ')'); });
+      });
+      // a dot casts the same shadow of depth as its line
+      sync(els.dshadows, dp ? line.dots : [], 'id', function () { return SV('circle', { class: 'fl-ds' }, gShade); }, function (e, d) { e.setAttribute('cx', f2(d.x + (rb ? 0 : dp * 0.6))); e.setAttribute('cy', f2(d.y + (rb ? rb : dp * 0.8))); e.setAttribute('r', d.r); });
       var cu = line.cursor;
       if (cu) {
         var d1 = '';
@@ -54,9 +61,10 @@
       var gp = line.gap;
       if (gp) {
         var dx = gp.x1 - gp.x0, dy = gp.y1 - gp.y0, l = Math.hypot(dx, dy) || 1, nx = -dy / l * gp.tick, ny = dx / l * gp.tick;
-        gapEl.style.display = ''; gapEl.style.opacity = gp.op;
-        gapEl.setAttribute('d', 'M' + f2(gp.x0 + nx) + ' ' + f2(gp.y0 + ny) + 'L' + f2(gp.x0 - nx) + ' ' + f2(gp.y0 - ny) + 'M' + f2(gp.x0) + ' ' + f2(gp.y0) + 'L' + f2(gp.x1) + ' ' + f2(gp.y1) + 'M' + f2(gp.x1 + nx) + ' ' + f2(gp.y1 + ny) + 'L' + f2(gp.x1 - nx) + ' ' + f2(gp.y1 - ny));
-      } else gapEl.style.display = 'none';
+        gapEl.style.display = ''; gapEl.style.opacity = gp.op; gapSh.style.display = dp ? '' : 'none'; gapSh.style.opacity = gp.op; gapSh.setAttribute('transform', 'translate(' + dp * 0.6 + ' ' + dp * 0.8 + ')');
+        var gd = 'M' + f2(gp.x0 + nx) + ' ' + f2(gp.y0 + ny) + 'L' + f2(gp.x0 - nx) + ' ' + f2(gp.y0 - ny) + 'M' + f2(gp.x0) + ' ' + f2(gp.y0) + 'L' + f2(gp.x1) + ' ' + f2(gp.y1) + 'M' + f2(gp.x1 + nx) + ' ' + f2(gp.y1 + ny) + 'L' + f2(gp.x1 - nx) + ' ' + f2(gp.y1 - ny);
+        gapEl.setAttribute('d', gd); gapSh.setAttribute('d', gd);
+      } else { gapEl.style.display = 'none'; gapSh.style.display = 'none'; }
       last = line.dots;
     }
     return {

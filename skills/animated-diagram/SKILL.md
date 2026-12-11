@@ -371,7 +371,7 @@ Give each row a `group` to draw the same choice in two situations that differ in
 <!-- stage line -->
 ### line
 
-A chart that draws itself over time. Use it for a value that changes over time, where the learner should watch the shape arrive.
+A chart that draws itself over time. Use it for a value that changes over time, where the learner should watch the shape arrive. The chart stands on a thick 3D panel with a visible right and bottom face, and each solid line is an extruded ribbon with a darker side face under it. A dashed line keeps flat dashes with a soft shadow, so the dashes never stack into blocks. The scale stays flat, so a value reads true: the panel adds depth at the edges and never tilts the plot. The axis line reaches the last tick.
 
 ```json
 {
@@ -532,7 +532,7 @@ Story panels in 3D: one to four people in a row. Each person is a simple 3D figu
 <!-- stage path -->
 ### path
 
-A road through time. Use it for a decision with a history: what lies behind you, where you stand, which roads lie ahead. The walker stands at the start, at "now" or on a branch, and moves along the road when the next step of the run moves it.
+A road through time, drawn in 3D on an isometric ground slab: raised roads with side walls, signposts as cards on posts, past marks as posts and the walker as a pawn. Use it for a decision with a history: what lies behind you, where you stand, which roads lie ahead. The walker stands at the start, at "now" or on a branch, and moves along the road when the next step of the run moves it.
 
 ```json
 {
@@ -555,8 +555,9 @@ A road through time. Use it for a decision with a history: what lies behind you,
 - Fields: `type` (`"path"`), `unit` (as in `bars`), `past` (required: `label`, and `marks`, a list of short texts), `now` (required), `ahead` (0 to 3 branches: `id` and `label` required, `sub`, `tone`), `pull` (`to` an `ahead` id, `text`) and `walker` (`"start"`, `"now"` or an `ahead` id, default `"now"`).
 - Limits: `past.label` 34 characters. 6 marks of 10 characters. `now` 12. 3 branches, `label` 24 and `sub` 34. `pull.text` 20. `pull` needs `ahead`.
 - A run draws one road. Steps of a run may add branches and a pull, and move the walker. Keep each branch `id` the same across the run. A step shows only the branches it names, so write the same `past` and `now` in every step of the run.
-- Wide stage: a road from left to right and the signposts in a column on the right. On a large stage the road, the fork, the walker and the text grow up to a cap, one size for the whole run. The branches part within a few road widths of the fork. A stage under 600 px wide: the road runs from the bottom to the top and the branches fork upward. On a narrow stage some marks are left out so that none overlap.
-- Past marks: on a wide stage the first marks stand under the road, each on a short tick. With two marks or more, the last mark, the one next to "now", stands above the road instead, higher than the head of the walker, on a leader from the road, and the "behind you" label moves up to make room. The label of a past mark never overlaps the walker, at any spot or in any frame of a walk: the layout checks that the walker's route is clear of every past text. On a phone the marks stand beside the road, as before.
+- The road behind runs along one axis of the floor and falls to the right. The roads ahead leave "now" in different directions of the floor: a single road runs straight on, two roads run up-right and straight on, three roads run up-right, straight on and down-left. Each road ends at a signpost, a flat card on a post. On a large stage the road, the fork, the walker and the text grow up to a cap, one size for the whole run. On a phone there is no ground slab, the roads that turn run straight up and straight down the screen and the cards stand beside them. On a narrow stage some marks are left out so that none overlap.
+- Past marks: on a wide stage the first marks stand under the road, each on a short tick under a post that stands on the road. With two marks or more, the last mark, the one next to "now", stands above the road instead, higher than the head of the walker, on a leader from the road, and the "behind you" label moves up to make room. The label of a past mark never overlaps the walker, at any spot or in any frame of a walk: the layout checks that the walker's route is clear of every past text. On a phone the marks stand beside the road, as before.
+- The ground is a diamond slab with a faint isometric lattice and two visible side faces. The roads stand on it with a wall on their lower side. The labels are flat text and stay on top of the drawing.
 - The past road is hatched with a solid edge and has no centre line. A road ahead is plain with a dashed centre line. The meaning does not rest on colour.
 - The pull arrow may pass over a road. It never crosses a text or a signpost. Its words sit on the arrow. A text with no room moves to the step panel.
 - Example: `examples/stages-path-pastmark.json` walks the walker from the start past a mark to "now" and out along both roads.
@@ -685,7 +686,7 @@ An isometric board of cubes, for algorithm lessons. Use it for an array, a list 
 <!-- stage timeline -->
 ### timeline
 
-Events on a true time scale in one or two labelled lanes, with a cursor that walks to the current event. Use it for a sequence where the gaps matter: a race between two actors, retries and backoff, the history of an idea, an incident. The last event can be marked as the result.
+Events on a true time scale in one or two labelled lanes, drawn in 3D on an isometric floor: each lane is a raised track that runs down and to the right, the time axis is a ruler slab on the same floor axis, each event is a block that stands on its track, and the cursor is a glass plane across every lane with a post and a cube behind the first lane. Use it for a sequence where the gaps matter: a race between two actors, retries and backoff, the history of an idea, an incident. The last event can be marked as the result.
 
 ```json
 {
@@ -708,9 +709,9 @@ Events on a true time scale in one or two labelled lanes, with a cursor that wal
 - A lane has `label` (required) and `id`. A lane without `id` uses its `label`. An event has `at` (required number), `text` (required), `lane` (a lane id: needed only when there are two lanes), `id` and `result`.
 - Write every event in every step of a run, in time order, and change only `now`. `now` is the `id` of the event the cursor stands on, or `"start"`. Without `now` the cursor stands on the last event. A step shows the events up to the cursor.
 - `at` is a number. The spacing of the events is the spacing of the times, so the scale is true. `min` and `max` default to the first and last `at`, or the first and last tick. `ticks` are up to 7 numbers on the axis. The tick text is the number and the `unit`. The engine formats nothing else.
-- `result: true` marks the last event as the result: a larger coral dot with a ring and a bold label. Only the last event may carry it.
-- Labels sit above the line. With two lanes the first lane's labels sit above its line and the second lane's below its line. With one lane they use both sides. Events that stand close in time stack their labels on short leader lines or stand to either side of their dot. Two labels keep at least 8 px between them, or the layout does not fit.
-- A run (consecutive `timeline` steps with equal `unit`) shares one scale and one geometry, so an event keeps its place. The cursor walks from its old place to the new event and each event shows as the cursor reaches it. When `now` goes back, the later events fade out.
+- `result: true` marks the last event as the result: a taller coral block with a ring on its track and a bold label. Only the last event may carry it.
+- Every label is flat text. It stands above its block, or under its track where the track leaves room, at the first free level, and a label above its block starts at the block and runs to the right, where the track falls away. A label above or below hangs on a short leader line when it is not next to its block. Two labels keep at least 8 px between them, and a label never touches a track or a block, or the layout does not fit. The lane names stand left of the tracks, and on a phone under the start of each track. On a phone the lanes lie under each other with the same time scale, so the whole width goes to the time axis.
+- A run (consecutive `timeline` steps with equal `unit`) shares one scale and one geometry, so an event keeps its place. The glass plane of the cursor walks along the tracks from its old place to the new event and each event shows as the plane reaches it. When `now` goes back, the later events fade out.
 - Limits: 1 to 2 lanes, `label` 12 characters. 1 to 8 events, `text` 24 characters and no word over 14. `x` 16. `unit` 12. `caption` 90 and no word over 30. Two events of one lane may not share a time. Events a few pixels apart on a phone may not all find a place: the build prints a note.
 - Example: `examples/stages-timeline.json`. `stages-timeline-stress.json` holds the limits.
 <!-- end stage timeline -->

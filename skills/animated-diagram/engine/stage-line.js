@@ -10,6 +10,8 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   var LIM = { lanes: 3, laneLabel: 20, laneSeries: 6, stepPoints: 24, cursor: 20, cursorWord: 16, series: 4, points: 12, label: 20, text: 16, marks: 3, markText: 24, x: 16, unit: 12, gap: 24, gapWord: 16, ticks: 8, endNear: 24, max: 1e12 };
+  // The single chart stands on one raised panel (like a lane): its sides hang SLAB1 down and to the right, and the numbers under the plot start below them.
+  var SLAB1 = 12, RIB = 7, FOOT = 5 + SLAB1; // the panel is SLAB1 thick, and each line stands on it as a ribbon with a side face RIB deep
   var DOT = 5, GAP_END = 12, GAP_STACK = 8, SWATCH = 26, MIN_PLOT_H = 110, MAX_PLOT_H = 460;
   var KEYS = { line: ['type', 'unit', 'x', 'marks', 'series', 'upTo', 'gap', 'ticks', 'lanes', 'cursor'], series: ['id', 'label', 'points', 'text', 'tone', 'guess', 'lane', 'shape'], mark: ['at', 'text'], lane: ['id', 'label'], cursor: ['x', 'text'] };
   var ALIAS = {
@@ -366,16 +368,16 @@
   }
   function place(C, M, run, o, scr, ms, area, st, mode) {
     var W = area.x1 - area.x0, lh = Math.round(scr.name * 1.3), vh = Math.round(scr.pill * 1.3), mh = Math.round(scr.sub * 1.3), tall = o.H > 1e5;
-    var blockW = Math.max(st.labelW, st.valueW), px0 = area.x0 + 14, px1 = area.x1 - 8 - (mode === 'column' ? blockW + GAP_END + 4 : 0);
+    var blockW = Math.max(st.labelW, st.valueW), px0 = area.x0 + 14, px1 = area.x1 - 8 - (mode === 'column' ? blockW + GAP_END + 4 : SLAB1);
     if (mode === 'column' && px1 - px0 < (o.screen === 'phone' ? 200 : 240)) return null;
     var X = function (x) { return px0 + (x - st.xmin) / (st.xmax - st.xmin) * (px1 - px0); };
     var mr = markRows(st, X, area, px0, scr), tkH = st.hasTicks ? mh + 8 : 0, band = (mr.n ? 10 + mr.n * (mh + 2) : DOT + 2) + tkH; // with no marks the band still holds the dots of the lowest value
     // the key: one line per series, the value beside the name when both fit, else under it
     var two = st.anyText && SWATCH + 8 + st.labelW + 12 + st.valueW > W, kh = lh + 6 + (two ? vh : 0), keyH = mode === 'key' ? 8 + st.maxSeries * kh : 0;
-    var availAll = area.y1 - area.y0, avail = availAll - 6 - band - keyH, plotH = tall ? (o.screen === 'phone' ? 190 : 260) : Math.min(avail, MAX_PLOT_H);
+    var availAll = area.y1 - area.y0, avail = availAll - 2 - FOOT - band - keyH, plotH = tall ? (o.screen === 'phone' ? 190 : 260) : Math.min(avail, MAX_PLOT_H);
     plotH = Math.max(plotH, 40);
-    var used = 6 + plotH + band + keyH, dy = tall || o.screen === 'phone' ? 0 : Math.max(0, Math.floor((availAll - used) * 0.4));
-    var pt = area.y0 + 6 + dy, pb = pt + plotH, ptop = pt + st.topPad, pbot = st.lo < 0 ? pb - 8 : pb;
+    var used = 2 + plotH + FOOT + band + keyH, dy = tall || o.screen === 'phone' ? 0 : Math.max(0, Math.floor((availAll - used) * 0.4));
+    var pt = area.y0 + 2 + dy, pb = pt + plotH, pbf = pb + FOOT, ptop = pt + st.topPad, pbot = st.lo < 0 ? pb - 8 : pb;
     var Y = function (v) { return pbot - (v - st.lo) / (st.hi - st.lo) * (pbot - ptop); };
     var res = { mode: mode, layouts: {}, geo: { px0: px0, px1: px1, pt: pt, pb: pb } }, si;
     for (si = run.from; si <= run.to; si++) {
@@ -396,12 +398,12 @@
         if (v !== null) ends.push({ s: s, idx: idx, cy: Y(v), ex: X(Math.min(upTo, s.points[s.points.length - 1][0])), own: st.anyGuess && s.guess });
       });
       sn.marks.forEach(function (m) { marks.push({ key: 'm:' + m.at, at: X(m.at), x: X(m.at), y0: st.topPad > 8 ? ptop - 2 : pt, y1: pb }); });
-      if (sn.x) texts.push(T(ms, 'xl', sn.x, 'n', scr.sub, 'mono', px0, pb + 10 + tkH + mh / 2, 'start', '', 'static'));
-      sn.marks.forEach(function (m) { var r = mr.at[m.at]; texts.push(T(ms, 'm:' + m.at, m.text, 'g', scr.sub, 'monoB', r.cx, pb + 10 + tkH + r.row * (mh + 2) + mh / 2, 'middle', '', 'mark', X(m.at))); });
+      if (sn.x) texts.push(T(ms, 'xl', sn.x, 'n', scr.sub, 'mono', px0, pbf + 10 + tkH + mh / 2, 'start', '', 'static'));
+      sn.marks.forEach(function (m) { var r = mr.at[m.at]; texts.push(T(ms, 'm:' + m.at, m.text, 'g', scr.sub, 'monoB', r.cx, pbf + 10 + tkH + r.row * (mh + 2) + mh / 2, 'middle', '', 'mark', X(m.at))); });
       // the numbers under the axis. A number that is the last x of the guessed or the real line, when a gap is drawn, stands bold, so the gap can be read off.
       var endXs = []; if (sn.gap && st.hasGap) sn.series.forEach(function (q) { endXs.push(q.points[q.points.length - 1][0]); });
       var tickVs = sn.ticks.length ? sn.ticks.concat(endXs.filter(function (v, i) { return sn.ticks.indexOf(v) < 0 && endXs.indexOf(v) === i; })) : []; // with a gap the two end x values are always numbered, even when the author's ticks skip them
-      tickVs.forEach(function (v) { axes.push({ key: 'tk:' + v, x0: X(v), x1: X(v), y0: pb, y1: pb + 5 }); texts.push(T(ms, 'tk:' + v, String(+Number(v).toPrecision(8)), endXs.indexOf(v) >= 0 ? 'g' : 'n', scr.sub, endXs.indexOf(v) >= 0 ? 'monoB' : 'mono', X(v), pb + 8 + mh / 2, 'middle', '', 'static')); });
+      tickVs.forEach(function (v) { axes.push({ key: 'tk:' + v, x0: X(v), x1: X(v), y0: pbf, y1: pbf + 5 }); texts.push(T(ms, 'tk:' + v, String(+Number(v).toPrecision(8)), endXs.indexOf(v) >= 0 ? 'g' : 'n', scr.sub, endXs.indexOf(v) >= 0 ? 'monoB' : 'mono', X(v), pbf + 8 + mh / 2, 'middle', '', 'static')); });
       // does a box stand clear of every line, dot, mark, axis and text drawn so far, inside the plot area?
       function freeBox(b2, right2) {
         var rr = right2 === undefined ? area.x1 : right2, segs = [];
@@ -415,7 +417,7 @@
       if (mode === 'column') {
         // a guessed line in a run that has one labels itself beside its own end point (the real lines stand in the column at the front); the others stack in the column
         var rest = ends.filter(function (e) { return !e.own; }), own = ends.filter(function (e) { return e.own; });
-        var items = rest.map(function (e) { return { cy: e.cy, h: lh + (e.s.text ? vh : 0) }; }), tops = stack(items, pt, pb);
+        var items = rest.map(function (e) { return { cy: e.cy, h: lh + (e.s.text ? vh : 0) }; }), tops = stack(items, pt, pb - 6); // the zero line reaches the last number, so the end labels stay above it
         if (!tops) return null;
         rest.forEach(function (e, i) {
           var x = ux + GAP_END;
@@ -434,7 +436,7 @@
           endPts.push({ id: e.s.id, x: e.ex, y: ey });
         });
       } else {
-        var ky = pb + band + 8;
+        var ky = pbf + band + 8;
         ends.sort(function (a, b) { return a.idx - b.idx; }).forEach(function (e, i) {
           var cy = ky + i * kh + lh / 2 + 2, lw = ms(e.s.label, scr.name, 'name');
           swatches.push({ key: 'sw:' + e.s.id, x0: area.x0 + 2, x1: area.x0 + 2 + SWATCH, y: cy, tone: e.s.tone, idx: e.idx, dash: st.dash[e.s.id] });
@@ -442,6 +444,7 @@
           if (e.s.text) texts.push(two ? T(ms, 'ev:' + e.s.id, e.s.text, 'v', scr.pill, 'monoB', area.x0 + SWATCH + 8, cy + lh / 2 + vh / 2, 'start', e.s.id, 'end') : T(ms, 'ev:' + e.s.id, e.s.text, 'v', scr.pill, 'monoB', area.x0 + SWATCH + 8 + lw + 12, cy, 'start', e.s.id, 'end'));
         });
       }
+      var tickX1 = sn.ticks.length || endXs.length ? X(Math.max.apply(null, sn.ticks.concat(endXs))) : null; // the zero line reaches the last number
       var ge = gapEnds(sn), gap = null;
       if (ge && st.hasGap) { // the gap: a bracket between the two end points, shortened so it clears the end dots, and its text above the higher end
         var ax = X(ge.gp[0]), ay = Y(ge.gp[1]), bx = X(ge.rp[0]), by = Y(ge.rp[1]), len = Math.hypot(bx - ax, by - ay), cut = DOT + 4, ux2 = len ? (bx - ax) / len : 1, uy2 = len ? (by - ay) / len : 0;
@@ -449,7 +452,7 @@
         // the text stands over the middle of the bracket, kept inside the stage and left of the end labels. Where that spot lies on a line, it tries the same height over either end of the bracket, the left of a steep bracket at three heights, then the band above the plot, which no line reaches.
         var gw = ms(sn.gap, scr.pill, 'monoB'), gsegs = [[gap.x0, gap.y0, gap.x1, gap.y1]], right = mode === 'column' ? ux + 4 : area.x1;
         paths.forEach(function (q) { for (var i = 1; i < q.pts.length; i++) gsegs.push([q.pts[i - 1][0], q.pts[i - 1][1], q.pts[i][0], q.pts[i][1]]); });
-        gsegs.push([area.x0 + 4, ptop - 2, area.x0 + 4, pb]);
+        gsegs.push([area.x0 + 4, ptop - 2, area.x0 + 4, pb], [area.x0 + 4, Y(0), Math.max(ux, tickX1 === null ? ux : tickX1), Y(0)]);
         function clear(b2) { return b2.x0 >= area.x0 + 8 - 0.5 && b2.x1 <= right + 0.5 && b2.y0 >= pt - 0.5 && !gsegs.some(function (sg) { return segBox(sg, b2); }) && !dots.some(function (d) { return b2.x0 < d.x + d.r && d.x - d.r < b2.x1 && b2.y0 < d.y + d.r && d.y - d.r < b2.y1; }) && !texts.some(function (t) { var b3 = t.box; return b2.x0 < b3.x1 + 4 && b3.x0 < b2.x1 + 4 && b2.y0 < b3.y1 + 4 && b3.y0 < b2.y1 + 4; }); }
         var cands = [
           { x: clamp((ax + bx) / 2, area.x0 + 8 + gw / 2, right - gw / 2), cy: Math.min(ay, by) - 12 - vh / 2, anchor: 'middle', x0: 0 },
@@ -463,7 +466,8 @@
         for (var ci = 0; ci < cands.length; ci++) { var cd = cands[ci], bx0 = cd.anchor === 'end' ? cd.x - gw : cd.x - gw / 2; if (clear({ x0: bx0, x1: bx0 + gw, y0: cd.cy - vh / 2, y1: cd.cy + vh / 2 })) { pick = cd; break; } }
         texts.push(T(ms, 'gap', sn.gap, 'v', scr.pill, 'monoB', pick.x, pick.cy, pick.anchor, '', 'gap', X(ge.at)));
       }
-      var L = { type: 'line', mode: mode, size: 'full', gap: gap, endPts: endPts, bars: [], lines: [], dropped: [], minBar: 0, area: area, W: o.W, H: o.H, scr: o.screen, first: null,
+      var panels = [{ key: 'pn:plot', x0: area.x0 + 4, x1: area.x1 - SLAB1 - 1, y0: pt - 6, y1: pb + 5, depth: SLAB1 }];
+      var L = { type: 'line', mode: mode, size: 'full', gap: gap, endPts: endPts, panels: panels, depth: SLAB1, ribbon: RIB, tickX1: tickX1, bars: [], lines: [], dropped: [], minBar: 0, area: area, W: o.W, H: o.H, scr: o.screen, first: null,
         paths: paths, dotsAll: dots, marks: marks, axes: axes, swatches: swatches, all: texts, ux: ux, ux0: X(st.xmin), plot: { x0: px0, x1: px1, y0: pt, y1: pb }, upTo: upTo, used: used, need: o.top + used + o.bottom };
       var F = frameAt(L, ux);
       L.texts = F.texts; L.dots = F.line.dots; L.problems = problems(L, area); L.fits = !L.problems.length;
@@ -533,8 +537,8 @@
       bars: [], lines: [],
       texts: L.all.filter(function (t) { return (t.kind !== 'mark' && t.kind !== 'gap') || t.at <= u + eps; }).concat(cursorText(L, u)),
       line: {
-        paths: paths, swatches: L.swatches, panels: L.panels || [], depth: L.mode === 'lanes' ? SLAB : 0, cursor: cursorAt(L, u),
-        axes: L.axes.map(function (a) { return /^zero/.test(a.key) ? { key: a.key, x0: a.x0, x1: clamp(u, a.x0, a.x1), y0: a.y0, y1: a.y1 } : a; }), // the zero line grows with the lines: nothing stands right of the front
+        paths: paths, swatches: L.swatches, panels: L.panels || [], depth: L.depth || (L.mode === 'lanes' ? SLAB : 0), ribbon: L.ribbon || 0, cursor: cursorAt(L, u),
+        axes: L.axes.map(function (a) { return /^zero/.test(a.key) ? { key: a.key, x0: a.x0, x1: clamp(L.tickX1 === null || L.tickX1 === undefined ? u : Math.max(u, L.tickX1), a.x0, a.x1), y0: a.y0, y1: a.y1 } : a; }), // the zero line reaches every tick, so no number floats past its end // the zero line grows with the lines: nothing stands right of the front
         dots: L.dotsAll.filter(function (d) { return d.at <= u + eps; }),
         marks: L.marks.filter(function (m) { return m.at <= u + eps; }),
         gap: L.gap && L.gap.show && L.gap.at <= u + eps ? Object.assign({ op: 1 }, L.gap) : null
@@ -552,7 +556,7 @@
     var w = c.w, x = clamp(cursorX(L, u), L.area.x0 + w / 2, L.area.x1 - w / 2), h = Math.round(L.scrPill * 1.3 || 16);
     return [{ key: 'cursor', text: c.text, cls: 'v', px: L.scrPill, font: 'monoB', x: x, cy: c.cy, anchor: 'middle', own: '', kind: 'cursor', at: null, op: 1, box: { x0: x - w / 2, x1: x + w / 2, y0: c.cy - h / 2, y1: c.cy + h / 2 } }];
   }
-  var EMPTY = { bars: [], texts: [], lines: [], line: { paths: [], axes: [], swatches: [], dots: [], marks: [], gap: null, panels: [], cursor: null, depth: 0 } };
+  var EMPTY = { bars: [], texts: [], lines: [], line: { paths: [], axes: [], swatches: [], dots: [], marks: [], gap: null, panels: [], cursor: null, depth: 0, ribbon: 0 } };
   function frameOf(L) { return L ? frameAt(L, L.ux) : EMPTY; }
   // The frame between layout a (the step before, in the same run) and layout b. The lines draw on from where a stopped to where b stops, on the shared scale.
   // p is the eased progress. End labels and keys fade out over the first 20% of raw and fade in over the last 30%, so no text moves through a line.
@@ -575,7 +579,7 @@
     A.line.swatches.forEach(function (s) { oldS[s.key] = s; });
     F.line.swatches.forEach(function (s) { var o = oldS[s.key]; sw.push(Object.assign({}, s, { op: o && Math.abs(o.x0 - s.x0) < 0.5 && Math.abs(o.y - s.y) < 0.5 ? 1 : fi })); });
     texts = texts.filter(function (t) { return t.op > 0.01; });
-    return { bars: [], lines: [], texts: texts, line: { paths: F.line.paths, axes: F.line.axes, swatches: sw, dots: F.line.dots, marks: F.line.marks, panels: F.line.panels, depth: F.line.depth, cursor: F.line.cursor, gap: F.line.gap ? Object.assign({}, F.line.gap, { op: gapOld ? 1 : fi }) : null } };
+    return { bars: [], lines: [], texts: texts, line: { paths: F.line.paths, axes: F.line.axes, swatches: sw, dots: F.line.dots, marks: F.line.marks, panels: F.line.panels, depth: F.line.depth, ribbon: F.line.ribbon, cursor: F.line.cursor, gap: F.line.gap ? Object.assign({}, F.line.gap, { op: gapOld ? 1 : fi }) : null } };
   }
 
   // build notes for one run: what moved to a key, and a layout that cannot fit. g is { o, grow, cap }.
