@@ -33,10 +33,11 @@
       // The depth of a trace. Lanes: the same line a little lower and to the right, in the shade of the panel side. A single chart: a ribbon, the line with a darker side face RIB deep under it
       // (copies of the line a step apart, so the side is solid and a dashed line keeps its dashes).
       var dp = line.depth || 0, rb = line.ribbon || 0, RN = 4;
-      sync(els.shadows, dp && !rb ? line.paths : [], 'id', function () { return SV('path', null, gShade); }, function (e, p) {
-        cls(e, 'fl-p fl-sh d' + ((p.dash !== undefined ? p.dash : p.idx) % DASH.length)); e.setAttribute('d', p.d); e.setAttribute('transform', 'translate(' + dp * 0.6 + ' ' + dp * 0.8 + ')');
+      var dsh = function (p) { return (p.dash !== undefined ? p.dash : p.idx) % DASH.length !== 0; }; // a dashed series keeps flat dashes and a soft shadow: a side face would stack the dashes into blocks
+      sync(els.shadows, dp ? (rb ? line.paths.filter(dsh) : line.paths) : [], 'id', function () { return SV('path', null, gShade); }, function (e, p) {
+        cls(e, 'fl-p fl-sh d' + ((p.dash !== undefined ? p.dash : p.idx) % DASH.length)); e.setAttribute('d', p.d); e.setAttribute('transform', rb ? 'translate(0 ' + f2(rb * 0.5) + ')' : 'translate(' + dp * 0.6 + ' ' + dp * 0.8 + ')');
       });
-      sync(els.ribs, rb ? line.paths : [], 'id', function () { var g = SV('g', null, gShade), c = []; for (var q = 0; q < RN; q++) c.push(SV('path', null, g)); g.c = c; g.remove = g.remove.bind(g); return g; }, function (g, p) {
+      sync(els.ribs, rb ? line.paths.filter(function (p) { return !dsh(p); }) : [], 'id', function () { var g = SV('g', null, gShade), c = []; for (var q = 0; q < RN; q++) c.push(SV('path', null, g)); g.c = c; g.remove = g.remove.bind(g); return g; }, function (g, p) {
         g.c.forEach(function (e, q) { cls(e, 'fl-p fl-rb t-' + p.tone + ' tone-blue d' + ((p.dash !== undefined ? p.dash : p.idx) % DASH.length)); e.setAttribute('d', p.d); e.setAttribute('transform', 'translate(0 ' + f2(rb * (q + 1) / RN) + ')'); });
       });
       // a dot casts the same shadow of depth as its line
