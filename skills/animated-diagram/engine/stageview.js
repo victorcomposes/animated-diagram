@@ -17,6 +17,8 @@
     var tk = root.AD_STAGEVIEW_TANK ? root.AD_STAGEVIEW_TANK(svg, env, gTexts) : null; // hook tank: its drawing lies under the texts
     var lp = root.AD_STAGEVIEW_LOOP ? root.AD_STAGEVIEW_LOOP(svg, env, gTexts) : null; // hook loop: its drawing lies under the texts
     var sb = root.AD_STAGEVIEW_SUBSET ? root.AD_STAGEVIEW_SUBSET(svg, env, gTexts) : null; // hook subset: its drawing lies under the texts
+    var cyc = root.AD_STAGEVIEW_CYCLE ? root.AD_STAGEVIEW_CYCLE(svg, env, gTexts) : null; // hook cycle: its drawing lies under the texts
+    var grs = root.AD_STAGEVIEW_GEARS ? root.AD_STAGEVIEW_GEARS(svg, env, gTexts) : null; // hook gears: its drawing lies under the texts
     var pl = root.AD_STAGEVIEW_PULL ? root.AD_STAGEVIEW_PULL(svg, env, gTexts) : null; // hook pull: its drawing lies under the texts
     var els = { bars: Object.create(null), texts: Object.create(null), lines: Object.create(null) }, last = { bars: [], texts: [], lines: [] };
     var PV = root.AD_STAGEVIEW_PANELS ? root.AD_STAGEVIEW_PANELS({ SV: SV, f2: f2, svg: svg, before: gTexts }) : null; // hook panels: its shapes lie under the texts
@@ -40,6 +42,8 @@
       if (tk) tk.render(frame.kind === 'tank' ? frame : null); // hook tank
       if (lp) lp.render(frame.kind === 'loop' ? frame : null); // hook loop
       if (sb) sb.render(frame.kind === 'subset' ? frame : null); // hook subset
+      if (cyc) cyc.render(frame.kind === 'cycle' ? frame : null); // hook cycle
+      if (grs) grs.render(frame.kind === 'gears' ? frame : null); // hook gears
       last = frame;
       if (PV) PV.render(frame.panels || []); // hook panels
       if (DV) DV.render(frame.dig || null); // hook dig

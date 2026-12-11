@@ -147,6 +147,10 @@
     if (t.length <= max) return t;
     var words = t.split(/\s+/), out = '';
     for (var i = 0; i < words.length; i++) { var nx = out ? out + ' ' + words[i] : words[i]; if (nx.length > max) break; out = nx; }
+    // a title that has a clause break (a comma, a colon, a dash) inside the limit is cut at the break, so the name never ends in the middle of the second clause ("Four motor turns, one")
+    var cb = /[,:;](?=\s)|\s[-–]\s/g, brk = -1, r0, head = t.slice(0, max + 1);
+    while ((r0 = cb.exec(head))) brk = r0.index;
+    if (brk >= 8 && brk < out.length) out = t.slice(0, brk);
     var weak = /\s+(a|an|the|to|of|and|or|but|so|for|with|in|on|at|by|from|as|into|onto|than|that|which|who|when|while|before|after|until|then|it|its|is|are|was|were|be|been|becomes|become|gets|get|has|have|can|will|no|not)$/i, prev;
     do { prev = out; out = out.replace(weak, '').replace(/[ ,.:;-]+$/, ''); } while (out !== prev);
     return out || t.slice(0, max);
@@ -265,6 +269,26 @@
     Object.keys(SUBSETM.KEYS).forEach(function (k) { KEYS[k] = SUBSETM.KEYS[k]; });
     Object.keys(SUBSETM.ALIAS).forEach(function (k) { ALIAS[k] = SUBSETM.ALIAS[k]; });
     Object.keys(SUBSETM.VALUE_ALIAS).forEach(function (k) { VALUE_ALIAS[k] = VALUE_ALIAS[k] || {}; Object.keys(SUBSETM.VALUE_ALIAS[k]).forEach(function (v) { VALUE_ALIAS[k][v] = SUBSETM.VALUE_ALIAS[k][v]; }); });
+  }
+
+  // hook cycle: the cycle stage keeps its keys, aliases, limits and checks in stage-cycle.js, loaded the same way
+  var CYCLEM = typeof module === 'object' && module.exports ? require('./stage-cycle.js') : null;
+  function cycleM() { return CYCLEM || self.AD_STAGE_CYCLE; }
+  if (CYCLEM) {
+    STAGE_TYPES.push('cycle');
+    Object.keys(CYCLEM.KEYS).forEach(function (k) { KEYS[k] = CYCLEM.KEYS[k]; });
+    Object.keys(CYCLEM.ALIAS).forEach(function (k) { ALIAS[k] = CYCLEM.ALIAS[k]; });
+    Object.keys(CYCLEM.VALUE_ALIAS).forEach(function (k) { VALUE_ALIAS[k] = VALUE_ALIAS[k] || {}; Object.keys(CYCLEM.VALUE_ALIAS[k]).forEach(function (v) { VALUE_ALIAS[k][v] = CYCLEM.VALUE_ALIAS[k][v]; }); });
+  }
+
+  // hook gears: the gears stage keeps its keys, aliases, limits and checks in stage-gears.js, loaded the same way
+  var GEARSM = typeof module === 'object' && module.exports ? require('./stage-gears.js') : null;
+  function gearsM() { return GEARSM || self.AD_STAGE_GEARS; }
+  if (GEARSM) {
+    STAGE_TYPES.push('gears');
+    Object.keys(GEARSM.KEYS).forEach(function (k) { KEYS[k] = GEARSM.KEYS[k]; });
+    Object.keys(GEARSM.ALIAS).forEach(function (k) { ALIAS[k] = GEARSM.ALIAS[k]; });
+    Object.keys(GEARSM.VALUE_ALIAS).forEach(function (k) { VALUE_ALIAS[k] = VALUE_ALIAS[k] || {}; Object.keys(GEARSM.VALUE_ALIAS[k]).forEach(function (v) { VALUE_ALIAS[k][v] = GEARSM.VALUE_ALIAS[k][v]; }); });
   }
 
   function aliasFor(obj, kind, field) {
@@ -653,6 +677,8 @@
       if (st.type === 'tank') return TANKM.check(st, sw, { err: err, str: str, oneOf: oneOf, checkKeys: checkKeys, aliasFor: aliasFor, isObj: isObj, typeName: typeName, suggest: suggest, tones: BTONES }); // hook tank: its checks live in stage-tank.js
       if (st.type === 'loop') return LOOPM.check(st, sw, { err: err, str: str, oneOf: oneOf, checkKeys: checkKeys, aliasFor: aliasFor, isObj: isObj, typeName: typeName, suggest: suggest, tones: BTONES }); // hook loop: its checks live in stage-loop.js
       if (st.type === 'subset') return SUBSETM.check(st, sw, { err: err, str: str, oneOf: oneOf, checkKeys: checkKeys, aliasFor: aliasFor, isObj: isObj, typeName: typeName, suggest: suggest, tones: BTONES }); // hook subset: its checks live in stage-subset.js
+      if (st.type === 'cycle') return CYCLEM.check(st, sw, { err: err, str: str, oneOf: oneOf, checkKeys: checkKeys, aliasFor: aliasFor, isObj: isObj, typeName: typeName, suggest: suggest, tones: BTONES }); // hook cycle: its checks live in stage-cycle.js
+      if (st.type === 'gears') return GEARSM.check(st, sw, { err: err, str: str, oneOf: oneOf, checkKeys: checkKeys, aliasFor: aliasFor, isObj: isObj, typeName: typeName, suggest: suggest }); // hook gears: its checks live in stage-gears.js
       if (st.type === 'pull') return PULLM.check(st, sw, { err: err, str: str, oneOf: oneOf, checkKeys: checkKeys, aliasFor: aliasFor, isObj: isObj, typeName: typeName, suggest: suggest, tones: BTONES }); // hook pull: its checks live in stage-pull.js
       checkKeys(st, 'bars', sw);
       ['left', 'right', 'zero'].forEach(function (k) { str(st, k, sw, { max: BARS.side }); });
@@ -874,6 +900,8 @@
   NORM_STAGE.tank = function (stage) { return tankM().norm(stage); }; // hook tank
   NORM_STAGE.loop = function (stage) { return loopM().norm(stage); }; // hook loop
   NORM_STAGE.subset = function (stage) { return subsetM().norm(stage); }; // hook subset
+  NORM_STAGE.cycle = function (stage) { return cycleM().norm(stage); }; // hook cycle
+  NORM_STAGE.gears = function (stage) { return gearsM().norm(stage); }; // hook gears
   function normStage(stage) {
     var n = NORM_STAGE[stage.type](stage);
     n.type = stage.type; n.unit = stage.unit || '';

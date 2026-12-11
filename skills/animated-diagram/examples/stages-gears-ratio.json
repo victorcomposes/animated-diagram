@@ -1,0 +1,106 @@
+{
+  "title": "Speed against force",
+  "subtitle": "A small gear drives a big one",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": [
+    "Gears stage",
+    "Beginner"
+  ],
+  "steps": [
+    {
+      "title": "A small gear drives a big one",
+      "tag": "Meshing",
+      "body": "A motor gear with **10 teeth** drives a wheel gear with **40 teeth**. The teeth lock together, so every tooth of the motor moves one tooth of the wheel.",
+      "stage": {
+        "type": "gears",
+        "unit": "turn",
+        "gears": [
+          {
+            "id": "motor",
+            "teeth": 10,
+            "label": "Motor gear",
+            "text": "1 full turn",
+            "force": "small push",
+            "hot": true
+          },
+          {
+            "id": "wheel",
+            "teeth": 40,
+            "label": "Wheel gear",
+            "text": "a quarter turn",
+            "force": "big push"
+          }
+        ],
+        "turn": 1,
+        "caption": "The wheel has four times the teeth of the motor."
+      },
+      "guess": {
+        "q": "The motor turns 4 times. How many times does the wheel turn?",
+        "options": [
+          "4 times",
+          "1 time",
+          "40 times"
+        ],
+        "answer": 1,
+        "why": "Four turns of the motor move 40 teeth. The wheel has 40 teeth, so it turns once."
+      }
+    },
+    {
+      "title": "Four motor turns, one wheel turn",
+      "tag": "Speed down",
+      "body": "Watch both gears turn together. The motor spins four times for each turn of the wheel, and the wheel turns the other way. The big gear is slower.",
+      "stage": {
+        "type": "gears",
+        "unit": "turn",
+        "gears": [
+          {
+            "id": "motor",
+            "teeth": 10,
+            "label": "Motor gear",
+            "text": "4 turns, fast",
+            "force": "small push"
+          },
+          {
+            "id": "wheel",
+            "teeth": 40,
+            "label": "Wheel gear",
+            "text": "1 turn, slow",
+            "force": "big push",
+            "hot": true
+          }
+        ],
+        "turn": 4,
+        "caption": "Speed goes down four times."
+      }
+    },
+    {
+      "title": "What you lose in speed you gain in force",
+      "tag": "Force up",
+      "body": "The same power turns the wheel slower, so it pushes harder. The long arrow shows the force. The short arrow shows the motor, which is fast but weak.",
+      "stage": {
+        "type": "gears",
+        "unit": "turn",
+        "gears": [
+          {
+            "id": "motor",
+            "teeth": 10,
+            "label": "Motor gear",
+            "text": "4 turns, fast",
+            "force": "1x the force"
+          },
+          {
+            "id": "wheel",
+            "teeth": 40,
+            "label": "Wheel gear",
+            "text": "1 turn, slow",
+            "force": "4x the force",
+            "hot": true
+          }
+        ],
+        "turn": 4,
+        "caption": "What you gain in speed you lose in force."
+      }
+    }
+  ]
+}

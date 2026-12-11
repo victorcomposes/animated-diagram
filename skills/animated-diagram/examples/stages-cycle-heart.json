@@ -1,0 +1,217 @@
+{
+  "title": "One heartbeat",
+  "subtitle": "The cardiac cycle, phase by phase",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": [
+    "Cycle stage",
+    "Beginner"
+  ],
+  "steps": [
+    {
+      "title": "Filling: blood flows in",
+      "tag": "Filling",
+      "body": "The heart is in one phase at a time. In **filling** all four chambers are relaxed. Blood flows from the veins into the atria and down into the ventricles.",
+      "stage": {
+        "type": "cycle",
+        "unit": "beat",
+        "phases": [
+          {
+            "id": "fill",
+            "label": "Filling",
+            "note": "blood flows in",
+            "tone": "info"
+          },
+          {
+            "id": "atria",
+            "label": "Atria squeeze",
+            "note": "top up the ventricles",
+            "tone": "info"
+          },
+          {
+            "id": "vent",
+            "label": "Ventricles squeeze",
+            "note": "blood leaves the heart",
+            "tone": "error"
+          },
+          {
+            "id": "rest",
+            "label": "Relaxing",
+            "note": "all four chambers rest"
+          }
+        ],
+        "at": "fill",
+        "lap": {
+          "value": 1,
+          "text": "beat 1"
+        },
+        "detail": "The valves between the atria and the ventricles are open. The ventricles fill about two thirds on their own."
+      }
+    },
+    {
+      "title": "The atria squeeze",
+      "tag": "Atria",
+      "body": "A signal from the pacemaker makes the two upper chambers squeeze. They push the last blood down into the ventricles.",
+      "stage": {
+        "type": "cycle",
+        "unit": "beat",
+        "phases": [
+          {
+            "id": "fill",
+            "label": "Filling",
+            "note": "blood flows in",
+            "tone": "info"
+          },
+          {
+            "id": "atria",
+            "label": "Atria squeeze",
+            "note": "top up the ventricles",
+            "tone": "info"
+          },
+          {
+            "id": "vent",
+            "label": "Ventricles squeeze",
+            "note": "blood leaves the heart",
+            "tone": "error"
+          },
+          {
+            "id": "rest",
+            "label": "Relaxing",
+            "note": "all four chambers rest"
+          }
+        ],
+        "at": "atria",
+        "via": "pacemaker fires",
+        "lap": {
+          "value": 1,
+          "text": "beat 1"
+        },
+        "detail": "The atria are small and thin. Their squeeze only tops up the ventricles."
+      }
+    },
+    {
+      "title": "The ventricles squeeze",
+      "tag": "Ventricles",
+      "body": "The signal reaches the ventricles after a short pause. The thick lower chambers squeeze hard and push blood into the lungs and the body.",
+      "stage": {
+        "type": "cycle",
+        "unit": "beat",
+        "phases": [
+          {
+            "id": "fill",
+            "label": "Filling",
+            "note": "blood flows in",
+            "tone": "info"
+          },
+          {
+            "id": "atria",
+            "label": "Atria squeeze",
+            "note": "top up the ventricles",
+            "tone": "info"
+          },
+          {
+            "id": "vent",
+            "label": "Ventricles squeeze",
+            "note": "blood leaves the heart",
+            "tone": "error"
+          },
+          {
+            "id": "rest",
+            "label": "Relaxing",
+            "note": "all four chambers rest"
+          }
+        ],
+        "at": "vent",
+        "via": "signal reaches base",
+        "lap": {
+          "value": 1,
+          "text": "beat 1"
+        },
+        "detail": "The valves between the chambers shut. The outflow valves open. This is the pulse you can feel."
+      }
+    },
+    {
+      "title": "The heart relaxes",
+      "tag": "Relaxing",
+      "body": "The signal fades and the muscle lets go. The outflow valves shut and the pressure drops.",
+      "stage": {
+        "type": "cycle",
+        "unit": "beat",
+        "phases": [
+          {
+            "id": "fill",
+            "label": "Filling",
+            "note": "blood flows in",
+            "tone": "info"
+          },
+          {
+            "id": "atria",
+            "label": "Atria squeeze",
+            "note": "top up the ventricles",
+            "tone": "info"
+          },
+          {
+            "id": "vent",
+            "label": "Ventricles squeeze",
+            "note": "blood leaves the heart",
+            "tone": "error"
+          },
+          {
+            "id": "rest",
+            "label": "Relaxing",
+            "note": "all four chambers rest"
+          }
+        ],
+        "at": "rest",
+        "via": "signal fades",
+        "lap": {
+          "value": 1,
+          "text": "beat 1"
+        },
+        "detail": "The shut outflow valves make the second beat sound. The heart is ready to refill."
+      }
+    },
+    {
+      "title": "Round again: the next beat",
+      "tag": "Wraps round",
+      "body": "After relaxing the heart goes back to filling. The counter goes up by one. A resting heart does this about seventy times a minute.",
+      "stage": {
+        "type": "cycle",
+        "unit": "beat",
+        "phases": [
+          {
+            "id": "fill",
+            "label": "Filling",
+            "note": "blood flows in",
+            "tone": "info"
+          },
+          {
+            "id": "atria",
+            "label": "Atria squeeze",
+            "note": "top up the ventricles",
+            "tone": "info"
+          },
+          {
+            "id": "vent",
+            "label": "Ventricles squeeze",
+            "note": "blood leaves the heart",
+            "tone": "error"
+          },
+          {
+            "id": "rest",
+            "label": "Relaxing",
+            "note": "all four chambers rest"
+          }
+        ],
+        "at": "fill",
+        "via": "inflow valves open",
+        "lap": {
+          "value": 2,
+          "text": "beat 2"
+        },
+        "detail": "Blood from the veins flows in again. One full ring is one heartbeat.",
+        "caption": "One full ring is one heartbeat."
+      }
+    }
+  ]
+}

@@ -1,0 +1,199 @@
+{
+  "title": "Gears stress",
+  "subtitle": "Three gears, long texts and a long turn",
+  "layout": "lesson",
+  "style": "paper",
+  "steps": [
+    {
+      "title": "Three gears at the limit",
+      "tag": "Limit",
+      "body": "The teeth add up to 72. The names and texts have the most characters allowed.",
+      "stage": {
+        "type": "gears",
+        "unit": "turn",
+        "gears": [
+          {
+            "id": "a",
+            "teeth": 8,
+            "label": "Smallest gear",
+            "text": "fastest of the three",
+            "force": "the least force",
+            "hot": true
+          },
+          {
+            "id": "b",
+            "teeth": 36,
+            "label": "Biggest gear",
+            "text": "slowest of the three",
+            "force": "the most force"
+          },
+          {
+            "id": "c",
+            "teeth": 28,
+            "label": "Another large",
+            "text": "almost as slow as b",
+            "force": "a lot of force"
+          }
+        ],
+        "turn": 1,
+        "caption": "A caption of some length that may wrap onto a second line of the stage."
+      }
+    },
+    {
+      "title": "A quarter turn",
+      "tag": "Quarter",
+      "body": "The first gear turns a quarter of a turn. The ring of arrows shows how far each gear turns next to the fastest one.",
+      "stage": {
+        "type": "gears",
+        "unit": "turn",
+        "gears": [
+          {
+            "id": "a",
+            "teeth": 12,
+            "label": "Small gear",
+            "text": "about 4 turns",
+            "force": "weak push"
+          },
+          {
+            "id": "b",
+            "teeth": 32,
+            "label": "Large gear",
+            "text": "1 turn",
+            "force": "strong push",
+            "hot": true
+          },
+          {
+            "id": "c",
+            "teeth": 24,
+            "label": "Middle gear",
+            "text": "2 turns",
+            "force": "middle push"
+          }
+        ],
+        "turn": 0.25,
+        "caption": "A quarter turn of the small gear."
+      }
+    },
+    {
+      "title": "Many turns",
+      "tag": "Long",
+      "body": "The first gear turns five times. All gears turn together at their true ratio.",
+      "stage": {
+        "type": "gears",
+        "unit": "turn",
+        "gears": [
+          {
+            "id": "a",
+            "teeth": 12,
+            "label": "Small gear",
+            "text": "about 4 turns",
+            "force": "weak push"
+          },
+          {
+            "id": "b",
+            "teeth": 32,
+            "label": "Large gear",
+            "text": "1 turn",
+            "force": "strong push",
+            "hot": true
+          },
+          {
+            "id": "c",
+            "teeth": 24,
+            "label": "Middle gear",
+            "text": "2 turns",
+            "force": "middle push"
+          }
+        ],
+        "turn": 5
+      }
+    },
+    {
+      "title": "Gears of the same size",
+      "tag": "Equal",
+      "body": "Two gears with equal teeth turn at the same speed, the other way round.",
+      "stage": {
+        "type": "gears",
+        "unit": "turn",
+        "gears": [
+          {
+            "id": "p",
+            "teeth": 36,
+            "label": "Equal gear one",
+            "text": "same speed as two",
+            "force": "the same force"
+          },
+          {
+            "id": "q",
+            "teeth": 36,
+            "label": "Equal gear two",
+            "text": "same speed as one",
+            "force": "the same force",
+            "hot": true
+          }
+        ],
+        "turn": 2
+      }
+    },
+    {
+      "title": "Same gears, none lit",
+      "tag": "Plain",
+      "body": "The highlight is gone and there is no caption.",
+      "stage": {
+        "type": "gears",
+        "unit": "turn",
+        "gears": [
+          {
+            "id": "p",
+            "teeth": 36,
+            "label": "Equal gear one",
+            "text": "same speed as two",
+            "force": "the same force"
+          },
+          {
+            "id": "q",
+            "teeth": 36,
+            "label": "Equal gear two",
+            "text": "same speed as one",
+            "force": "the same force"
+          }
+        ],
+        "turn": 1
+      }
+    },
+    {
+      "title": "Another stage of gears",
+      "tag": "New run",
+      "body": "A step in another unit starts a new run. The old gears fade away first.",
+      "stage": {
+        "type": "gears",
+        "unit": "tooth",
+        "gears": [
+          {
+            "id": "a",
+            "teeth": 8,
+            "label": "Smallest gear",
+            "text": "fastest of the three",
+            "force": "the least force",
+            "hot": true
+          },
+          {
+            "id": "b",
+            "teeth": 36,
+            "label": "Biggest gear",
+            "text": "slowest of the three",
+            "force": "the most force"
+          },
+          {
+            "id": "c",
+            "teeth": 28,
+            "label": "Another large",
+            "text": "almost as slow as b",
+            "force": "a lot of force"
+          }
+        ],
+        "turn": 1
+      }
+    }
+  ]
+}

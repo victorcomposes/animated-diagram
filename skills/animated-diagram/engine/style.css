@@ -804,6 +804,64 @@ li:not(:last-child) > .st::after { content: ""; position: absolute; left: 19px; 
 .ft-pl { font-family: var(--f-name); fill: var(--head); font-weight: 700; } .ft-pt { fill: var(--text); font-weight: 700; } .ft-pd { fill: var(--head); font-weight: 800; } .ft-pf { fill: var(--head); font-weight: 800; }
 [data-style="blueprint"] .ft-pl { font-weight: 600; letter-spacing: .02em; }
 /* end stage loop */
+/* stage cycle: a ring on an isometric floor. The pads, the tracks and the puck are shaded like the cubes of the board stage (top, left, right faces, ink outline). The lit pad, the lit track and the event pill use the accent (--b-acc, --b-acc-fill). A refused event is red (--err) with an X, so colour is never the only sign. */
+.f-cycle { pointer-events: none; --b-top: #f4efe7; --b-l: #d9d1c4; --b-r: #e8e1d6; --b-board: #e0d8ca; --b-ink: #1d1d1f; }
+[data-theme="dark"] .f-cycle { --b-top: #e9e4dc; --b-l: #b9b2a6; --b-r: #cfc8bc; --b-board: #2a2e35; --b-ink: #ece9e3; }
+.f-cycle path, .f-cycle line, .f-cycle ellipse { stroke-linejoin: round; }
+.cy-ft { fill: var(--b-board); stroke: var(--b-ink); stroke-width: 1.3; } .cy-fl { fill: var(--b-l); stroke: var(--b-ink); stroke-width: 1.3; } .cy-fr { fill: var(--b-r); stroke: var(--b-ink); stroke-width: 1.3; }
+.cy-ph { --tc: transparent; }
+.cy-ph.t-info { --tc: var(--accent); } [data-style="paper"] .cy-ph.t-info { --tc: var(--ac); }
+.cy-ph.t-ok { --tc: var(--ok); } .cy-ph.t-error { --tc: var(--err); } .cy-ph.t-warn { --tc: var(--warn); } .cy-ph.t-muted { --tc: var(--muted); }
+.cy-dt { fill: color-mix(in srgb, var(--tc) 38%, var(--b-top)); } .cy-dl { fill: color-mix(in srgb, var(--tc) 38%, var(--b-l)); } .cy-dr { fill: color-mix(in srgb, var(--tc) 38%, var(--b-r)); }
+.cy-dt, .cy-dl, .cy-dr, .cy-ht, .cy-hl, .cy-hr { stroke: var(--b-ink); stroke-width: 1.3; }
+.cy-ht { fill: var(--b-acc); } .cy-hl { fill: var(--b-acc-fill); } .cy-hr { fill: color-mix(in srgb, var(--b-acc-fill) 70%, #fff); }
+.cy-ds { fill: var(--b-ink); opacity: .22; } .cy-gl { fill: none; stroke: var(--b-acc); stroke-width: 2.4; }
+.cy-ao { fill: none; stroke: var(--b-ink); stroke-width: 9.4; stroke-linecap: butt; opacity: .85; }
+.cy-aw { fill: none; stroke: var(--b-l); stroke-width: 7; } .cy-at { fill: none; stroke: var(--b-top); stroke-width: 7; }
+.cy-lw { fill: none; stroke: var(--b-acc-fill); stroke-width: 7; } .cy-lt { fill: none; stroke: var(--b-acc); stroke-width: 7; }
+.cy-ah { fill: var(--b-ink); opacity: .8; stroke: none; } .cy-ahl { fill: var(--b-acc-fill); opacity: 1; }
+.cy-xw { stroke: var(--b-ink); stroke-width: 3.4; stroke-linecap: round; opacity: .3; } .cy-xs { stroke: var(--text); stroke-width: 3.4; stroke-dasharray: 7 5; stroke-linecap: round; } .cy-xh { fill: var(--text); }
+.cy-ex.lit .cy-xw { stroke: var(--b-acc-fill); opacity: 1; stroke-width: 5.4; } .cy-ex.lit .cy-xs { stroke: var(--b-acc); stroke-dasharray: none; stroke-width: 5.4; } .cy-ex.lit .cy-xh { fill: var(--b-acc-fill); }
+.cy-xp { fill: var(--pill-bg); stroke: var(--text); stroke-width: 1.8; stroke-dasharray: 5 3; }
+.cy-xpl { fill: color-mix(in srgb, var(--b-acc) 22%, var(--pill-bg)); stroke: var(--b-acc); stroke-width: 3; stroke-dasharray: none; opacity: 0; }
+.cy-sh { fill: var(--b-ink); }
+.cy-vp { fill: var(--b-acc-fill); }
+.cy-ld { stroke: var(--text); stroke-width: 1.6; stroke-dasharray: 2 4; stroke-linecap: round; opacity: .85; }
+.cy-lp { fill: var(--pill-bg); stroke: var(--text); stroke-width: 1.6; } .cy-lp.pop { stroke: var(--b-acc); }
+.cy-rp { fill: var(--pill-bg); stroke: var(--err); stroke-width: 2; }
+.cy-rs { stroke: var(--err); stroke-width: 2; stroke-dasharray: 4 4; stroke-linecap: round; }
+.cy-rg { fill: var(--err); }
+.cy-rx line { stroke: var(--err); stroke-width: 3.4; stroke-linecap: round; } .cy-rx line.cy-rxs { stroke: var(--b-ink); opacity: .35; }
+.cy-ts { fill: var(--b-ink); } .cy-pt { fill: #fff; } .cy-pl { fill: var(--b-acc-fill); } .cy-pr { fill: var(--b-acc); }
+.cy-pt, .cy-pl, .cy-pr { stroke: var(--b-ink); stroke-width: 1.3; }
+.cy-ru { stroke: var(--muted); stroke-width: 1.4; opacity: .6; stroke-linecap: round; }
+/* the texts of the cycle sit over the floor, the tracks and the leaders: a halo in the stage colour keeps a line from running through a letter. The event pill has an opaque back, so its text has none. */
+.ft-cyp, .ft-cyn, .ft-cyx, .ft-cyt, .ft-cyd, .ft-cyr { paint-order: stroke; stroke: var(--stage); stroke-width: 4px; stroke-linejoin: round; }
+.ft-cyp { font-family: var(--f-name); fill: var(--head); font-weight: 700; } [data-style="blueprint"] .ft-cyp { font-weight: 600; letter-spacing: .02em; }
+.ft-cyn { fill: var(--muted); } .ft-cyd { fill: var(--text); }
+.ft-cyx { fill: var(--text); font-weight: 700; } .ft-cyt { fill: var(--head); font-weight: 700; } .ft-cyr { fill: var(--head); font-weight: 700; }
+.ft-cyv { fill: #fff; font-weight: 700; } .ft-cyl { fill: var(--head); font-weight: 700; }
+/* end stage cycle */
+
+/* stage gears: thick gears on an isometric floor slab, shaded like the cubes of the board stage (top face, a darker side wall, ink outline). A hot gear has a coral rim and a tint on its top; the force arrows and the spokes use the accent (--b-acc, --b-acc-fill). */
+.f-gears { pointer-events: none; --b-top: #f4efe7; --b-l: #d9d1c4; --b-r: #e8e1d6; --b-board: #e0d8ca; --b-ink: #1d1d1f; --gw: #a99f90; }
+[data-theme="dark"] .f-gears { --b-top: #e9e4dc; --b-l: #b9b2a6; --b-r: #cfc8bc; --b-board: #2a2e35; --b-ink: #ece9e3; --gw: #8b857a; }
+.f-gears path, .f-gears polygon, .f-gears line, .f-gears circle { stroke-linejoin: round; }
+.gr-ft { fill: var(--b-board); stroke: var(--b-ink); stroke-width: 1.3; } .gr-fl { fill: var(--b-l); stroke: var(--b-ink); stroke-width: 1.3; } .gr-fr { fill: var(--b-r); stroke: var(--b-ink); stroke-width: 1.3; }
+.gr-w { fill: var(--gw); stroke: none; } .gr-wb { stroke: var(--b-ink); stroke-width: 1.3; vector-effect: non-scaling-stroke; }
+.gr-t { fill: var(--b-top); stroke: var(--b-ink); stroke-width: 1.3; vector-effect: non-scaling-stroke; }
+.gr-th { fill: color-mix(in srgb, var(--b-acc) 26%, var(--b-top)); stroke: var(--b-acc); stroke-width: 3.2; vector-effect: non-scaling-stroke; opacity: 0; }
+.gr-hw { fill: var(--gw); stroke: none; } .gr-hwb { stroke: var(--b-ink); stroke-width: 1.3; vector-effect: non-scaling-stroke; }
+.gr-hb { fill: var(--b-top); stroke: var(--b-ink); stroke-width: 1.3; vector-effect: non-scaling-stroke; } .gr-hc { fill: var(--b-ink); }
+.gr-sp { stroke: var(--b-acc-fill); stroke-width: 3.2; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.gr-ar { fill: none; stroke: var(--b-ink); stroke-width: 3; stroke-linecap: round; vector-effect: non-scaling-stroke; } .gr-ah { fill: var(--b-ink); }
+.gr-ld { stroke: var(--text); stroke-width: 1.6; stroke-dasharray: 2 4; stroke-linecap: round; opacity: .85; }
+.gr-aw { fill: var(--b-acc-fill); stroke: none; } .gr-at { fill: var(--b-acc); stroke: var(--b-ink); stroke-width: 1.3; }
+/* the texts of the gears sit over the leaders: a halo in the stage colour keeps a line from running through a letter */
+.ft-grl, .ft-grs, .ft-grf { paint-order: stroke; stroke: var(--stage); stroke-width: 4px; stroke-linejoin: round; }
+.ft-grl { font-family: var(--f-name); fill: var(--head); font-weight: 700; } [data-style="blueprint"] .ft-grl { font-weight: 600; letter-spacing: .02em; }
+.ft-grs { fill: var(--text); font-weight: 700; } .ft-grf { fill: var(--head); font-weight: 700; }
+/* end stage gears */
 
 /* stage board: an isometric board of cubes. The tokens are the same in both styles, so cubes look alike everywhere. Outlines and pills follow the page style. */
 :root { --b-acc: #e25c42; --b-acc-fill: #cc4529; }
