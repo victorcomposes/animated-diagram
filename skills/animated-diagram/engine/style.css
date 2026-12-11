@@ -722,6 +722,7 @@ li:not(:last-child) > .st::after { content: ""; position: absolute; left: 19px; 
 .tl-e.res .tl-bt, .tl-ht { fill: color-mix(in srgb, var(--b-acc) 70%, #fff); } .tl-e.res .tl-bl, .tl-hl { fill: color-mix(in srgb, var(--b-acc) 78%, #000); } .tl-e.res .tl-br, .tl-hr { fill: var(--b-acc); }
 .tl-e.res .tl-rg { display: block; }
 .tl-ht, .tl-hl, .tl-hr { stroke: var(--b-ink); stroke-width: 1.2; }
+.tl-pp { fill: color-mix(in srgb, var(--b-acc) 20%, transparent); stroke: none; } .tl-pe { fill: none; stroke: var(--b-acc); stroke-width: 3; stroke-linecap: round; }
 .tl-ps, .tl-pw, .tl-pc, .tl-ph { fill: none; stroke-linecap: round; }
 .tl-ps { stroke: var(--b-ink); opacity: .2; } .tl-pw { stroke: color-mix(in srgb, var(--b-acc) 60%, #000); } .tl-pc { stroke: var(--b-acc); } .tl-ph { stroke: #fff; opacity: .5; }
 .tl-pf { fill: var(--b-ink); opacity: .25; }

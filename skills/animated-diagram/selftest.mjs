@@ -942,19 +942,19 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
           for (let s = run.from; s <= run.to; s++) {
             const L = r.layouts[s], nm = `${f} ${style} ${gn} step ${s + 1}`, fails = [], fr = STAGES.frameOf(L), sn = M.steps[s].sn, F = r.layouts[run.from];
             if (!L.fits) fails.push('does not fit: ' + L.problems.slice(0, 2).join('; '));
-            if (L.G.px0 !== F.G.px0 || L.G.px1 !== F.G.px1 || L.G.laneY[0] !== F.G.laneY[0]) fails.push('the geometry changes inside a run');
+            if (L.G.Lf !== F.G.Lf || L.G.ox !== F.G.ox || L.G.b[0] !== F.G.b[0] || L.G.bR !== F.G.bR) fails.push('the geometry changes inside a run');
             { const ev = L.texts.filter((t) => t.ek !== undefined), g8 = (a, b) => a.x0 < b.x1 + 8 && b.x0 < a.x1 + 8 && a.y0 < b.y1 + 8 && b.y0 < a.y1 + 8; ev.forEach((a, i) => ev.forEach((b, j) => { if (j > i && a.ek !== b.ek && g8(a.box, b.box)) fails.push('the labels "' + a.text + '" and "' + b.text + '" are less than 8 px apart'); })); }
-            L.events.forEach((e) => { const want = L.G.px0 + (e.at - L.G.lo) / (L.G.hi - L.G.lo) * (L.G.px1 - L.G.px0); if (Math.abs(e.x - want) > 1e-6) fails.push('event ' + e.key + ' is off the time scale'); });
+            L.events.forEach((e) => { const want = (e.at - L.G.lo) / (L.G.hi - L.G.lo) * L.G.Lf; if (Math.abs(e.a - want) > 1e-6) fails.push('event ' + e.key + ' is off the time scale'); });
             const idx = (id) => sn.events.findIndex((q) => q.id === id), now = sn.now;
             const shown = fr.g.events.filter((e) => e.op > 0.99).map((e) => idx(e.key)).sort((a, b) => a - b);
             if (shown.length !== now + 1 || shown.some((k, i) => k !== i)) fails.push('the end frame does not show the events up to the cursor');
-            if (Math.abs(fr.g.cursor.x - (now >= 0 ? L.G.px0 + (sn.events[now].at - L.G.lo) / (L.G.hi - L.G.lo) * (L.G.px1 - L.G.px0) : L.G.px0)) > 1e-6) fails.push('the cursor is not on the current event');
+            if (Math.abs(fr.g.cursor.a - (now >= 0 ? (sn.events[now].at - L.G.lo) / (L.G.hi - L.G.lo) * L.G.Lf : 0)) > 1e-6) fails.push('the cursor is not on the current event');
             if (fr.texts.some((t, i) => L.texts[i].ek === undefined && t.op < 0.99)) fails.push('the end frame hides a text');
             // motion: the cursor only moves toward the event, an event shows only after the cursor passes it, and the timeline ends on the end frame
-            const prev = s > run.from ? r.layouts[s - 1] : null, x0 = prev ? prev.nowX : L.G.px0; let last = x0, ok = true, early = false;
-            for (let q = 0; q <= 60; q++) { const t = q / 60, fm = STAGES.interp(prev, L, t, t), cx = fm.g.cursor.x, dir = Math.sign(L.nowX - x0) || 1;
-              if ((cx - last) * dir < -1e-6 || (cx - L.nowX) * dir > 1e-6) ok = false; last = cx;
-              fm.g.events.forEach((e) => { const was = prev && prev.events.some((p) => p.key === e.key && p.idx <= prev.now); if (e.op > 0.01 && !was && idx(e.key) <= now && e.x > cx + 1e-6) early = true; }); }
+            const prev = s > run.from ? r.layouts[s - 1] : null, x0 = prev ? prev.nowA : 0; let last = x0, ok = true, early = false;
+            for (let q = 0; q <= 60; q++) { const t = q / 60, fm = STAGES.interp(prev, L, t, t), cx = fm.g.cursor.a, dir = Math.sign(L.nowA - x0) || 1;
+              if ((cx - last) * dir < -1e-6 || (cx - L.nowA) * dir > 1e-6) ok = false; last = cx;
+              fm.g.events.forEach((e) => { const was = prev && prev.events.some((p) => p.key === e.key && p.idx <= prev.now); if (e.op > 0.01 && !was && idx(e.key) <= now && e.a > cx + 1e-6) early = true; }); }
             if (!ok) fails.push('the cursor does not move toward the current event'); if (early) fails.push('an event shows before the cursor reaches it');
             if (JSON.stringify(STAGES.interp(prev, L, 1, 1).g.events.map((e) => [e.key, e.op])) !== JSON.stringify(fr.g.events.map((e) => [e.key, e.op]))) fails.push('the timeline does not end on the end frame');
             const last2 = sn.events[sn.events.length - 1]; if (sn.events.some((e) => e.result) && !last2.result) fails.push('the result is not the last event');

@@ -683,7 +683,7 @@ An isometric board of cubes, for algorithm lessons. Use it for an array, a list 
 <!-- stage timeline -->
 ### timeline
 
-Events on a true time scale in one or two labelled lanes, drawn in 3D: each lane is a raised track, each event a block that stands on it, and the cursor a post with a cube on its head that walks to the current event. Use it for a sequence where the gaps matter: a race between two actors, retries and backoff, the history of an idea, an incident. The last event can be marked as the result.
+Events on a true time scale in one or two labelled lanes, drawn in 3D on an isometric floor: each lane is a raised track that runs down and to the right, the time axis is a ruler slab on the same floor axis, each event is a block that stands on its track, and the cursor is a glass plane across every lane with a post and a cube behind the first lane. Use it for a sequence where the gaps matter: a race between two actors, retries and backoff, the history of an idea, an incident. The last event can be marked as the result.
 
 ```json
 {
@@ -707,8 +707,8 @@ Events on a true time scale in one or two labelled lanes, drawn in 3D: each lane
 - Write every event in every step of a run, in time order, and change only `now`. `now` is the `id` of the event the cursor stands on, or `"start"`. Without `now` the cursor stands on the last event. A step shows the events up to the cursor.
 - `at` is a number. The spacing of the events is the spacing of the times, so the scale is true. `min` and `max` default to the first and last `at`, or the first and last tick. `ticks` are up to 7 numbers on the axis. The tick text is the number and the `unit`. The engine formats nothing else.
 - `result: true` marks the last event as the result: a taller coral block with a ring on its track and a bold label. Only the last event may carry it.
-- Labels sit above the line. With two lanes the first lane's labels sit above its line and the second lane's below its line. With one lane they use both sides. Events that stand close in time stack their labels on short leader lines or stand to either side of their dot. Two labels keep at least 8 px between them, or the layout does not fit. The blocks and the labels stay apart: the labels are flat text and never lie on a block.
-- A run (consecutive `timeline` steps with equal `unit`) shares one scale and one geometry, so an event keeps its place. The cursor walks from its old place to the new event and each event shows as the cursor reaches it. When `now` goes back, the later events fade out.
+- Every label is flat text. It stands above its block, or under its track where the track leaves room, at the first free level, and a label above its block starts at the block and runs to the right, where the track falls away. A label above or below hangs on a short leader line when it is not next to its block. Two labels keep at least 8 px between them, and a label never touches a track or a block, or the layout does not fit. The lane names stand left of the tracks, and on a phone under the start of each track. On a phone the lanes lie under each other with the same time scale, so the whole width goes to the time axis.
+- A run (consecutive `timeline` steps with equal `unit`) shares one scale and one geometry, so an event keeps its place. The glass plane of the cursor walks along the tracks from its old place to the new event and each event shows as the plane reaches it. When `now` goes back, the later events fade out.
 - Limits: 1 to 2 lanes, `label` 12 characters. 1 to 8 events, `text` 24 characters and no word over 14. `x` 16. `unit` 12. `caption` 90 and no word over 30. Two events of one lane may not share a time. Events a few pixels apart on a phone may not all find a place: the build prints a note.
 - Example: `examples/stages-timeline.json`. `stages-timeline-stress.json` holds the limits.
 <!-- end stage timeline -->
