@@ -1002,8 +1002,9 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
             const L = r.layouts[s], nm = `${f} ${style} ${gn} step ${s + 1}`, fails = [], fr = STAGES.frameOf(L), sn = M.steps[s].sn, F = r.layouts[run.from];
             if (!L.fits) fails.push('does not fit: ' + L.problems.slice(0, 2).join('; '));
             if (L.G.bw !== F.G.bw || L.G.binTop !== F.G.binTop || L.G.binBottom !== F.G.binBottom) fails.push('the geometry changes inside a run');
-            L.chips.forEach((c) => { const b = L.bins.find((q) => q.key === c.bin); if (c.x < b.x0 || c.x + L.G.c > b.x1 || c.y < b.y0 || c.y + L.G.c > b.y1) fails.push('case ' + c.key + ' lies outside its bin'); });
-            L.chips.forEach((c, i) => L.chips.forEach((d, j) => { if (j > i && c.x < d.x + L.G.c && d.x < c.x + L.G.c && c.y < d.y + L.G.c && d.y < c.y + L.G.c) fails.push('cases ' + c.key + ' and ' + d.key + ' overlap'); }));
+            // a case is a cube: its box is the rhombus of its foot lifted by its edge. It lies inside the box of its tray, and two cubes never stand on one spot (their boxes meet, as isometric cubes do)
+            L.chips.forEach((c) => { const b = L.bins.find((q) => q.key === c.bin), w = 0.7071 * L.G.c; if (c.x - w < b.x0 || c.x + w > b.x1 || c.y - L.G.c < b.y0 || c.y + 2 * 0.4082 * L.G.c > b.y1) fails.push('case ' + c.key + ' lies outside its bin'); });
+            L.chips.forEach((c, i) => L.chips.forEach((d, j) => { if (j > i && c.x === d.x && c.y === d.y) fails.push('cases ' + c.key + ' and ' + d.key + ' stand on one spot'); }));
             sn.bins.forEach((b) => { const t = fr.texts.find((q) => q.key === 'n:' + b.id), want = sn.cases.filter((c) => c === b.id).length; if (!t || t.text !== String(want)) fails.push('the end count of "' + b.id + '" is ' + (t && t.text) + ', not ' + want); });
             if (fr.g.chips.length !== sn.cases.length || fr.g.chips.some((c) => c.op < 0.99)) fails.push('the end frame does not show every case');
             // motion: a new case starts above its place, only falls, lands in order, and the count never goes down while cases only drop

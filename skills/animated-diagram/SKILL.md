@@ -715,7 +715,7 @@ Events on a true time scale in one or two labelled lanes, with a cursor that wal
 <!-- stage tally -->
 ### tally
 
-Cases drop one at a time into two or three labelled bins, and each bin shows a running count. Use it to teach the habit of counting every case: confirmation bias, availability, A/B results, any claim that rests on the cases a person remembers.
+Cases drop one at a time into two or three labelled bins, drawn in 3D in the engine's isometric projection: each bin is an open glass tray on a diamond plinth and each case a cube that lands in it. Each bin shows a running count in flat text. Use it to teach the habit of counting every case: confirmation bias, availability, A/B results, any claim that rests on the cases a person remembers.
 
 ```json
 {
@@ -734,7 +734,7 @@ Cases drop one at a time into two or three labelled bins, and each bin shows a r
 - A bin has `label` (required), `id` and `tone` (`info`, `ok`, `error`, `warn`, `muted`). A bin without `id` uses its `label`. Without `tone` the bins take amber, green and blue in turn. The bin name and the count carry the meaning, not the colour.
 - `cases` lists the bin id of each case dropped so far, in the order they dropped. Write the whole list in every step. Use `[]` for a step before the first drop.
 - Motion: a step that follows another step of the run drops only the new cases, one after the other, each from above its place. The count of a bin goes up as each case lands. A step with fewer cases fades the extra cases away. A case that keeps its number but lands in another bin slides there. On entry, or after another run, every case drops.
-- A run (consecutive `tally` steps with equal `unit`) shares one geometry, set by the fullest bin, so a bin keeps its size and its place. Cases fill a bin from the bottom left.
+- A run (consecutive `tally` steps with equal `unit`) shares one geometry, set by the fullest bin, so a bin keeps its size and its place. Cases fill a bin layer by layer: along one axis of the tray, then the other, then up. The tray is as tall as the fullest bin needs.
 - Limits: 2 to 3 bins, `label` 24 characters and no word over 12. 0 to 40 cases in a step. `unit` 12. `caption` 90 and no word over 30. A bin name wraps into up to 3 lines under its bin.
 - Example: `examples/stages-tally.json`. `stages-tally-stress.json` holds the limits.
 <!-- end stage tally -->

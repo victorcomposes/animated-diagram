@@ -732,17 +732,23 @@ li:not(:last-child) > .st::after { content: ""; position: absolute; left: 19px; 
 [data-style="blueprint"] .ft-tn { font-weight: 600; letter-spacing: .02em; }
 .ft-px { fill: var(--muted); }
 /* end stage timeline */
-/* stage tally: open bins and the cases that drop into them. The bin tone fills the cases, the bin name and the count carry the meaning. */
-.f-tally { pointer-events: none; }
-.ty, .ty-bin { --tc: var(--accent); }
-[data-style="paper"] .ty.t-info, [data-style="paper"] .ty-bin.t-info { --tc: var(--ac); }
-.ty.t-ok, .ty-bin.t-ok { --tc: var(--ok); } .ty.t-error, .ty-bin.t-error { --tc: var(--err); } .ty.t-warn, .ty-bin.t-warn { --tc: var(--warn); } .ty.t-muted, .ty-bin.t-muted { --tc: var(--muted); }
-.ty-bin { fill: none; stroke: var(--text); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; opacity: .9; }
-.ty-c, .ty-cs { rx: 5px; }
-[data-style="paper"] .ty-c { fill: color-mix(in srgb, var(--tc) 62%, var(--pill-bg)); stroke: var(--ink); stroke-width: 2; }
-[data-style="paper"] .ty-cs { fill: var(--ink); }
-[data-style="blueprint"] .ty-c { rx: 2px; fill: color-mix(in srgb, var(--tc) 35%, transparent); stroke: var(--tc); stroke-width: 1.6; }
-[data-style="blueprint"] .ty-cs { display: none; }
+/* stage tally in 3D, in the engine's isometric projection: open trays on diamond plinths and the cube cases that drop into them. The two back walls of a tray lie behind the cases, its two glass walls in front. The light is the light of the board stage (left face darkest, right face lighter, top lightest). The bin tone fills the cases, the bin name and the count carry the meaning. */
+.f-tally { pointer-events: none; --b-top: #f4efe7; --b-l: #d9d1c4; --b-r: #e8e1d6; --b-board: #ece6dc; --b-ink: #1d1d1f; }
+[data-theme="dark"] .f-tally { --b-top: #e9e4dc; --b-l: #b9b2a6; --b-r: #cfc8bc; --b-board: #2a2e35; --b-ink: #ece9e3; }
+.ty, .ty-b { --tc: var(--accent); }
+[data-style="paper"] .ty.t-info, [data-style="paper"] .ty-b.t-info { --tc: var(--ac); }
+.ty.t-ok, .ty-b.t-ok { --tc: var(--ok); } .ty.t-error, .ty-b.t-error { --tc: var(--err); } .ty.t-warn, .ty-b.t-warn { --tc: var(--warn); } .ty.t-muted, .ty-b.t-muted { --tc: var(--muted); }
+.ty-pt, .ty-pl, .ty-pr, .ty-wl, .ty-wr, .ty-fl, .ty-fr, .ty-rm, .ty-cl, .ty-cr, .ty-ct { stroke-linejoin: round; stroke-linecap: round; }
+.ty-pt { fill: var(--b-board); stroke: var(--b-ink); stroke-width: 1.3; } .ty-pl { fill: var(--b-l); stroke: var(--b-ink); stroke-width: 1.3; } .ty-pr { fill: var(--b-r); stroke: var(--b-ink); stroke-width: 1.3; }
+.ty-wl { fill: color-mix(in srgb, var(--tc) 22%, var(--b-l)); stroke: var(--b-ink); stroke-width: 1.2; } .ty-wr { fill: color-mix(in srgb, var(--tc) 16%, var(--b-top)); stroke: var(--b-ink); stroke-width: 1.2; }
+.ty-fl { fill: color-mix(in srgb, var(--tc) 20%, transparent); stroke: var(--text); stroke-width: 2; opacity: .95; } .ty-fr { fill: color-mix(in srgb, var(--tc) 12%, transparent); stroke: var(--text); stroke-width: 2; opacity: .95; }
+.ty-rm { fill: none; stroke: var(--text); stroke-width: 2; opacity: .95; }
+[data-style="paper"] .ty-cl { fill: color-mix(in srgb, color-mix(in srgb, var(--tc) 62%, var(--pill-bg)) 86%, #000); stroke: var(--ink); stroke-width: 1.6; }
+[data-style="paper"] .ty-cr { fill: color-mix(in srgb, var(--tc) 52%, #fff); stroke: var(--ink); stroke-width: 1.6; }
+[data-style="paper"] .ty-ct { fill: color-mix(in srgb, var(--tc) 30%, #fff); stroke: var(--ink); stroke-width: 1.6; }
+[data-style="blueprint"] .ty-cl { fill: color-mix(in srgb, var(--tc) 38%, transparent); stroke: var(--tc); stroke-width: 1.5; }
+[data-style="blueprint"] .ty-cr { fill: color-mix(in srgb, var(--tc) 22%, transparent); stroke: var(--tc); stroke-width: 1.5; }
+[data-style="blueprint"] .ty-ct { fill: color-mix(in srgb, var(--tc) 55%, transparent); stroke: var(--tc); stroke-width: 1.5; }
 .ft-tc { fill: var(--head); font-weight: 800; } .ft-tb { font-family: var(--f-name); fill: var(--head); font-weight: 700; }
 [data-style="blueprint"] .ft-tb { font-weight: 600; letter-spacing: .02em; }
 /* end stage tally */
