@@ -24,7 +24,8 @@
             "drop": {
               "value": 9,
               "text": "+9 V"
-            }
+            },
+            "left": "9 V"
           },
           {
             "id": "r1",
@@ -34,7 +35,8 @@
             "drop": {
               "value": 4,
               "text": "-4 V"
-            }
+            },
+            "left": "5 V left"
           },
           {
             "id": "r2",
@@ -44,7 +46,8 @@
             "drop": {
               "value": 2,
               "text": "-2 V"
-            }
+            },
+            "left": "3 V left"
           },
           {
             "id": "lamp",
@@ -54,7 +57,8 @@
             "drop": {
               "value": 3,
               "text": "-3 V"
-            }
+            },
+            "left": "0 V left"
           },
           {
             "id": "sw",
@@ -62,8 +66,7 @@
             "label": "Switch",
             "text": "closed",
             "drop": {
-              "value": 0,
-              "text": "0 V"
+              "value": 0
             }
           }
         ],
@@ -90,7 +93,8 @@
             "drop": {
               "value": 9,
               "text": "+9 V"
-            }
+            },
+            "left": "9 V"
           },
           {
             "id": "r1",
@@ -100,7 +104,8 @@
             "drop": {
               "value": 4,
               "text": "-4 V"
-            }
+            },
+            "left": "5 V left"
           },
           {
             "id": "r2",
@@ -110,7 +115,8 @@
             "drop": {
               "value": 2,
               "text": "-2 V"
-            }
+            },
+            "left": "3 V left"
           },
           {
             "id": "lamp",
@@ -120,7 +126,8 @@
             "drop": {
               "value": 3,
               "text": "-3 V"
-            }
+            },
+            "left": "0 V left"
           },
           {
             "id": "sw",
@@ -128,8 +135,7 @@
             "label": "Switch",
             "text": "closed",
             "drop": {
-              "value": 0,
-              "text": "0 V"
+              "value": 0
             }
           }
         ],
@@ -165,7 +171,8 @@
             "drop": {
               "value": 9,
               "text": "+9 V"
-            }
+            },
+            "left": "9 V"
           },
           {
             "id": "r1",
@@ -175,7 +182,8 @@
             "drop": {
               "value": 6,
               "text": "-6 V"
-            }
+            },
+            "left": "3 V left"
           },
           {
             "id": "r2",
@@ -185,7 +193,8 @@
             "drop": {
               "value": 1.2,
               "text": "-1.2 V"
-            }
+            },
+            "left": "1.8 V left"
           },
           {
             "id": "lamp",
@@ -195,7 +204,8 @@
             "drop": {
               "value": 1.8,
               "text": "-1.8 V"
-            }
+            },
+            "left": "0 V left"
           },
           {
             "id": "sw",
@@ -203,8 +213,7 @@
             "label": "Switch",
             "text": "closed",
             "drop": {
-              "value": 0,
-              "text": "0 V"
+              "value": 0
             }
           }
         ],
@@ -232,7 +241,8 @@
             "drop": {
               "value": 9,
               "text": "+9 V"
-            }
+            },
+            "left": "9 V"
           },
           {
             "id": "r1",
@@ -240,8 +250,7 @@
             "label": "Resistor 1",
             "text": "4 ohm",
             "drop": {
-              "value": 0,
-              "text": "0 V"
+              "value": 0
             }
           },
           {
@@ -250,8 +259,7 @@
             "label": "Resistor 2",
             "text": "2 ohm",
             "drop": {
-              "value": 0,
-              "text": "0 V"
+              "value": 0
             }
           },
           {
@@ -260,8 +268,7 @@
             "label": "Lamp",
             "text": "3 ohm",
             "drop": {
-              "value": 0,
-              "text": "0 V"
+              "value": 0
             }
           },
           {
@@ -273,7 +280,8 @@
               "value": 9,
               "text": "-9 V"
             },
-            "open": true
+            "open": true,
+            "left": "0 V left"
           }
         ],
         "flow": {

@@ -24,7 +24,8 @@
             "drop": {
               "value": 12,
               "text": "+12 V"
-            }
+            },
+            "left": "12 V"
           },
           {
             "id": "r1",
@@ -35,7 +36,8 @@
               "value": 3,
               "text": "-3 V"
             },
-            "width": 0.8
+            "width": 0.8,
+            "left": "9 V left"
           },
           {
             "id": "lamp",
@@ -45,7 +47,8 @@
             "drop": {
               "value": 3,
               "text": "-3 V"
-            }
+            },
+            "left": "6 V left"
           },
           {
             "id": "sw",
@@ -53,8 +56,7 @@
             "label": "Master switch",
             "text": "closed",
             "drop": {
-              "value": 0,
-              "text": "0 V"
+              "value": 0
             }
           },
           {
@@ -65,7 +67,8 @@
             "drop": {
               "value": 2,
               "text": "+2 V"
-            }
+            },
+            "left": "8 V"
           },
           {
             "id": "nar",
@@ -76,7 +79,8 @@
               "value": 5,
               "text": "-5 V"
             },
-            "width": 0.2
+            "width": 0.2,
+            "left": "3 V left"
           }
         ],
         "flow": {
@@ -102,7 +106,8 @@
             "drop": {
               "value": 12,
               "text": "+12 V"
-            }
+            },
+            "left": "21 V"
           },
           {
             "id": "r1",
@@ -113,7 +118,8 @@
               "value": 3,
               "text": "-3 V"
             },
-            "width": 0.8
+            "width": 0.8,
+            "left": "18 V left"
           },
           {
             "id": "lamp",
@@ -123,7 +129,8 @@
             "drop": {
               "value": 3,
               "text": "-3 V"
-            }
+            },
+            "left": "15 V left"
           },
           {
             "id": "sw",
@@ -134,7 +141,8 @@
               "value": 12,
               "text": "-12 V"
             },
-            "open": true
+            "open": true,
+            "left": "3 V left"
           },
           {
             "id": "pump",
@@ -144,7 +152,8 @@
             "drop": {
               "value": 2,
               "text": "+2 V"
-            }
+            },
+            "left": "5 V"
           },
           {
             "id": "nar",
@@ -155,7 +164,8 @@
               "value": 5,
               "text": "-5 V"
             },
-            "width": 0.2
+            "width": 0.2,
+            "left": "0 V left"
           }
         ],
         "flow": {
@@ -181,7 +191,8 @@
             "drop": {
               "value": 12,
               "text": "+12 V"
-            }
+            },
+            "left": "12 V"
           },
           {
             "id": "r1",
@@ -192,7 +203,8 @@
               "value": 3,
               "text": "-3 V"
             },
-            "width": 0.8
+            "width": 0.8,
+            "left": "9 V left"
           },
           {
             "id": "lamp",
@@ -202,7 +214,8 @@
             "drop": {
               "value": 3,
               "text": "-3 V"
-            }
+            },
+            "left": "6 V left"
           },
           {
             "id": "sw",
@@ -210,8 +223,7 @@
             "label": "Master switch",
             "text": "closed",
             "drop": {
-              "value": 0,
-              "text": "0 V"
+              "value": 0
             }
           },
           {
@@ -222,7 +234,8 @@
             "drop": {
               "value": 2,
               "text": "+2 V"
-            }
+            },
+            "left": "8 V"
           },
           {
             "id": "nar",
@@ -233,7 +246,8 @@
               "value": 5,
               "text": "-5 V"
             },
-            "width": 0.2
+            "width": 0.2,
+            "left": "3 V left"
           }
         ],
         "flow": {

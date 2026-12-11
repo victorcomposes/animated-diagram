@@ -8,17 +8,17 @@
   else root.AD_STAGE_LOOP = factory(function () { return root.AD_CORE; });
 })(typeof self !== 'undefined' ? self : this, function (core) {
   'use strict';
-  var LIM = { parts: 6, label: 16, lword: 12, text: 16, tword: 12, drop: 10, flow: 16, caption: 90, cword: 30, unit: 12, id: 24, max: 1e12 };
+  var LIM = { parts: 6, label: 16, lword: 12, text: 16, tword: 12, drop: 10, left: 14, lefword: 10, flow: 16, caption: 90, cword: 30, unit: 12, id: 24, max: 1e12 };
   var KINDS = ['source', 'resist', 'lamp', 'switch', 'pump', 'narrow'], PUSH = { source: 1, pump: 1 };
   var KEYS = {
     loop: ['type', 'unit', 'parts', 'flow', 'caption'],
-    looppart: ['id', 'kind', 'label', 'text', 'drop', 'width', 'open', 'lit'],
+    looppart: ['id', 'kind', 'label', 'text', 'drop', 'left', 'width', 'open', 'lit'],
     loopflow: ['rate', 'text'],
     loopdrop: ['value', 'text']
   };
   var ALIAS = {
     loop: { kind: 'type', units: 'unit', components: 'parts', elements: 'parts', items: 'parts', circuit: 'parts', current: 'flow', flowrate: 'flow', note: 'caption', footnote: 'caption', text: 'caption' },
-    looppart: { name: 'label', title: 'label', key: 'id', type: 'kind', shape: 'kind', description: 'text', detail: 'text', fall: 'drop', voltage: 'drop', push: 'drop', pressure: 'drop', thickness: 'width', size: 'width', closed: 'open', state: 'open', on: 'lit', glowing: 'lit' },
+    looppart: { name: 'label', title: 'label', key: 'id', type: 'kind', shape: 'kind', description: 'text', detail: 'text', remaining: 'left', after: 'left', leftover: 'left', fall: 'drop', voltage: 'drop', push: 'drop', pressure: 'drop', thickness: 'width', size: 'width', closed: 'open', state: 'open', on: 'lit', glowing: 'lit' },
     loopflow: { value: 'rate', amount: 'rate', speed: 'rate', current: 'rate', shown: 'text', label: 'text' },
     loopdrop: { number: 'value', amount: 'value', size: 'value', shown: 'text', label: 'text' }
   };
@@ -77,6 +77,10 @@
           blank(d, 'text', dw, 'Write the drop as shown, for example "-4 V", or remove the field.');
           words(d.text, dw, 'text', LIM.tword);
         }
+        h.str(p, 'left', pw, { max: LIM.left });
+        blank(p, 'left', pw, 'Write what is left after the part, for example "5 V left", or remove the field.');
+        words(p.left, pw, 'left', LIM.lefword);
+        if (h.isObj(d) && d.value === 0 && typeof d.text === 'string' && /^\s*[-−–]/.test(d.text)) err(dw + ': "text" is ' + JSON.stringify(d.text) + ' but the drop is 0. Never print a minus sign for a zero drop: write "0 V", or remove the text.');
         if (p.width !== undefined) num(p, 'width', pw, 'looppart', false, 'how wide the pipe is at this part, 0.2 to 1', 0.4, 0.2, 1);
         if (p.open !== undefined) {
           if (typeof p.open !== 'boolean') err(pw + ': "open" must be true or false, got ' + name(p.open) + '.' + (p.open === 'true' || p.open === 'false' ? ' Remove the quotes.' : ''));
@@ -110,7 +114,7 @@
     var parts = (Array.isArray(st.parts) ? st.parts : []).filter(function (p) { return p && typeof p === 'object'; }).map(function (p) {
       var d = p.drop && typeof p.drop === 'object' && typeof p.drop.value === 'number' ? { value: Math.max(0, p.drop.value), text: p.drop.text !== undefined ? p.drop.text : numText(p.drop.value) } : { value: 0, text: '' };
       var kind = KINDS.indexOf(p.kind) >= 0 ? p.kind : 'resist';
-      return { id: p.id || p.label, kind: kind, label: p.label || '', text: p.text || '', drop: d, width: typeof p.width === 'number' ? p.width : kind === 'narrow' ? 0.4 : 1, open: p.open === true, lit: p.lit };
+      return { id: p.id || p.label, kind: kind, label: p.label || '', text: p.text || '', left: p.left || '', gauge: !!PUSH[kind] || d.value > 0, drop: d, width: typeof p.width === 'number' ? p.width : kind === 'narrow' ? 0.4 : 1, open: p.open === true, lit: p.lit };
     });
     var f = st.flow && typeof st.flow === 'object' && typeof st.flow.rate === 'number' ? { rate: Math.max(0, st.flow.rate), text: st.flow.text !== undefined ? st.flow.text : numText(st.flow.rate) } : { rate: 0, text: '' };
     var anyOpen = parts.some(function (p) { return p.kind === 'switch' && p.open; });
@@ -241,7 +245,7 @@
   function pad(b, g) { return { x0: b.x0 - g, y0: b.y0 - g, x1: b.x1 + g, y1: b.y1 + g }; }
   // The parts of a run in order. Every step of a run lists the same parts: the geometry comes from the first step, the text sizes from all of them.
   function partsOf(M, run) { return M.steps[run.from].sn.parts; }
-  function build(M, run, o, scr, ms, u, ox, oy, narrow, Wmax) {
+  function build(M, run, o, scr, ms, u, ox, oy, narrow, Wmax, cols) {
     var G = { bad: [], u: u }, S = scene(u, ox, oy), parts = partsOf(M, run), n = parts.length, si, i, pxN = scr.name, pxT = scr.pill, lhN = lhOf(pxN), lhT = lhOf(pxT);
     G.n = n; G.S = S; G.lhN = lhN; G.lhT = lhT; G.pxN = pxN; G.pxT = pxT;
     for (si = run.from; si <= run.to; si++) if (M.steps[si].sn.parts.length !== n || M.steps[si].sn.parts.some(function (p, k) { return p.id !== parts[k].id || p.kind !== parts[k].kind; })) G.bad.push('step ' + (si + 1) + ' lists other parts than the first step of the run. Keep the parts, their ids and their kinds equal in a run');
@@ -270,31 +274,47 @@
     G.samples = samples; G.tubeLen = sPx;
     var hw = G.wt / 2 + 4;
     samples.forEach(function (q, j) { if (j % 3 === 0) tubeBoxes.push({ x0: q.x - hw, x1: q.x + hw, y0: q.y - hw, y1: q.y + hw }); });
-    function clear(b, skip) { // a box clear of the tube, the objects and the gauges placed so far
+    function clear(b, skip) { // a box clear of the tube, the objects and the gauges placed so far, and inside the width of the stage (the loop is centred at x = ox)
       var i2;
+      if (b.x0 < ox - Wmax / 2 + 2 || b.x1 > ox + Wmax / 2 - 2) return false;
       for (i2 = 0; i2 < tubeBoxes.length; i2++) if (hit(b, tubeBoxes[i2], 0)) return false;
       for (i2 = 0; i2 < boxes.length; i2++) if (boxes[i2].box !== skip && hit(b, boxes[i2].box, 0)) return false;
       return true;
     }
-    // the gauges: beside each part on the floor, inside the loop first
-    var gauges = [], mid = { x: SIZE / 2, y: SIZE / 2 };
+    // the gauges: each one right next to its own part, on the outside of the track, with its text (what is left after the part) directly under it. Two parts that stand close push their gauges apart, never on top of each other.
+    // A part with no drop in any step of the run has no gauge at all.
+    var gauges = [], mid = { x: SIZE / 2, y: SIZE / 2 }, placed = [], gaugeBoxes = [];
+    function hasGauge(k) { for (var s2 = run.from; s2 <= run.to; s2++) if (M.steps[s2].sn.parts[k] && M.steps[s2].sn.parts[k].gauge) return true; return false; }
+    function leftLines(k) { // the widest lines of the "left" texts of a part over the run, wrapped to 2 lines
+      var w = 0, nl = 0, s2, q, ln;
+      for (s2 = run.from; s2 <= run.to; s2++) { q = M.steps[s2].sn.parts[k]; if (!q || !q.gauge || !q.left) continue; ln = wrap(q.left, 80, 2, function (t) { return ms(t, pxT, 'monoB'); }) || [q.left]; nl = Math.max(nl, ln.length); ln.forEach(function (t) { w = Math.max(w, ms(t, pxT, 'monoB')); }); }
+      return { w: w, n: nl };
+    }
     parts.forEach(function (p, k) {
-      var c = cen[k], nx = -c.ty, ny = c.tx, inward = (mid.x - c.x) * nx + (mid.y - c.y) * ny > 0 ? 1 : -1, found = null, cand = [], dd;
-      [1.0, 1.4, 1.9].forEach(function (d) { cand.push([nx * inward * d, ny * inward * d], [-nx * inward * d, -ny * inward * d], [c.tx * (d + 0.15), c.ty * (d + 0.15)], [-c.tx * (d + 0.15), -c.ty * (d + 0.15)]); });
+      if (!hasGauge(k)) { gauges.push(null); return; }
+      var c = cen[k], nx = -c.ty, ny = c.tx, out = (mid.x - c.x) * nx + (mid.y - c.y) * ny > 0 ? -1 : 1, found = null, cand = [], ll = leftLines(k), lw = ll.w + 6, lh = ll.n * lhT;
+      // every place round the part, nearest first. The outside of the track wins a tie: it is the first choice, and the inside the second.
+      [0.8, 1.05, 1.35, 1.75, 2.2, 2.7].forEach(function (d) { [0, 0.9, -0.9, 1.7, -1.7].forEach(function (t) { cand.push({ v: [nx * out * d + c.tx * t, ny * out * d + c.ty * t], m: Math.hypot(d, t) }); }); });
+      [0.8, 1.2, 1.6, 2.0].forEach(function (d) { [0, 0.9, -0.9, 1.7, -1.7].forEach(function (t) { cand.push({ v: [-nx * out * d + c.tx * t, -ny * out * d + c.ty * t], m: Math.hypot(d, t) + 0.9 }); }); });
+      cand.sort(function (a, b) { return a.m - b.m; }); cand = cand.map(function (q) { return q.v; });
       for (i = 0; i < cand.length && !found; i++) {
-        var gx = c.x + cand[i][0], gy = c.y + cand[i][1], g = drawGauge(S, gx, gy, 1, 1, 1), bb = pad(bboxOf(g.pts), 3);
-        if (clear(bb, null)) found = { x: gx, y: gy, bb: bb };
+        var gx = c.x + cand[i][0], gy = c.y + cand[i][1], g = drawGauge(S, gx, gy, 1, 1, 1), gb = bboxOf(g.pts), bb = pad(gb, 3), cx0 = (gb.x0 + gb.x1) / 2;
+        if (!clear(bb, null)) continue;
+        [0, 14, 28].forEach(function (lo) { // the text stands right under the gauge; when a neighbour is in the way it steps down a little
+          var lab = ll.n ? { x0: cx0 - lw / 2, x1: cx0 + lw / 2, y0: gb.y1 + 4 + lo, y1: gb.y1 + 4 + lo + lh } : null;
+          if (!found && (!lab || clear(lab, null))) found = { x: gx, y: gy, bb: bb, lab: lab };
+        });
       }
-      if (!found) { G.bad.push('no room for the gauge of "' + p.label + '"'); var gx2 = c.x + nx * inward, gy2 = c.y + ny * inward; found = { x: gx2, y: gy2, bb: pad(bboxOf(drawGauge(S, gx2, gy2, 1, 1, 1).pts), 3) }; }
-      gauges.push(found); boxes.push({ box: found.bb, what: 'the gauge of "' + p.label + '"' });
+      if (!found) { G.bad.push('no room for the gauge of "' + p.label + '"'); var gx2 = c.x + nx * out, gy2 = c.y + ny * out, gb2 = bboxOf(drawGauge(S, gx2, gy2, 1, 1, 1).pts); found = { x: gx2, y: gy2, bb: pad(gb2, 3), lab: ll.n ? { x0: (gb2.x0 + gb2.x1) / 2 - lw / 2, x1: (gb2.x0 + gb2.x1) / 2 + lw / 2, y0: gb2.y1 + 4, y1: gb2.y1 + 4 + lh } : null }; }
+      gauges.push(found); boxes.push({ box: found.bb, what: 'the gauge of "' + p.label + '"' }); if (found.lab) { boxes.push({ box: found.lab, what: 'the text of the gauge of "' + p.label + '"', lab: true }); placed.push(found.lab); }
     });
     G.gauges = gauges; G.obj = obj;
-    var labelW = [], dropW = [], flowW = 0;
+    var labelW = [], flowW = 0;
     for (si = run.from; si <= run.to; si++) flowW = Math.max(flowW, M.steps[si].sn.flow.text ? ms(M.steps[si].sn.flow.text, pxT, 'monoB') : 0);
     // on a narrow stage the text stands in two rows, one above and one below the loop, each block joined to its part by a leader line. The blocks take the room of the stage width, the parts in order from the left.
     if (narrow) {
       G.rowMode = true; G.leaders = []; G.blocks = []; G.rowH = [];
-      var core0 = []; obj.forEach(function (q) { core0.push(q.bb); }); gauges.forEach(function (g2) { core0.push(g2.bb); });
+      var core0 = []; obj.forEach(function (q) { core0.push(q.bb); }); gauges.forEach(function (g2) { if (g2) { core0.push(g2.bb); if (g2.lab) core0.push(g2.lab); } });
       samples.forEach(function (q) { core0.push({ x0: q.x - G.wt / 2 - 3, x1: q.x + G.wt / 2 + 3, y0: q.y - G.wt / 2 - 3, y1: q.y + G.wt / 2 + 3 }); });
       var b0 = core0.reduce(function (a, b) { return { x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) }; }, { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 });
       var cyMid = S.P(SIZE / 2, SIZE / 2, 0)[1], order = obj.map(function (q, k) { return k; }).sort(function (a, b) { return (obj[a].bb.y0 + obj[a].bb.y1) - (obj[b].bb.y0 + obj[b].bb.y1); }), nTop = Math.ceil(n / 2), rowOf = [];
@@ -310,7 +330,7 @@
           for (si = run.from; si <= run.to; si++) {
             var q = M.steps[si].sn.parts[k]; if (!q) continue;
             var tl = q.text ? wrap(q.text, slotW - 4, 2, function (t) { return ms(t, pxT, 'monoB'); }) : []; if (q.text && !tl) { G.bad.push('the text "' + q.text + '" does not fit a row of ' + m); tl = [q.text]; }
-            nt = Math.max(nt, tl.length); if (q.drop.text) nd = 1;
+            nt = Math.max(nt, tl.length);
           }
           G.blocks[k] = { row: row, w: slotW, nl: nl, nt: nt, nd: nd, h: nl * lhN + nt * lhT + nd * lhT + 4 }; hMax = Math.max(hMax, G.blocks[k].h);
         });
@@ -329,16 +349,45 @@
         G.leaders.push({ x0: bk.cx, y0: bk.row === 0 ? bk.y1 : bk.y0, x1: ax, y1: bk.row === 0 ? bb.y0 - 1 : bb.y1 + 1 });
       });
       var bottomEnd = yBotStart + (G.rowH[1] || 0);
-      G.lab = []; G.drp = []; G.fl = null;
+      G.lab = []; G.fl = null;
       if (flowW) { G.fl = { x0: cxLoop - flowW / 2 - 2, x1: cxLoop + flowW / 2 + 2, y0: bottomEnd + 8, y1: bottomEnd + 8 + lhT }; }
       var all2 = core0.slice(); G.blocks.forEach(function (bk) { if (bk) all2.push({ x0: bk.x0, x1: bk.x1, y0: bk.y0, y1: bk.y1 }); }); if (G.fl) all2.push(G.fl);
       G.bounds = all2.reduce(function (a, b) { return { x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) }; }, { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 });
       G.labelW = []; G.boxes = boxes; G.gauges = gauges; G.obj = obj;
       return G;
     }
+    // columns: when the free places round the loop run out on a wide but short stage, the text blocks stand in a column on each side of the loop, each block joined to its part by a leader line
+    if (cols && !narrow) {
+      G.rowMode = true; G.leaders = []; G.blocks = []; G.rowH = [0, 0];
+      var core1 = []; obj.forEach(function (q) { core1.push(q.bb); }); gauges.forEach(function (g2) { if (g2) { core1.push(g2.bb); if (g2.lab) core1.push(g2.lab); } });
+      samples.forEach(function (q) { core1.push({ x0: q.x - G.wt / 2 - 3, x1: q.x + G.wt / 2 + 3, y0: q.y - G.wt / 2 - 3, y1: q.y + G.wt / 2 + 3 }); });
+      var b1 = core1.reduce(function (a, b) { return { x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) }; }, { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 });
+      var cxL = ox, bw = 0;
+      parts.forEach(function (p, k) { var w = ms(p.label, pxN, 'name'); for (si = run.from; si <= run.to; si++) { var q = M.steps[si].sn.parts[k]; if (q && q.text) w = Math.max(w, ms(q.text, pxT, 'monoB')); } bw = Math.max(bw, w); });
+      bw = Math.min(170, Math.ceil(bw) + 10);
+      [0, 1].forEach(function (side) {
+        var ks = []; for (i = 0; i < n; i++) if ((obj[i].bb.x0 + obj[i].bb.x1) / 2 < cxL === (side === 0)) ks.push(i);
+        ks.sort(function (a, b) { return obj[a].bb.y0 + obj[a].bb.y1 - obj[b].bb.y0 - obj[b].bb.y1; });
+        var prevY = -1e9;
+        ks.forEach(function (k) {
+          var nl = 1, nt = 0, lab = wrap(parts[k].label, bw - 4, 2, function (t) { return ms(t, pxN, 'name'); }) || [parts[k].label]; nl = lab.length;
+          for (si = run.from; si <= run.to; si++) { var q = M.steps[si].sn.parts[k]; if (!q || !q.text) continue; var tl = wrap(q.text, bw - 4, 2, function (t) { return ms(t, pxT, 'monoB'); }) || [q.text]; nt = Math.max(nt, tl.length); }
+          var h = nl * lhN + nt * lhT + 4, mid2 = (obj[k].bb.y0 + obj[k].bb.y1) / 2, y0 = Math.max(mid2 - h / 2, prevY + 8);
+          var cx2 = side === 0 ? b1.x0 - 18 - bw / 2 : b1.x1 + 18 + bw / 2;
+          G.blocks[k] = { row: side, w: bw, nl: nl, nt: nt, nd: 0, h: h, cx: cx2, y0: y0, y1: y0 + h, x0: cx2 - bw / 2, x1: cx2 + bw / 2, k: k }; prevY = y0 + h;
+          var bb = obj[k].bb; G.leaders.push({ x0: side === 0 ? cx2 + bw / 2 : cx2 - bw / 2, y0: y0 + h / 2, x1: side === 0 ? bb.x0 - 1 : bb.x1 + 1, y1: (bb.y0 + bb.y1) / 2 });
+        });
+      });
+      G.lab = []; G.fl = null;
+      if (flowW) { G.fl = { x0: ox - flowW / 2 - 2, x1: ox + flowW / 2 + 2, y0: b1.y1 + 6, y1: b1.y1 + 6 + lhT }; }
+      var all3 = core1.slice(); G.blocks.forEach(function (bk) { if (bk) all3.push({ x0: bk.x0, x1: bk.x1, y0: bk.y0, y1: bk.y1 }); }); if (G.fl) all3.push(G.fl);
+      G.bounds = all3.reduce(function (a, b) { return { x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) }; }, { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 });
+      G.labelW = []; G.boxes = boxes; G.gauges = gauges; G.obj = obj; G.cols = true;
+      return G;
+    }
     // the texts: each label block (name over text) near its object, each drop text over its gauge. The widest texts of the run set the size of a block.
-    var placed = [], centerY = S.P(mid.x, mid.y, 0)[1];
-    function free(b) { var i2; if (!clear(b, null)) return false; for (i2 = 0; i2 < placed.length; i2++) if (hit(b, placed[i2], 2)) return false; return true; }
+    var centerY = S.P(mid.x, mid.y, 0)[1];
+    function free(b) { var i2; if (!clear(b, null)) return false; for (i2 = 0; i2 < placed.length; i2++) if (hit(b, placed[i2], 5)) return false; return true; }
     var tbx = samples.reduce(function (a, q) { return { x0: Math.min(a.x0, q.x), x1: Math.max(a.x1, q.x) }; }, { x0: 1e9, x1: -1e9 }); G.leaders = [];
     function cands(w, h, bb, upFirst) {
       var cx = (bb.x0 + bb.x1) / 2, my = (bb.y0 + bb.y1) / 2, a = [], dy = [0, 14, 28];
@@ -356,24 +405,16 @@
     }
     for (i = 0; i < n; i++) {
       var lw = ms(parts[i].label, pxN, 'name'), tw = 0, dw = 0;
-      for (si = run.from; si <= run.to; si++) { var q = M.steps[si].sn.parts[i]; if (!q) continue; tw = Math.max(tw, q.text ? ms(q.text, pxT, 'monoB') : 0); dw = Math.max(dw, q.drop.text ? ms(q.drop.text, pxT, 'monoB') : 0); }
-      labelW.push({ w: Math.max(lw, tw) + 4, h: lhN + (tw ? lhT : 0), lw: lw, tw: tw }); dropW.push(dw);
+      for (si = run.from; si <= run.to; si++) { var q = M.steps[si].sn.parts[i]; if (!q) continue; tw = Math.max(tw, q.text ? ms(q.text, pxT, 'monoB') : 0); }
+      labelW.push({ w: Math.max(lw, tw) + 4, h: lhN + (tw ? lhT : 0), lw: lw, tw: tw });
     }
-    var lab = [], drp = [];
+    var lab = [];
     parts.forEach(function (p, k) {
       var lb = obj[k].bb, up = S.P(cen[k].x, cen[k].y, 0)[1] < centerY, found = null, c = cands(labelW[k].w, labelW[k].h, lb, up), i2;
       for (i2 = 0; i2 < c.length && !found; i2++) if (free(c[i2])) found = c[i2];
       if (!found) { G.bad.push('no room for the label of "' + p.label + '"'); found = c[0]; }
       if (found.far) G.leaders.push({ x0: found.far < 0 ? found.x1 : found.x0, y0: (found.y0 + found.y1) / 2, x1: found.far < 0 ? lb.x0 : lb.x1, y1: (lb.y0 + lb.y1) / 2 });
       placed.push(found); lab.push(found);
-    });
-    parts.forEach(function (p, k) {
-      if (!dropW[k]) { drp.push(null); return; }
-      var gb = gauges[k].bb, w = dropW[k] + 4, h = lhT, found = null, up = S.P(cen[k].x, cen[k].y, 0)[1] < centerY, c = cands(w, h, { x0: gb.x0, x1: gb.x1, y0: gb.y0 - 0, y1: gb.y1 }, up), i2;
-      for (i2 = 0; i2 < c.length && !found; i2++) if (free(c[i2])) found = c[i2];
-      if (!found) { G.bad.push('no room for the drop text of "' + p.label + '"'); found = c[0]; }
-      if (found.far) G.leaders.push({ x0: found.far < 0 ? found.x1 : found.x0, y0: (found.y0 + found.y1) / 2, x1: found.far < 0 ? gb.x0 : gb.x1, y1: (gb.y0 + gb.y1) / 2 });
-      placed.push(found); drp.push(found);
     });
     // the flow text: on the floor in the middle of the loop
     var fl = null;
@@ -385,10 +426,10 @@
       if (!fl) { G.bad.push('no room for the flow text'); fl = { x0: cc[0] - flowW / 2, x1: cc[0] + flowW / 2, y0: cc[1] - lhT / 2, y1: cc[1] + lhT / 2 }; }
       placed.push(fl);
     }
-    G.lab = lab; G.drp = drp; G.fl = fl; G.labelW = labelW; G.boxes = boxes;
+    G.lab = lab; G.fl = fl; G.labelW = labelW; G.boxes = boxes;
     // the bounds of everything
     var all = [];
-    obj.forEach(function (q) { all.push(q.bb); }); gauges.forEach(function (g) { all.push(g.bb); }); placed.forEach(function (b) { all.push(b); });
+    obj.forEach(function (q) { all.push(q.bb); }); gauges.forEach(function (g) { if (g) all.push(g.bb); }); placed.forEach(function (b) { all.push(b); });
     samples.forEach(function (q) { all.push({ x0: q.x - G.wt / 2 - 3, x1: q.x + G.wt / 2 + 3, y0: q.y - G.wt / 2 - 3, y1: q.y + G.wt / 2 + 3 }); });
     G.bounds = all.reduce(function (a, b) { return { x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) }; }, { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 });
     return G;
@@ -403,6 +444,14 @@
   }
 
   /* ---------- one step ---------- */
+  // The text under each gauge: what is left of the push after the part. A part with no drop in this step has no gauge and no text.
+  function gaugeTexts(sn, G, ms, texts) {
+    sn.parts.forEach(function (p, k) {
+      var g = G.gauges[k]; if (!g || !g.lab || !p.gauge || !p.left) return;
+      var ln = wrap(p.left, 80, 2, function (t) { return ms(t, G.pxT, 'monoB'); }) || [p.left], cx = (g.lab.x0 + g.lab.x1) / 2;
+      ln.forEach(function (t, q) { texts.push(textObj(ms, 'gl:' + p.id + (ln.length > 1 ? '#' + q : ''), t, 'pd', G.pxT, 'monoB', cx, g.lab.y0 + (q + 0.5) * G.lhT, p.id)); });
+    });
+  }
   function blockTexts(sn, G, ms, shift) {
     var texts = [], lhT = G.lhT, lhN = G.lhN, own, b;
     if (G.rowMode) {
@@ -412,9 +461,8 @@
         ln.forEach(function (t, q) { texts.push(textObj(ms, 'lb:' + p.id + (ln.length > 1 ? '#' + q : ''), t, 'pl', G.pxN, 'name', bk.cx, y + lhN / 2, p.id)); y += lhN; });
         ln = p.text ? wrap(p.text, bk.w - 4, 2, function (t) { return ms(t, G.pxT, 'monoB'); }) || [p.text] : [];
         ln.forEach(function (t, q) { texts.push(textObj(ms, 'tx:' + p.id + (ln.length > 1 ? '#' + q : ''), t, 'pt', G.pxT, 'monoB', bk.cx, y + lhT / 2, p.id)); y += lhT; });
-        y = bk.y0 + 2 + bk.nl * lhN + bk.nt * lhT;
-        if (p.drop.text) texts.push(textObj(ms, 'dr:' + p.id, p.drop.text, 'pd', G.pxT, 'monoB', bk.cx, y + lhT / 2, p.id));
       });
+      gaugeTexts(sn, G, ms, texts);
       if (sn.flow.text && G.fl) texts.push(textObj(ms, 'flow', sn.flow.text, 'pf', G.pxT, 'monoB', (G.fl.x0 + G.fl.x1) / 2, (G.fl.y0 + G.fl.y1) / 2, ''));
       return texts;
     }
@@ -423,8 +471,8 @@
       var cx = (b.x0 + b.x1) / 2;
       texts.push(textObj(ms, 'lb:' + p.id, p.label, 'pl', G.pxN, 'name', cx, b.y0 + lhN / 2, own));
       if (p.text) texts.push(textObj(ms, 'tx:' + p.id, p.text, 'pt', G.pxT, 'monoB', cx, b.y0 + lhN + lhT / 2, own));
-      if (p.drop.text && G.drp[k]) { var d = G.drp[k]; texts.push(textObj(ms, 'dr:' + p.id, p.drop.text, 'pd', G.pxT, 'monoB', (d.x0 + d.x1) / 2, (d.y0 + d.y1) / 2, own)); }
     });
+    gaugeTexts(sn, G, ms, texts);
     if (sn.flow.text && G.fl) texts.push(textObj(ms, 'flow', sn.flow.text, 'pf', G.pxT, 'monoB', (G.fl.x0 + G.fl.x1) / 2, (G.fl.y0 + G.fl.y1) / 2, ''));
     return texts;
   }
@@ -432,7 +480,7 @@
   // The state of the drawing at the end of a step.
   function stateOf(sn, G) {
     var lv = levels(sn.parts);
-    return { parts: sn.parts.map(function (p, k) { return { before: lv[k].before, after: lv[k].after, open: p.open ? 1 : 0, lit: p.lit ? 1 : 0 }; }), rate: sn.flowing ? sn.flow.rate : 0 };
+    return { parts: sn.parts.map(function (p, k) { return { before: lv[k].before, after: lv[k].after, open: p.open ? 1 : 0, lit: p.lit ? 1 : 0, g: p.gauge ? 1 : 0 }; }), rate: sn.flowing ? sn.flow.rate : 0 };
   }
   // The 3D drawing for a state: the tube, then the gauges and the parts in the order of their depth on the floor.
   function drawAll(L, st, op) {
@@ -446,12 +494,12 @@
     parts.forEach(function (q, i) {
       var c = G.cen[i], d = drawPart(S, q, c.x, c.y, c.tx, c.ty, { open: st.parts[i].open });
       drawables.push({ depth: c.x + c.y, id: 'o' + i, items: d.items, glow: st.parts[i].lit });
-      var ga = G.gauges[i], g = drawGauge(S, ga.x, ga.y, G.scale, st.parts[i].before, st.parts[i].after);
-      drawables.push({ depth: ga.x + ga.y + 0.01, id: 'g' + i, items: g.items });
+      var ga = G.gauges[i];
+      if (ga && st.parts[i].g > 0.01) { var g = drawGauge(S, ga.x, ga.y, G.scale, st.parts[i].before, st.parts[i].after); drawables.push({ depth: ga.x + ga.y + 0.01, id: 'g' + i, items: g.items, opAll: st.parts[i].g }); }
     });
     // a narrow part: a collar at each end of the thin stretch
     drawables.sort(function (a, b) { return a.depth - b.depth; });
-    drawables.forEach(function (dw) { dw.items.forEach(function (it) { var o = { key: dw.id + ':' + it.k, cls: it.cls, d: it.d }; if (it.glow) o.op = it.glow === 1 ? dw.glow * 0.5 : dw.glow; items.push(o); }); });
+    drawables.forEach(function (dw) { dw.items.forEach(function (it) { var o = { key: dw.id + ':' + it.k, cls: it.cls, d: it.d }; if (it.glow) o.op = it.glow === 1 ? dw.glow * 0.5 : dw.glow; else if (dw.opAll !== undefined) o.op = dw.opAll; items.push(o); }); });
     parts.forEach(function (q, i) { if (q.kind === 'narrow') { var c = G.cen[i]; [-0.5, 0.5].forEach(function (s, j) { var a = S.P(c.x + c.tx * s, c.y + c.ty * s, 0.12), w = Math.max(3, G.wt * q.width); items.push({ key: 'col' + i + j, cls: 'lp-col', d: circle(a[0], a[1], w * 0.62 + 2.5) }); }); } });
     (G.leaders || []).forEach(function (ld, i) { items.push({ key: 'ld' + i, cls: 'lp-ld', d: 'M' + f1(ld.x0) + ' ' + f1(ld.y0) + 'L' + f1(ld.x1) + ' ' + f1(ld.y1) }); });
     return { op: op, items: items, speed: st.rate > 0 && G.maxRate > 0 ? Math.round(20 + 80 * clamp01(st.rate / G.maxRate)) : 0, period: G.period };
@@ -484,7 +532,7 @@
     for (i = 0; i < L.texts.length; i++) {
       for (j = i + 1; j < L.texts.length; j++) if (hit(L.texts[i].box, L.texts[j].box, 0)) out.push('"' + L.texts[i].text + '" overlaps "' + L.texts[j].text + '"');
       if (L.texts[i].cls === 'g') continue;
-      G.boxes.forEach(function (q) { if (hit(L.texts[i].box, q.box, 0)) out.push('"' + L.texts[i].text + '" overlaps ' + q.what); });
+      G.boxes.forEach(function (q) { if (!(q.lab && L.texts[i].cls === 'pd') && hit(L.texts[i].box, q.box, 0)) out.push('"' + L.texts[i].text + '" overlaps ' + q.what); });
       G.tubeBoxes.forEach(function (q) { if (hit(L.texts[i].box, q, 0)) out.push('"' + L.texts[i].text + '" lies on the loop'); });
     }
     var seen = Object.create(null); return out.filter(function (m) { if (seen[m]) return false; seen[m] = 1; return true; });
@@ -496,20 +544,21 @@
     var scr = esize(o), ms = measureOf(o), narrow = o.screen === 'phone' || o.W < 600, pad0 = scr.pad;
     var area = { x0: pad0, x1: o.W - pad0, y0: o.top, y1: o.H - o.bottom }, W = area.x1 - area.x0, ti, res;
     for (ti = Math.min(o.tier || 0, TIERS.length - 1); ti < TIERS.length; ti++) {
-      res = place(M, run, o, scr, ms, area, W, TIERS[ti], narrow, ti);
+      res = place(M, run, o, scr, ms, area, W, TIERS[ti], narrow, ti, false);
+      if (!res.ok && !narrow) { var r2 = place(M, run, o, scr, ms, area, W, TIERS[ti], narrow, ti, true); if (r2.ok) res = r2; }
       if (res.ok || ti === TIERS.length - 1) break;
     }
     return res.res;
   }
-  function place(M, run, o, scr, ms, area, W, u, narrow, ti) {
+  function place(M, run, o, scr, ms, area, W, u, narrow, ti, cols) {
     // pass 1 at the origin measures the drawing, pass 2 shifts it to the middle of the stage
-    var G1 = build(M, run, o, scr, ms, u, 0, 0, narrow, W), b1 = G1.bounds, wDraw = b1.x1 - b1.x0, hDraw = b1.y1 - b1.y0, capH = 0, hasCap = false, si;
+    var G1 = build(M, run, o, scr, ms, u, 0, 0, narrow, W, cols), b1 = G1.bounds, wDraw = b1.x1 - b1.x0, hDraw = b1.y1 - b1.y0, capH = 0, hasCap = false, si;
     var lhT = G1.lhT, capLines = 0, caps = [];
     for (si = run.from; si <= run.to; si++) { var cp = M.steps[si].sn.caption; if (cp) { hasCap = true; var cl = wrap(cp, W, 3, function (t) { return ms(t, scr.pill, 'monoB'); }); capLines = Math.max(capLines, cl ? cl.length : 1); } }
     var avail = area.y1 - area.y0, tall = o.H > 1e5, capOn = hasCap && (tall || hDraw + 12 + capLines * lhT + 4 <= avail), usedH = Math.ceil(hDraw + (capOn ? 12 + capLines * lhT : 0) + 4);
     var dy = o.screen === 'phone' || tall ? 0 : Math.max(0, Math.floor((avail - usedH) * 0.45)); if (!isFinite(dy)) dy = 0;
     var ox = area.x0 + (W - wDraw) / 2 - b1.x0, oy = area.y0 + dy - b1.y0 + 2;
-    var G = build(M, run, o, scr, ms, u, ox, oy, narrow, W), res = { mode: narrow ? 'tall' : 'wide', layouts: {} }, ok = wDraw <= W + 0.5 && (tall || usedH <= avail + 0.5);
+    var G = build(M, run, o, scr, ms, u, ox, oy, narrow, W, cols), res = { mode: narrow ? 'tall' : 'wide', layouts: {} }, ok = wDraw <= W + 0.5 && (tall || usedH <= avail + 0.5);
     G.tubeBoxes = []; var hw = G.wt / 2 + 3; G.samples.forEach(function (q, j) { if (j % 3 === 0) G.tubeBoxes.push({ x0: q.x - hw, x1: q.x + hw, y0: q.y - hw, y1: q.y + hw }); });
     for (si = run.from; si <= run.to; si++) {
       var sn = M.steps[si].sn, texts = blockTexts(sn, G, ms), dropped = [], capTop = G.bounds.y1 + 10;
@@ -548,8 +597,8 @@
     if (a && a.type !== 'loop') a = null;
     var e = ease(clamp01(raw / 0.85)), fo = 1 - clamp01(raw / 0.2), fi = clamp01((raw - 0.7) / 0.3), sb = b.state, sa = a ? a.state : null;
     var st = { rate: sa ? lerp(sa.rate, sb.rate, e) : sb.rate * e, parts: sb.parts.map(function (q, k) {
-      var o = sa ? sa.parts[k] : { before: 0, after: 0, open: q.open, lit: 0 };
-      return { before: lerp(o.before, q.before, e), after: lerp(o.after, q.after, e), open: lerp(o.open, q.open, e), lit: lerp(o.lit, q.lit, e) };
+      var o = sa ? sa.parts[k] : { before: q.before, after: q.before, open: q.open, lit: 0, g: q.g };
+      return { before: lerp(o.before, q.before, e), after: lerp(o.after, q.after, e), open: lerp(o.open, q.open, e), lit: lerp(o.lit, q.lit, e), g: lerp(o.g, q.g, e) };
     }) };
     var xa = Object.create(null), texts = [];
     if (a) a.texts.forEach(function (t) { xa[t.key] = t; });
@@ -568,7 +617,7 @@
     var out = ['A closed loop in series: the flow is the same everywhere and the push drops across each part.'], lv = levels(sn.parts);
     sn.parts.forEach(function (p, i) {
       var s = p.label + ' (' + p.kind + (p.text ? ', ' + p.text : '') + ')';
-      if (p.drop.text) s += ': ' + (PUSH[p.kind] ? 'pushes ' : 'drops ') + p.drop.text;
+      if (p.drop.text) s += ': ' + (PUSH[p.kind] ? 'pushes ' : 'drops ') + p.drop.text; if (p.left) s += (p.drop.text ? ', ' : ': ') + p.left;
       if (p.kind === 'switch') s += ', ' + (p.open ? 'open' : 'closed');
       if (p.kind === 'lamp') s += ', ' + (p.lit ? 'lit' : 'dark');
       if (p.kind === 'narrow') s += ', a narrow pipe';

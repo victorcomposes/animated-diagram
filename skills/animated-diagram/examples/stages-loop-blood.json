@@ -23,7 +23,8 @@
             "drop": {
               "value": 100,
               "text": "+100 mmHg"
-            }
+            },
+            "left": "100 mmHg"
           },
           {
             "id": "art",
@@ -34,7 +35,8 @@
               "value": 15,
               "text": "-15 mmHg"
             },
-            "width": 1
+            "width": 1,
+            "left": "85 mmHg left"
           },
           {
             "id": "cap",
@@ -45,7 +47,8 @@
               "value": 70,
               "text": "-70 mmHg"
             },
-            "width": 0.3
+            "width": 0.3,
+            "left": "15 mmHg left"
           },
           {
             "id": "vein",
@@ -55,7 +58,8 @@
             "drop": {
               "value": 15,
               "text": "-15 mmHg"
-            }
+            },
+            "left": "0 mmHg left"
           }
         ],
         "flow": {
@@ -81,7 +85,8 @@
             "drop": {
               "value": 100,
               "text": "+100 mmHg"
-            }
+            },
+            "left": "100 mmHg"
           },
           {
             "id": "art",
@@ -92,7 +97,8 @@
               "value": 15,
               "text": "-15 mmHg"
             },
-            "width": 1
+            "width": 1,
+            "left": "85 mmHg left"
           },
           {
             "id": "cap",
@@ -103,7 +109,8 @@
               "value": 70,
               "text": "-70 mmHg"
             },
-            "width": 0.3
+            "width": 0.3,
+            "left": "15 mmHg left"
           },
           {
             "id": "vein",
@@ -113,7 +120,8 @@
             "drop": {
               "value": 15,
               "text": "-15 mmHg"
-            }
+            },
+            "left": "0 mmHg left"
           }
         ],
         "flow": {
@@ -148,7 +156,8 @@
             "drop": {
               "value": 140,
               "text": "+140 mmHg"
-            }
+            },
+            "left": "140 mmHg"
           },
           {
             "id": "art",
@@ -159,7 +168,8 @@
               "value": 21,
               "text": "-21 mmHg"
             },
-            "width": 1
+            "width": 1,
+            "left": "119 mmHg left"
           },
           {
             "id": "cap",
@@ -170,7 +180,8 @@
               "value": 98,
               "text": "-98 mmHg"
             },
-            "width": 0.3
+            "width": 0.3,
+            "left": "21 mmHg left"
           },
           {
             "id": "vein",
@@ -180,7 +191,8 @@
             "drop": {
               "value": 21,
               "text": "-21 mmHg"
-            }
+            },
+            "left": "0 mmHg left"
           }
         ],
         "flow": {
@@ -206,7 +218,8 @@
             "drop": {
               "value": 100,
               "text": "+100 mmHg"
-            }
+            },
+            "left": "100 mmHg"
           },
           {
             "id": "art",
@@ -217,7 +230,8 @@
               "value": 45,
               "text": "-45 mmHg"
             },
-            "width": 0.4
+            "width": 0.4,
+            "left": "55 mmHg left"
           },
           {
             "id": "cap",
@@ -228,7 +242,8 @@
               "value": 45,
               "text": "-45 mmHg"
             },
-            "width": 0.3
+            "width": 0.3,
+            "left": "10 mmHg left"
           },
           {
             "id": "vein",
@@ -238,7 +253,8 @@
             "drop": {
               "value": 10,
               "text": "-10 mmHg"
-            }
+            },
+            "left": "0 mmHg left"
           }
         ],
         "flow": {
