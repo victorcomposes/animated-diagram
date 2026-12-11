@@ -267,7 +267,7 @@
         return bot - top;
       }
       var A2 = Math.floor((area.x1 - right(0)) / K), leftA = hasP && sf ? Math.ceil((area.x0 + S.pw - 4 - ox2) / K + L) : 0; // the card of a road to +b stands to the left of its end
-      if (availH < 1e5) { var over = height(A2) - (availH - 8); if (over > 0) A2 -= Math.ceil(over / 0.5); } // a diamond as wide as the stage is taller than the stage: the road gets shorter
+      if (availH < 1e5 && !narrow) { var over = height(A2) - (availH - 8); if (over > 0) A2 -= Math.ceil(over / 0.5); } // a diamond as wide as the stage is taller than the stage: the road gets shorter
       if (A2 < leftA) A2 = Math.max(A2, leftA);
       var slack = Math.max(0, area.x1 - right(A2));
       return { L: L, A: A2, h: height(A2), ox: ox2 + slack / 2, bmin: bmin2, bmax: bmax2 };
@@ -275,7 +275,7 @@
     var tr = trial(Lmin);
     if (n) {
       var lmax = Math.min(280, Math.floor(0.4 * (area.x1 - area.x0) / K)), L2;
-      for (L2 = lmax; L2 > Lmin; L2 -= 12) { var t2 = trial(L2); if (t2.A >= Math.max(90, 0.85 * L2) && (availH > 1e5 ? L2 <= 1.6 * Lmin : true)) { tr = t2; break; } }
+      for (L2 = lmax; L2 > Lmin; L2 -= 12) { var t2 = trial(L2); if (t2.A >= Math.max(90, 0.85 * L2) && (narrow ? L2 <= 1.6 * Lmin : true)) { tr = t2; break; } }
     } else tr = trial(0);
     var L = tr.L; A = tr.A; bmin = tr.bmin; bmax = tr.bmax; G.ox = tr.ox;
     if (A < 64) G.bad.push('the road is only ' + Math.round(Math.max(0, A) * K) + ' px long');
@@ -295,7 +295,7 @@
     });
     // the ground: a slab under the whole drawing, with room under the trunk for the texts of the marks
     var aMax = A + (hasA ? lenA(L) : 0), c0 = posOf(G, -m, bmin - mBack), c1 = posOf(G, aMax + m, bmin - mBack), c2 = posOf(G, aMax + m, bmax + mFront), c3 = posOf(G, -m, bmax + mFront);
-    G.ground = { pts: [[c0.x, c0.y], [c1.x, c1.y], [c2.x, c2.y], [c3.x, c3.y]] };
+    G.ground = narrow ? null : { pts: [[c0.x, c0.y], [c1.x, c1.y], [c2.x, c2.y], [c3.x, c3.y]] }; // a phone has no slab: a skewed slab does not fit its width
     return G;
   }
 
@@ -356,8 +356,8 @@
       slots.push({ id: 'now', text: sn.now, x: nowCx, y: nowRow, align: 'middle', maxW: 400, lines: 1, priority: 8, px: scr.pill, font: 'name', cls: 'l', own: '', row: 'Now' });
       ticks.push({ key: 'tk:now', x0: G.nowX, y0: G.now[1] + hw + rd + 1, x1: G.nowX, y1: nowRow - lhP / 2 - 1, px: G.nowX, py: G.now[1], post: false });
     }
-    var pl0 = area.x0 + 6, pl1 = G.nowX - 26, pMax = Math.max(60, pl1 - pl0), pLines = wrap(sn.past.label, pMax, 3, function (t) { return ms(t, scr.sub, 'monoB'); }), pw0 = pLines ? Math.max.apply(null, pLines.map(function (t) { return ms(t, scr.sub, 'monoB'); })) : pMax;
-    slots.push({ id: 'past', text: sn.past.label, x: (pl0 + pl1) / 2, y: trunkY(G, Math.max(G.pastX0, (pl0 + pl1) / 2 - pw0 / 2)) - hw - wh - 12 - (aboveMark >= 0 ? lhS + 6 : 0) - (pLines ? pLines.length : 1) * lhS / 2, align: 'middle', maxW: pMax, lines: 3, priority: 6, px: scr.sub, font: 'monoB', cls: 'g', own: '', row: 'Behind you' });
+    var pl0 = area.x0 + 9, pl1 = G.nowX - 26, pMax = Math.max(60, pl1 - pl0), pLines = wrap(sn.past.label, pMax, 3, function (t) { return ms(t, scr.sub, 'monoB'); }), pw0 = pLines ? Math.max.apply(null, pLines.map(function (t) { return ms(t, scr.sub, 'monoB'); })) : pMax;
+    slots.push({ id: 'past', text: sn.past.label, x: Math.max((pl0 + pl1) / 2, pl0 + pw0 / 2), y: trunkY(G, Math.max(G.pastX0, (pl0 + pl1) / 2 - pw0 / 2)) - hw - wh - 12 - (aboveMark >= 0 ? lhS + 6 : 0) - (pLines ? pLines.length : 1) * lhS / 2, align: 'middle', maxW: pMax, lines: 3, priority: 6, px: scr.sub, font: 'monoB', cls: 'g', own: '', row: 'Behind you' });
     B.rows = slots.reduce(function (o, s) { o[s.id] = s; return o; }, Object.create(null));
     return B;
   }
@@ -384,17 +384,19 @@
     var pull = null, pullText = null;
     if (sn.pull && G.branches[sn.pull.to]) {
       var kk = sn.ahead.map(function (x) { return x.id; }).indexOf(sn.pull.to), over = kk !== 0, off = over ? 0 : hw + 4;
-      var ch = G.branches[sn.pull.to], tp = at(ch, (over ? 0.28 : TIP) * ch.len), nl = Math.sqrt(tp.dx * tp.dx + tp.dy * tp.dy) || 1, nrm = [tp.dy / nl, -tp.dx / nl];
-      if (nrm[1] > 0) nrm = [-nrm[0], -nrm[1]]; // the tip stands on the upper side of the road
-      var tip = [tp.x + nrm[0] * off, tp.y + nrm[1] * off];
+      // the tip stands on the upper side of the road, at a fraction of its length: the first fraction, then further on where a text blocks the way
+      var ch = G.branches[sn.pull.to], fracs = over ? [0.28, 0.5, 0.42] : [TIP, 0.45, 0.6], tip, nrm;
+      function aim(fr) { var tp = at(ch, fr * ch.len), nl = Math.sqrt(tp.dx * tp.dx + tp.dy * tp.dy) || 1; nrm = [tp.dy / nl, -tp.dx / nl]; if (nrm[1] > 0) nrm = [-nrm[0], -nrm[1]]; tip = [tp.x + nrm[0] * off, tp.y + nrm[1] * off]; }
+      aim(fracs[0]);
       // the arrow leaves the top of the past label, or its right side when the road it points at lies to the right and below
       var starts = pp ? [{ p: [(pp.box.x0 + pp.box.x1) / 2, pp.box.y0 - 4 - 5], d: [0, -1] }, { p: [pp.box.x1 + 8 + 5, (pp.box.y0 + pp.box.y1) / 2], d: [1, 0] }, { p: [(pp.box.x0 + pp.box.x1) / 2, pp.box.y1 + 4 + 5], d: [0, 1] }, { p: [pp.box.x0 - 8 - 5, (pp.box.y0 + pp.box.y1) / 2], d: [-1, 0] }] : [{ p: [(G.pastX0 + G.nowX) / 2, trunkY(G, (G.pastX0 + G.nowX) / 2) - G.wh - 14], d: [0, -1] }], S0 = starts[0].p;
       var obs = texts.map(function (t) { return t.box; }).concat(plates.map(function (q) { return { x0: q.x0, x1: q.x1, y0: q.y0, y1: q.y1 }; }), [wbox]);
       var roadPts = dense(G.trunk).concat.apply(dense(G.trunk), sn.ahead.map(function (a) { return dense(G.branches[a.id]); })); // the pill never sits over a road
-      var tw = ms(sn.pull.text, scr.pill, 'monoB'), th = lhOf(scr.pill), best = null, lifts = [70, 96, 124, 48, 150, 30, 190].filter(function (q) { return area.y1 - area.y0 > 1e5 || q <= 0.26 * (area.y1 - area.y0); }); // the arrow may not rise further than the stage allows
+      var tw = ms(sn.pull.text, scr.pill, 'monoB'), th = lhOf(scr.pill), best = null, lifts = [70, 96, 124, 48, 150, 30, 190, 20, 40, 60, 84, 110].filter(function (q) { return area.y1 - area.y0 > 1e5 || q <= 0.26 * (area.y1 - area.y0); }); // the arrow may not rise further than the stage allows
       if (!lifts.length) lifts = [30];
-      for (var c = 0; c < lifts.length * starts.length * 2 && !(best && best.okPill); c++) {
-        var st = starts[Math.floor(c / (lifts.length * 2))], sg = c % 2 ? -1 : 1, lf = lifts[Math.floor(c / 2) % lifts.length], P1 = [st.p[0] + st.d[0] * lf, st.p[1] + st.d[1] * lf], P2 = [tip[0] + sg * nrm[0] * lf * 0.9, tip[1] + sg * nrm[1] * lf * 0.9]; S0 = st.p;
+      for (var c = 0; c < lifts.length * starts.length * 2 * fracs.length && !(best && best.okPill); c++) {
+        var per = lifts.length * starts.length * 2; if (c % per === 0) aim(fracs[Math.floor(c / per)]);
+        var st = starts[Math.floor((c % per) / (lifts.length * 2))], sg = c % 2 ? -1 : 1, lf = lifts[Math.floor(c / 2) % lifts.length], P1 = [st.p[0] + st.d[0] * lf, st.p[1] + st.d[1] * lf], P2 = [tip[0] + sg * nrm[0] * lf * 0.9, tip[1] + sg * nrm[1] * lf * 0.9]; S0 = st.p;
         var pts = bezPts(S0, P1, P2, tip, 40), S0c = S0;
         // the pill sits on the arrow where it has room: the curve may touch a box only inside the pill
         [0.5, 0.58, 0.42, 0.66, 0.34].forEach(function (tt) {
@@ -402,7 +404,7 @@
           var mid = bez(S0, P1, P2, tip, tt), pill = { x0: mid[0] - tw / 2 - 9, x1: mid[0] + tw / 2 + 9, y0: mid[1] - th / 2 - 4, y1: mid[1] + th / 2 + 4 }, okP = pill.x0 >= bigArea.x0 && pill.x1 <= bigArea.x1, okC = true;
           obs.forEach(function (b) { if (hit(pill, b, 2)) okP = false; });
           roadPts.forEach(function (q) { if (q[0] > pill.x0 - hw && q[0] < pill.x1 + hw && q[1] > pill.y0 - hw && q[1] < pill.y1 + hw) okP = false; });
-          pts.forEach(function (q) { if (q[0] > pill.x0 - 1 && q[0] < pill.x1 + 1 && q[1] > pill.y0 - 1 && q[1] < pill.y1 + 1) return; obs.forEach(function (b) { if (q[0] > b.x0 - 2 && q[0] < b.x1 + 2 && q[1] > b.y0 - 2 && q[1] < b.y1 + 2) okC = false; }); });
+          pts.forEach(function (q) { if (okP && q[0] > pill.x0 - 1 && q[0] < pill.x1 + 1 && q[1] > pill.y0 - 1 && q[1] < pill.y1 + 1) return; obs.forEach(function (b) { if (q[0] > b.x0 - 2 && q[0] < b.x1 + 2 && q[1] > b.y0 - 2 && q[1] < b.y1 + 2) okC = false; }); });
           if (okC && (okP || !best)) best = { pts: pts, mid: mid, pill: pill, okPill: okP, P2: P2, tip: tip };
         });
       }
@@ -410,7 +412,7 @@
         S0 = starts[0].p; var lf0 = lifts[0], Q1 = [S0[0], S0[1] - lf0], Q2 = [tip[0] + nrm[0] * lf0 * 0.9, tip[1] + nrm[1] * lf0 * 0.9], md = bez(S0, Q1, Q2, tip, 0.5);
         best = { pts: bezPts(S0, Q1, Q2, tip, 40), mid: md, pill: { x0: md[0] - tw / 2 - 9, x1: md[0] + tw / 2 + 9, y0: md[1] - th / 2 - 4, y1: md[1] + th / 2 + 4 }, okPill: false, P2: Q2, tip: tip, bad: true };
       }
-      var cc = mkChain(best.pts), dh = [tip[0] - best.P2[0], tip[1] - best.P2[1]], dl = Math.sqrt(dh[0] * dh[0] + dh[1] * dh[1]) || 1;
+      var tip = best.tip, cc = mkChain(best.pts), dh = [tip[0] - best.P2[0], tip[1] - best.P2[1]], dl = Math.sqrt(dh[0] * dh[0] + dh[1] * dh[1]) || 1;
       pull = { to: sn.pull.to, chain: cc, head: { x: tip[0], y: tip[1], dx: dh[0] / dl, dy: dh[1] / dl }, bad: !!best.bad };
       if (best.okPill) {
         pullText = pt(ms, 'pull', sn.pull.text, 'v', scr.pill, 'monoB', best.mid[0], best.mid[1], 'middle', '');
@@ -428,7 +430,7 @@
     F.texts.forEach(function (t) { add(t.box.y0, t.box.y1); });
     F.plates.forEach(function (q) { add(q.y0, q.y1 + G.pd); });
     F.ticks.forEach(function (t) { add(Math.min(t.y0, t.y1), Math.max(t.y0, t.y1)); });
-    G.ground.pts.forEach(function (p) { add(p[1], p[1] + G.pd * 2); });
+    if (G.ground) G.ground.pts.forEach(function (p) { add(p[1], p[1] + G.pd * 2); });
     G.trunk.pts.forEach(function (p) { add(p[1] - G.hw - 3, p[1] + G.hw + 3 + G.rd); });
     S.ids.forEach(function (id) { G.branches[id].pts.forEach(function (p) { add(p[1] - G.hw - 3, p[1] + G.hw + 3 + G.rd); }); });
     add(F.wbox.y0 - 2, F.wbox.y1 + 2);
@@ -530,7 +532,7 @@
   // The frame of a layout at rest.
   function frameOf(L) {
     if (!L) return EMPTYF;
-    var f = { kind: 'path', hw: L.hw, rd: L.G.rd, pd: L.G.pd, grounds: [{ key: 'ground', pts: L.ground.pts, op: 1 }], roads: [], ticks: [], plates: [], texts: [], pulls: [], walker: null };
+    var f = { kind: 'path', hw: L.hw, rd: L.G.rd, pd: L.G.pd, grounds: L.ground ? [{ key: 'ground', pts: L.ground.pts, op: 1 }] : [], roads: [], ticks: [], plates: [], texts: [], pulls: [], walker: null };
     f.roads.push({ key: 'trunk', kind: 'past', tone: 'muted', pts: L.road.trunk.pts, op: 1 });
     L.road.branches.forEach(function (b) { f.roads.push({ key: 'r:' + b.id, kind: 'ahead', tone: b.tone, pts: b.chain.pts, op: 1 }); });
     L.ticks.forEach(function (t) { f.ticks.push({ key: t.key, x0: t.x0, y0: t.y0, x1: t.x1, y1: t.y1, px: t.px, py: t.py, post: t.post, op: 1 }); });
