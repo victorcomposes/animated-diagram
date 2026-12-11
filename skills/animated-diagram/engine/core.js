@@ -236,6 +236,16 @@
     Object.keys(TALLYM.VALUE_ALIAS).forEach(function (k) { VALUE_ALIAS[k] = VALUE_ALIAS[k] || {}; Object.keys(TALLYM.VALUE_ALIAS[k]).forEach(function (v) { VALUE_ALIAS[k][v] = TALLYM.VALUE_ALIAS[k][v]; }); });
   }
 
+  // hook tank: the tank stage keeps its keys, aliases, limits and checks in stage-tank.js, loaded the same way
+  var TANKM = typeof module === 'object' && module.exports ? require('./stage-tank.js') : null;
+  function tankM() { return TANKM || self.AD_STAGE_TANK; }
+  if (TANKM) {
+    STAGE_TYPES.push('tank');
+    Object.keys(TANKM.KEYS).forEach(function (k) { KEYS[k] = TANKM.KEYS[k]; });
+    Object.keys(TANKM.ALIAS).forEach(function (k) { ALIAS[k] = TANKM.ALIAS[k]; });
+    Object.keys(TANKM.VALUE_ALIAS).forEach(function (k) { VALUE_ALIAS[k] = VALUE_ALIAS[k] || {}; Object.keys(TANKM.VALUE_ALIAS[k]).forEach(function (v) { VALUE_ALIAS[k][v] = TANKM.VALUE_ALIAS[k][v]; }); });
+  }
+
   // hook subset: the subset stage keeps its keys, aliases, limits and checks in stage-subset.js, loaded the same way
   var SUBSETM = typeof module === 'object' && module.exports ? require('./stage-subset.js') : null;
   function subsetM() { return SUBSETM || self.AD_STAGE_SUBSET; }
@@ -629,6 +639,7 @@
       if (st.type === 'board') return BOARDM.check(st, sw, { err: err, str: str, oneOf: oneOf, checkKeys: checkKeys, aliasFor: aliasFor, isObj: isObj, typeName: typeName, suggest: suggest }); // hook board: its checks live in stage-board.js
       if (st.type === 'timeline') return TIMELINEM.check(st, sw, { err: err, str: str, oneOf: oneOf, checkKeys: checkKeys, aliasFor: aliasFor, isObj: isObj, typeName: typeName, suggest: suggest }); // hook timeline: its checks live in stage-timeline.js
       if (st.type === 'tally') return TALLYM.check(st, sw, { err: err, str: str, oneOf: oneOf, checkKeys: checkKeys, aliasFor: aliasFor, isObj: isObj, typeName: typeName, suggest: suggest, tones: BTONES }); // hook tally: its checks live in stage-tally.js
+      if (st.type === 'tank') return TANKM.check(st, sw, { err: err, str: str, oneOf: oneOf, checkKeys: checkKeys, aliasFor: aliasFor, isObj: isObj, typeName: typeName, suggest: suggest, tones: BTONES }); // hook tank: its checks live in stage-tank.js
       if (st.type === 'subset') return SUBSETM.check(st, sw, { err: err, str: str, oneOf: oneOf, checkKeys: checkKeys, aliasFor: aliasFor, isObj: isObj, typeName: typeName, suggest: suggest, tones: BTONES }); // hook subset: its checks live in stage-subset.js
       if (st.type === 'pull') return PULLM.check(st, sw, { err: err, str: str, oneOf: oneOf, checkKeys: checkKeys, aliasFor: aliasFor, isObj: isObj, typeName: typeName, suggest: suggest, tones: BTONES }); // hook pull: its checks live in stage-pull.js
       checkKeys(st, 'bars', sw);
@@ -848,6 +859,7 @@
   NORM_STAGE.board = function (stage) { return boardM().norm(stage); }; // hook board
   NORM_STAGE.timeline = function (stage) { return timelineM().norm(stage); }; // hook timeline
   NORM_STAGE.tally = function (stage) { return tallyM().norm(stage); }; // hook tally
+  NORM_STAGE.tank = function (stage) { return tankM().norm(stage); }; // hook tank
   NORM_STAGE.subset = function (stage) { return subsetM().norm(stage); }; // hook subset
   function normStage(stage) {
     var n = NORM_STAGE[stage.type](stage);

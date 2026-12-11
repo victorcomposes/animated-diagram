@@ -12,7 +12,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const CORE = require(path.join(here, 'engine', 'core.js'));
 const STAGES = require(path.join(here, 'engine', 'stages.js'));
-const files = process.argv.length > 2 ? process.argv.slice(2) : ['stages-bars-stress', 'stages-bars-stress-2', 'stages-mixed', 'stages-bars-worlds', 'stages-bars-lens', 'sunk-cost', 'stages-panels', 'stages-panels-stress', 'stages-line', 'stages-line-stress', 'stages-path', 'stages-path-stress', 'stages-dig', 'stages-dig-stress', 'stages-scales', 'stages-scales-stress', 'stages-pull', 'stages-pull-stress', 'stages-board-two-pointers', 'stages-board-big-o', 'stages-board-linked-list', 'stages-board-bfs', 'stages-board-stress', 'stages-timeline', 'stages-timeline-stress', 'stages-tally', 'stages-tally-stress', 'stages-subset', 'stages-subset-stress', 'stages-scales-struck', 'stages-scales-struck-stress', 'stages-panels-thought', 'stages-panels-thought-stress', 'stages-path-pastmark', 'stages-line-guess', 'stages-line-guess-stress'].map((f) => path.join(here, 'examples', f + '.json'));
+const files = process.argv.length > 2 ? process.argv.slice(2) : ['stages-bars-stress', 'stages-bars-stress-2', 'stages-mixed', 'stages-bars-worlds', 'stages-bars-lens', 'sunk-cost', 'stages-panels', 'stages-panels-stress', 'stages-line', 'stages-line-stress', 'stages-path', 'stages-path-stress', 'stages-dig', 'stages-dig-stress', 'stages-scales', 'stages-scales-stress', 'stages-pull', 'stages-pull-stress', 'stages-board-two-pointers', 'stages-board-big-o', 'stages-board-linked-list', 'stages-board-bfs', 'stages-board-stress', 'stages-timeline', 'stages-timeline-stress', 'stages-tally', 'stages-tally-stress', 'stages-subset', 'stages-subset-stress', 'stages-scales-struck', 'stages-scales-struck-stress', 'stages-panels-thought', 'stages-panels-thought-stress', 'stages-path-pastmark', 'stages-line-guess', 'stages-line-guess-stress', 'stages-tank-neuron', 'stages-tank-queue', 'stages-tank-capacitor', 'stages-tank-stress'].map((f) => path.join(here, 'examples', f + '.json'));
 
 // style 'paper' or 'blueprint' changes the estimated width a little, so both run
 const GEOMS = [
@@ -1078,6 +1078,92 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
             if (sn.caption && !L.dropped.length && !L.texts.some((t) => t.cls === 'g')) fails.push('the caption is neither shown nor listed');
             checked++; if (fails.length) { bad++; console.log('FAIL ' + nm + ': ' + fails.slice(0, 3).join('; ')); }
           }
+          si = run.to + 1;
+        }
+      }
+    }
+  }
+}
+/* ---------- tank stage (stage-tank.js): validation messages, geometry and motion checked from outside ---------- */
+{
+  const tk = (o) => Object.assign({ id: 'a', label: 'Neuron', min: 0, max: 100, level: { value: 40, text: '40 mV' }, in: { rate: 3, text: '+3' }, out: { rate: 1, text: '-1' }, mark: { value: 70, text: 'line' }, reset: { value: 10, text: '10 mV' } }, o);
+  const T = (o) => Object.assign({ type: 'tank', tanks: [tk()] }, o);
+  const brk = (st) => { try { return CORE.validate({ title: 'T', layout: 'lesson', steps: [{ title: 'S', body: 'b', stage: st }] }).join(' | '); } catch (e) { return 'THROW ' + e.message; } };
+  const one = (o) => T({ tanks: [tk(o)] });
+  const msgs = [
+    ['tanks missing', { tanks: undefined }, /missing required field "tanks"/], ['tanks empty', { tanks: [] }, /"tanks" must be an array of 1 to 3 tanks/], ['tanks 4', { tanks: ['a', 'b', 'c', 'd'].map((i) => tk({ id: i })) }, /"tanks" has 4 tanks. The limit is 3/], ['tank object', { tanks: [5] }, /tank 1 must be an object/],
+    ['label missing', one({ label: undefined }), /missing required field "label"/], ['label word', one({ label: 'x'.repeat(11) }), /the word "x{11}" \(11 characters\).*limit is 10 per word/], ['label long', one({ label: 'x '.repeat(13) }), /"label" is 26 characters, the limit is 24/],
+    ['id', one({ id: '1a' }), /"id" must be a short word/], ['id dup', T({ tanks: [tk(), tk()] }), /duplicate tank id "a"/],
+    ['min missing', one({ min: undefined }), /missing required field "min" \(the level of an empty tank\)/], ['max missing', one({ max: undefined }), /missing required field "max"/], ['min text', one({ min: '0' }), /"min" must be a number.*Remove the quotes: "min": 0/], ['min max order', one({ min: 5, max: 5 }), /"min" is 5 and "max" is 5. "min" must be below "max"/],
+    ['level missing', one({ level: undefined }), /missing required field "level"/], ['level number', one({ level: 40 }), /"level" must be an object like/], ['level value', one({ level: { text: 'x' } }), /missing required field "value"/], ['level below min', one({ level: { value: -1 } }), /"value" is -1, below "min" \(0\)/],
+    ['level text long', one({ level: { value: 1, text: 'x '.repeat(6) } }), /"text" is 12 characters, the limit is 10/], ['level text blank', one({ level: { value: 1, text: ' ' } }), /"text" is blank/], ['level key', one({ level: { value: 1, valu: 3 } }), /Did you mean "value"/],
+    ['in type', one({ in: 3 }), /"in" must be an object like \{"rate": 3/], ['in rate missing', one({ in: { text: 'x' } }), /missing required field "rate"/], ['in rate negative', one({ in: { rate: -2 } }), /"rate" is -2. A rate is 0 or more/], ['in rate text', one({ in: { rate: '3' } }), /"rate" must be a number.*Remove the quotes/], ['in text long', one({ in: { rate: 1, text: 'x '.repeat(9) } }), /"text" is 18 characters, the limit is 16/], ['in text word', one({ in: { rate: 1, text: 'x'.repeat(11) } }), /the word "x{11}"/],
+    ['mark outside', one({ mark: { value: 120, text: 'x' } }), /mark: "value" is 120, outside "min" to "max"/], ['mark text long', one({ mark: { value: 50, text: 'x '.repeat(9) } }), /"text" is 18 characters, the limit is 16/], ['mark text word', one({ mark: { value: 50, text: 'x'.repeat(10) } }), /the word "x{10}".*limit is 9 per word/],
+    ['reset outside', one({ reset: { value: -5 } }), /reset: "value" is -5, outside "min" to "max"/], ['reset number ok', one({ reset: 5 }), /^$/], ['reset text', one({ reset: 'x' }), /"reset" must be an object/],
+    ['tone', one({ tone: 'sucess' }), /Did you mean "ok"|not allowed/], ['tank key typo', one({ minn: 3 }), /unknown field "minn"|Did you mean "min"/], ['tank alias', one({ max: undefined, capacity: 9 }), /Rename it to "max"/], ['inflow alias', one({ in: undefined, inflow: { rate: 1 } }), /Rename it to "in"/],
+    ['fire unknown', T({ fire: 'z' }), /"fire" is "z", which is not a tank id of this stage.*Tank ids: "a"/], ['fire typo', T({ tanks: [tk({ id: 'cell' })], fire: 'cel' }), /Did you mean "cell"/], ['fire no reset', T({ tanks: [tk({ reset: undefined })], fire: 'a' }), /tank "a" fires, but it has no "reset"/], ['fire type', T({ fire: 3 }), /"fire" must be the id of the tank that fires/],
+    ['fireText long', T({ fire: 'a', fireText: 'x'.repeat(11) }), /"fireText" is 11 characters, the limit is 10/], ['fireText blank', T({ fireText: ' ' }), /"fireText" is blank/],
+    ['feeds unknown', T({ tanks: [tk({ feeds: 'q' }), tk({ id: 'b' })] }), /"feeds" is "q", which is not a tank id/], ['feeds not next', T({ tanks: [tk({ feeds: 'c' }), tk({ id: 'b' }), tk({ id: 'c' })] }), /can only feed the next tank in the list \("b"\)/], ['feeds last', T({ tanks: [tk({ feeds: 'a' })] }), /and it is the last|can only feed the next tank/], ['feeds no out', T({ tanks: [tk({ feeds: 'b', out: undefined }), tk({ id: 'b' })] }), /feeds "b" but has no "out" pipe/], ['feeds type', T({ tanks: [tk({ feeds: 4 }), tk({ id: 'b' })] }), /"feeds" must be the id of the next tank/],
+    ['caption long', T({ caption: 'x '.repeat(46) }), /"caption" is 92 characters/], ['type alias', { type: 'stocks' }, /Use "tank"/], ['unknown key', T({ colour: 'red' }), /unknown field "colour"/], ['key alias', T({ tanks: undefined, vessels: [tk()] }), /Rename it to "tanks"/], ['unit blank', T({ unit: ' ' }), /"unit" is blank/]
+  ];
+  for (const [name, st, re] of msgs) { const e = brk(st.type ? st : T(st)); expect('tank message: ' + name, re.test(e), e.slice(0, 240)); }
+  expect('tank valid', brk(T({ unit: 'mV', caption: 'ok', fire: 'a', fireText: 'Spike' })) === '' && brk(T({ tanks: [tk({ feeds: 'b' }), tk({ id: 'b', in: undefined })] })) === '' && brk(T({ tanks: [tk({ level: { value: 140 } })] })) === '', brk(T({ unit: 'mV' })));
+  for (const v of [null, [], 5, 'x', NaN, { tanks: null }, { tanks: [null, 5, [], {}] }, { tanks: [{ label: {}, min: NaN, max: [], level: 'x', in: [], out: 5, mark: null, reset: {}, feeds: [] }] }, { tanks: 'x', fire: [], unit: 4 }, { unit: 'x'.repeat(5000), caption: 7, tanks: 3, fireText: 5 }, { tanks: [{ id: 'a', label: 'A', min: 0, max: 1, level: { value: Infinity }, in: { rate: NaN } }] }]) {
+    let ok = true; try { CORE.validate({ title: 'T', layout: 'lesson', steps: [{ title: 'S', body: 'b', stage: v === null || typeof v !== 'object' || Array.isArray(v) ? v : Object.assign({ type: 'tank' }, v) }] }); } catch (e) { ok = false; }
+    expect('tank malformed input does not crash: ' + JSON.stringify(v).slice(0, 40), ok);
+  }
+  { const M = CORE.buildModel({ title: 'T', layout: 'lesson', style: 'paper', steps: [{ title: 'S', body: 'b', stage: T({ tanks: [tk({ level: { value: 140, text: 'over' }, mark: undefined })], fire: 'a', fireText: 'Spike', caption: 'cap' }) }] }), d = STAGES.describe(M.steps[0].sn);
+    expect('tank describe: level, rates, spill, fire and reset', d.includes('Neuron: level over') && d.includes('above the rim, so it spills over') && d.includes('flows in at +3') && d.includes('flows out at -1') && d.includes('it fires, and the level drops to 10 mV') && d.includes('cap'), d); }
+  // geometry, from outside: nothing leaves the stage, one geometry and one rate scale over a run, the liquid follows the value, a fire step is a timeline, and every move ends on its end frame
+  const geoms = GEOMS.concat([['wide 600', { W: 600, H: 560, top: 84, bottom: 12, screen: 'desk' }], ['phone 320', { W: 320, top: 150, bottom: 12, screen: 'phone', grow: true }]]);
+  for (const f of ['stages-tank-neuron', 'stages-tank-queue', 'stages-tank-capacitor', 'stages-tank-stress']) {
+    const data = JSON.parse(fs.readFileSync(path.join(here, 'examples', f + '.json'), 'utf8'));
+    for (const style of ['paper', 'blueprint']) {
+      const M = CORE.buildModel(Object.assign({}, data, { style }));
+      for (const [gn, g] of geoms) {
+        let si = 0;
+        while (si < M.steps.length) {
+          if (!M.steps[si].flat) { si++; continue; }
+          const run = STAGES.runOf(M, si), o = Object.assign({ style }, g); o.H = g.H || STAGES.need(M, run, o, 640);
+          const r = STAGES.layoutRun(M, run, o), F = r.layouts[run.from], widths = [];
+          for (let s = run.from; s <= run.to; s++) {
+            const L = r.layouts[s], nm = `${f} ${style} ${gn} step ${s + 1}`, fails = [], fr = STAGES.frameOf(L), sn = M.steps[s].sn, prev = s > run.from ? r.layouts[s - 1] : null, G = L.G;
+            if (!L.fits) fails.push('does not fit: ' + L.problems.slice(0, 2).join('; '));
+            if (G.Ht !== F.G.Ht || G.bw !== F.G.bw || G.rim !== F.G.rim || G.maxRate !== F.G.maxRate) fails.push('the geometry changes inside a run');
+            sn.tanks.forEach((t) => {
+              const rec = L.tanks.find((q) => q.id === t.id), gt = fr.g.tanks.find((q) => q.key === t.id), end = (sn.fire === t.id && t.reset ? t.reset.value : t.level.value), want = Math.max(0, Math.min(1, (end - t.min) / (t.max - t.min)));
+              if (!gt || Math.abs((rec.base - gt.level) / G.Ht - want) > 1e-6) fails.push('the liquid of "' + t.id + '" is off its value');
+              if (gt && (gt.level < rec.rim - 1e-6 || gt.level > rec.base + 1e-6)) fails.push('the liquid of "' + t.id + '" leaves the tank');
+              if (t.level.value > t.max && !fr.g.pipes.some((p) => p.key.indexOf('sp') === 0 && p.key.endsWith(':' + t.id))) fails.push('"' + t.id + '" is above the rim and does not spill');
+              if (t.in) { const p = fr.g.pipes.find((q) => q.key === 'in:' + t.id); if (!p) fails.push('the in pipe of "' + t.id + '" is missing'); else { widths.push([t.in.rate, p.w, p.speed]); if ((t.in.rate > 0) !== (p.speed > 0) || p.dry !== !(t.in.rate > 0)) fails.push('the in pipe of "' + t.id + '" is dry or moving against its rate'); } }
+              if (t.out) { const p = fr.g.pipes.find((q) => q.key === (t.feeds ? 'feed:' : 'out:') + t.id); if (!p) fails.push('the out pipe of "' + t.id + '" is missing'); else widths.push([t.out.rate, p.w, p.speed]); }
+              if (!t.in && fr.g.pipes.some((q) => q.key === 'in:' + t.id)) fails.push('"' + t.id + '" has an in pipe but no in');
+            });
+            const fired = sn.fire ? fr.g.tanks.find((q) => q.key === sn.fire) : null;
+            if (fired && !(fired.hot > 0.99 && fired.flag)) fails.push('the end frame of a fire step shows no flag');
+            if (!sn.fire && fr.g.tanks.some((q) => q.hot > 0)) fails.push('a step without fire is hot');
+            // motion: the liquid stays in its tank, a fire step peaks, flashes and drops in that order, and the move ends on the end frame
+            const fk = sn.fire, bt = fk ? L.tanks.find((q) => q.id === fk) : null; let peak = -1, peakT = 0, flashT = -1, dropEnd = null;
+            for (let q = 0; q <= 100; q++) {
+              const t = q / 100, fm = STAGES.interp(prev, L, t, t);
+              fm.g.tanks.forEach((x) => { if (x.level < x.rim - 1e-6 || x.level > x.base + 1e-6) fails.push('the liquid leaves its tank at t=' + t); });
+              fm.g.pipes.forEach((x) => { if (!(x.w > 0) || x.op < 0 || x.op > 1.0001) fails.push('a pipe has a bad width or opacity at t=' + t); });
+              if (fk) { const x = fm.g.tanks.find((z) => z.key === fk); const f = (bt.base - x.level) / G.Ht; if (f > peak + 1e-9) { peak = f; peakT = t; } if (x.flash > 0.5 && flashT < 0) flashT = t; dropEnd = f; }
+              const lvs = sn.tanks.some((tt) => fm.texts.filter((z) => z.key.slice(0, 3) === 'lv:' && z.own === tt.id && z.op > 0.5).length > 1); if (lvs) fails.push('two level readings show at once at t=' + t);
+            }
+            if (fk) {
+              if (Math.abs(peak - bt.fracPeak) > 0.03 && !(prev === null)) fails.push('a fire step does not reach its peak level: ' + peak.toFixed(2) + ' vs ' + bt.fracPeak.toFixed(2));
+              if (!(flashT > peakT - 1e-9)) fails.push('the flash does not come after the peak');
+              if (Math.abs(dropEnd - bt.frac) > 1e-6) fails.push('a fire step does not end at its reset level');
+            }
+            const rd = (v) => JSON.stringify(v, (k, x) => typeof x === 'number' ? Math.round(x * 1e5) / 1e5 : x), endI = STAGES.interp(prev, L, 1, 1);
+            if (rd(endI.g) !== rd(fr.g) || endI.texts.filter((x) => x.op > 0.99).map((x) => x.key.replace(/^(lv:[^#]*)#.*/, '$1') + x.text).sort().join() !== fr.texts.map((x) => x.key + x.text).sort().join()) fails.push('the move does not end on the end frame');
+            if (sn.caption && !L.dropped.length && !L.texts.some((t) => t.cls === 'g')) fails.push('the caption is neither shown nor listed');
+            checked++; if (fails.length) { bad++; console.log('FAIL ' + nm + ': ' + [...new Set(fails)].slice(0, 3).join('; ')); }
+          }
+          // one rate scale over the run: a bigger rate is a wider pipe and a faster dash, equal rates are equal
+          let ok = true; widths.forEach((a) => widths.forEach((b) => { if (a[0] === b[0] && (a[1] !== b[1] || a[2] !== b[2])) ok = false; if (a[0] > 0 && b[0] > 0 && a[0] < b[0] && !(a[1] < b[1] && a[2] < b[2])) ok = false; }));
+          expect(`${f} ${style} ${gn} one rate scale over the run`, ok);
           si = run.to + 1;
         }
       }

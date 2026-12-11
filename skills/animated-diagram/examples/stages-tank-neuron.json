@@ -1,0 +1,210 @@
+{
+  "title": "Integrate and fire",
+  "subtitle": "A neuron as a tank that fires at a line",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": [
+    "Tank stage",
+    "Beginner"
+  ],
+  "steps": [
+    {
+      "title": "A neuron at rest",
+      "tag": "Rest",
+      "body": "Think of the neuron as a tank. The level is its voltage. Input fills the tank and leak drains it. At rest the two balance, so the level stays at -70 mV.",
+      "stage": {
+        "type": "tank",
+        "unit": "mV",
+        "tanks": [
+          {
+            "id": "cell",
+            "label": "Neuron",
+            "min": -80,
+            "max": 0,
+            "level": {
+              "value": -70,
+              "text": "-70 mV"
+            },
+            "in": {
+              "rate": 1,
+              "text": "in 1 mV/ms"
+            },
+            "out": {
+              "rate": 1,
+              "text": "leak 1 mV/ms"
+            },
+            "mark": {
+              "value": -55,
+              "text": "threshold -55 mV"
+            },
+            "reset": {
+              "value": -70,
+              "text": "-70 mV"
+            }
+          }
+        ],
+        "caption": "Level is the voltage. In and out balance, so it does not move."
+      }
+    },
+    {
+      "title": "Input arrives",
+      "tag": "Charging",
+      "body": "Other neurons send signals. More flows in than leaks out, so the level rises. The wider pipe on top shows the faster flow.",
+      "stage": {
+        "type": "tank",
+        "unit": "mV",
+        "tanks": [
+          {
+            "id": "cell",
+            "label": "Neuron",
+            "min": -80,
+            "max": 0,
+            "level": {
+              "value": -63,
+              "text": "-63 mV"
+            },
+            "in": {
+              "rate": 3,
+              "text": "in 3 mV/ms"
+            },
+            "out": {
+              "rate": 1,
+              "text": "leak 1 mV/ms"
+            },
+            "mark": {
+              "value": -55,
+              "text": "threshold -55 mV"
+            },
+            "reset": {
+              "value": -70,
+              "text": "-70 mV"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "title": "Will it fire?",
+      "tag": "Predict",
+      "body": "The input stays strong. The level is -58 mV and the threshold line is at -55 mV. Predict what happens next.",
+      "stage": {
+        "type": "tank",
+        "unit": "mV",
+        "tanks": [
+          {
+            "id": "cell",
+            "label": "Neuron",
+            "min": -80,
+            "max": 0,
+            "level": {
+              "value": -58,
+              "text": "-58 mV"
+            },
+            "in": {
+              "rate": 4,
+              "text": "in 4 mV/ms"
+            },
+            "out": {
+              "rate": 1,
+              "text": "leak 1 mV/ms"
+            },
+            "mark": {
+              "value": -55,
+              "text": "threshold -55 mV"
+            },
+            "reset": {
+              "value": -70,
+              "text": "-70 mV"
+            }
+          }
+        ]
+      },
+      "guess": {
+        "q": "The input stays at 4 and the leak at 1. Will the neuron fire?",
+        "options": [
+          "No, the leak wins",
+          "Yes, it reaches the line"
+        ],
+        "answer": 1,
+        "why": "Input beats leak by 3 mV per ms. The level needs only 3 mV more, so it reaches the line in about a millisecond."
+      }
+    },
+    {
+      "title": "It crosses the line",
+      "tag": "Spike",
+      "body": "The level reaches -55 mV and crosses the threshold. The neuron fires an action potential, and the tank drops back to -70 mV at once.",
+      "stage": {
+        "type": "tank",
+        "unit": "mV",
+        "tanks": [
+          {
+            "id": "cell",
+            "label": "Neuron",
+            "min": -80,
+            "max": 0,
+            "level": {
+              "value": -55,
+              "text": "-55 mV"
+            },
+            "in": {
+              "rate": 4,
+              "text": "in 4 mV/ms"
+            },
+            "out": {
+              "rate": 1,
+              "text": "leak 1 mV/ms"
+            },
+            "mark": {
+              "value": -55,
+              "text": "threshold -55 mV"
+            },
+            "reset": {
+              "value": -70,
+              "text": "-70 mV"
+            }
+          }
+        ],
+        "fire": "cell",
+        "fireText": "Spike",
+        "caption": "Firing empties the tank back to its reset level."
+      }
+    },
+    {
+      "title": "Filling again",
+      "tag": "Next spike",
+      "body": "The input is still there, so the tank starts to fill again. A steady input makes a steady train of spikes.",
+      "stage": {
+        "type": "tank",
+        "unit": "mV",
+        "tanks": [
+          {
+            "id": "cell",
+            "label": "Neuron",
+            "min": -80,
+            "max": 0,
+            "level": {
+              "value": -66,
+              "text": "-66 mV"
+            },
+            "in": {
+              "rate": 4,
+              "text": "in 4 mV/ms"
+            },
+            "out": {
+              "rate": 1,
+              "text": "leak 1 mV/ms"
+            },
+            "mark": {
+              "value": -55,
+              "text": "threshold -55 mV"
+            },
+            "reset": {
+              "value": -70,
+              "text": "-70 mV"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

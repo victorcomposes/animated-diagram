@@ -741,6 +741,30 @@ li:not(:last-child) > .st::after { content: ""; position: absolute; left: 19px; 
 [data-style="blueprint"] .ft-sl { font-weight: 600; letter-spacing: .02em; }
 /* end stage subset */
 
+/* stage tank: stocks and flows. A tank with a level, pipes that carry marching dashes, a threshold line and a spike flag. The tone fills the liquid and the dashes, the numbers and the flag text carry the meaning. */
+.f-tank { pointer-events: none; }
+.tk, .tk-p { --tc: var(--accent); }
+[data-style="paper"] .tk.t-info, [data-style="paper"] .tk-p.t-info { --tc: var(--ac); }
+.tk.t-ok, .tk-p.t-ok { --tc: var(--ok); } .tk.t-error, .tk-p.t-error { --tc: var(--err); } .tk.t-warn, .tk-p.t-warn { --tc: var(--warn); } .tk.t-muted, .tk-p.t-muted { --tc: var(--muted); }
+.tk-v { fill: none; stroke: var(--text); stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; opacity: .92; }
+.tk-v.hot { stroke: var(--b-acc); stroke-width: 3.6; opacity: 1; }
+.tk-gl { fill: none; stroke: var(--b-acc); stroke-width: 13; stroke-linejoin: round; stroke-linecap: round; opacity: 0; }
+[data-style="paper"] .tk-l { fill: color-mix(in srgb, var(--tc) 42%, var(--pill-bg)); }
+[data-style="blueprint"] .tk-l { fill: color-mix(in srgb, var(--tc) 30%, transparent); }
+.tk-s { stroke: var(--tc); stroke-width: 2.6; }
+[data-style="paper"] .tk-s { stroke: var(--ink); stroke-width: 2; }
+.tk-m { stroke: var(--b-acc); stroke-width: 2.4; stroke-dasharray: 7 5; }
+.tk-fr, .tk-ft { fill: var(--b-acc-fill); }
+.tk-pw, .tk-pi, .tk-pd { fill: none; stroke-linejoin: round; stroke-linecap: butt; }
+.tk-pw { stroke: var(--text); opacity: .92; } .tk-pi { stroke: var(--pill-bg); }
+[data-style="blueprint"] .tk-pi { stroke: var(--stage); }
+.tk-pd { stroke: color-mix(in srgb, var(--tc) 72%, var(--text)); } .tk-p.dry .tk-pd { display: none; } .tk-p.spill .tk-pw { opacity: .55; }
+.ft-kl { font-family: var(--f-name); fill: var(--head); font-weight: 700; } .ft-kv { fill: var(--head); font-weight: 800; } .ft-kr { fill: var(--text); font-weight: 700; }
+[data-style="blueprint"] .ft-kl { font-weight: 600; letter-spacing: .02em; }
+.ft-km { fill: var(--head); font-weight: 700; paint-order: stroke; stroke: var(--stage); stroke-width: 3.5px; stroke-linejoin: round; }
+.ft-kf { fill: #fff; font-weight: 800; }
+/* end stage tank */
+
 /* stage board: an isometric board of cubes. The tokens are the same in both styles, so cubes look alike everywhere. Outlines and pills follow the page style. */
 :root { --b-acc: #e25c42; --b-acc-fill: #cc4529; }
 .f-board { --b-top: #f4efe7; --b-l: #d9d1c4; --b-r: #e8e1d6; --b-board: #ece6dc; --b-side: #2b2b2e; --b-ok: #4a9f7a; --b-ok-soft: #d5eadf; --b-ink: #1d1d1f; --b-hot-t: #f6b8a8; --b-hot-l: #f0a08c; }

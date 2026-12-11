@@ -1,0 +1,280 @@
+{
+  "title": "Tank stress test",
+  "subtitle": "Three tanks, a spill, a fire and a dry pipe",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": [
+    "Tank stage",
+    "Limits"
+  ],
+  "steps": [
+    {
+      "title": "Three tanks in a chain",
+      "tag": "Chain",
+      "body": "The reservoir feeds the buffer, and the buffer feeds the cylinder. The pipes are as wide as their flows.",
+      "stage": {
+        "type": "tank",
+        "unit": "litres",
+        "tanks": [
+          {
+            "id": "a",
+            "label": "Upstream reservoir",
+            "min": 0,
+            "max": 1000,
+            "level": {
+              "value": 500,
+              "text": "500 litres"
+            },
+            "in": {
+              "rate": 120,
+              "text": "+120 litres/min"
+            },
+            "out": {
+              "rate": 80,
+              "text": "80 litres/min"
+            },
+            "feeds": "b",
+            "mark": {
+              "value": 900,
+              "text": "overflow 900 l"
+            }
+          },
+          {
+            "id": "b",
+            "label": "Buffer tank",
+            "min": 0,
+            "max": 500,
+            "level": {
+              "value": 200,
+              "text": "200 litres"
+            },
+            "out": {
+              "rate": 60,
+              "text": "60 litres/min"
+            },
+            "feeds": "c",
+            "mark": {
+              "value": 400,
+              "text": "high 400 l"
+            },
+            "tone": "warn"
+          },
+          {
+            "id": "c",
+            "label": "Downstream cylinder",
+            "min": 0,
+            "max": 300,
+            "level": {
+              "value": 100,
+              "text": "100 litres"
+            },
+            "out": {
+              "rate": 40,
+              "text": "-40 litres/min"
+            },
+            "mark": {
+              "value": 250,
+              "text": "trip at 250 l"
+            },
+            "reset": {
+              "value": 20,
+              "text": "20 litres"
+            },
+            "tone": "ok"
+          }
+        ]
+      }
+    },
+    {
+      "title": "The reservoir spills",
+      "tag": "Spill",
+      "body": "Inflow grows to 200 litres per minute. The reservoir rises over its rim and spills on both sides.",
+      "stage": {
+        "type": "tank",
+        "unit": "litres",
+        "tanks": [
+          {
+            "id": "a",
+            "label": "Upstream reservoir",
+            "min": 0,
+            "max": 1000,
+            "level": {
+              "value": 1120,
+              "text": "overflow"
+            },
+            "in": {
+              "rate": 200,
+              "text": "+200 litres/min"
+            },
+            "out": {
+              "rate": 50,
+              "text": "50 litres/min"
+            },
+            "feeds": "b",
+            "mark": {
+              "value": 900,
+              "text": "overflow 900 l"
+            }
+          },
+          {
+            "id": "b",
+            "label": "Buffer tank",
+            "min": 0,
+            "max": 500,
+            "level": {
+              "value": 260,
+              "text": "260 litres"
+            },
+            "out": {
+              "rate": 50,
+              "text": "50 litres/min"
+            },
+            "feeds": "c",
+            "mark": {
+              "value": 400,
+              "text": "high 400 l"
+            },
+            "tone": "warn"
+          },
+          {
+            "id": "c",
+            "label": "Downstream cylinder",
+            "min": 0,
+            "max": 300,
+            "level": {
+              "value": 150,
+              "text": "150 litres"
+            },
+            "out": {
+              "rate": 40,
+              "text": "-40 litres/min"
+            },
+            "mark": {
+              "value": 250,
+              "text": "trip at 250 l"
+            },
+            "reset": {
+              "value": 20,
+              "text": "20 litres"
+            },
+            "tone": "ok"
+          }
+        ],
+        "caption": "Above the rim, the liquid spills and is lost."
+      }
+    },
+    {
+      "title": "The cylinder fires",
+      "tag": "Fire",
+      "body": "The cylinder reaches its trip line, fires, and drops to its reset level. The reservoir inflow stops, so its pipe runs dry.",
+      "stage": {
+        "type": "tank",
+        "unit": "litres",
+        "tanks": [
+          {
+            "id": "a",
+            "label": "Upstream reservoir",
+            "min": 0,
+            "max": 1000,
+            "level": {
+              "value": 880,
+              "text": "880 litres"
+            },
+            "in": {
+              "rate": 0,
+              "text": "0 litres/min"
+            },
+            "out": {
+              "rate": 50,
+              "text": "50 litres/min"
+            },
+            "feeds": "b",
+            "mark": {
+              "value": 900,
+              "text": "overflow 900 l"
+            }
+          },
+          {
+            "id": "b",
+            "label": "Buffer tank",
+            "min": 0,
+            "max": 500,
+            "level": {
+              "value": 420,
+              "text": "420 litres"
+            },
+            "out": {
+              "rate": 60,
+              "text": "60 litres/min"
+            },
+            "feeds": "c",
+            "mark": {
+              "value": 400,
+              "text": "high 400 l"
+            },
+            "tone": "warn"
+          },
+          {
+            "id": "c",
+            "label": "Downstream cylinder",
+            "min": 0,
+            "max": 300,
+            "level": {
+              "value": 250,
+              "text": "250 litres"
+            },
+            "out": {
+              "rate": 40,
+              "text": "-40 litres/min"
+            },
+            "mark": {
+              "value": 250,
+              "text": "trip at 250 l"
+            },
+            "reset": {
+              "value": 20,
+              "text": "20 litres"
+            },
+            "tone": "ok"
+          }
+        ],
+        "fire": "c",
+        "fireText": "Tripped"
+      }
+    },
+    {
+      "title": "One tank left",
+      "tag": "Alone",
+      "body": "Only the cylinder stays on the stage. It has no pipe in, so it just drains.",
+      "stage": {
+        "type": "tank",
+        "unit": "litres",
+        "tanks": [
+          {
+            "id": "c",
+            "label": "Downstream cylinder",
+            "min": 0,
+            "max": 300,
+            "level": {
+              "value": 20,
+              "text": "20 litres"
+            },
+            "out": {
+              "rate": 15,
+              "text": "-15 litres/min"
+            },
+            "mark": {
+              "value": 250,
+              "text": "trip at 250 l"
+            },
+            "reset": {
+              "value": 20,
+              "text": "20 litres"
+            },
+            "tone": "ok"
+          }
+        ]
+      }
+    }
+  ]
+}

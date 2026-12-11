@@ -15,6 +15,7 @@
   var BOARD = typeof module === 'object' && module.exports ? require('./stage-board.js') : self.AD_STAGE_BOARD; // hook board: the board stage lives in stage-board.js
   var TIMELINE = typeof module === 'object' && module.exports ? require('./stage-timeline.js') : self.AD_STAGE_TIMELINE; // hook timeline: the timeline stage lives in stage-timeline.js
   var TALLY = typeof module === 'object' && module.exports ? require('./stage-tally.js') : self.AD_STAGE_TALLY; // hook tally: the tally stage lives in stage-tally.js
+  var TANK = typeof module === 'object' && module.exports ? require('./stage-tank.js') : self.AD_STAGE_TANK; // hook tank: the tank stage lives in stage-tank.js
   var SUBSET = typeof module === 'object' && module.exports ? require('./stage-subset.js') : self.AD_STAGE_SUBSET; // hook subset: the subset stage lives in stage-subset.js
   var GAP_LABEL = 16, GAP_TEXT = 6, GAP_NOTE = 16, STUB = 8, MIN_BAR = 3;
   var EMPTY = { bars: [], texts: [], lines: [] };
@@ -223,6 +224,7 @@
     if (run.type === 'board') return BOARD.layoutRun(M, run, o); // hook board
     if (run.type === 'timeline') return TIMELINE.layoutRun(M, run, o); // hook timeline
     if (run.type === 'tally') return TALLY.layoutRun(M, run, o); // hook tally
+    if (run.type === 'tank') return TANK.layoutRun(M, run, o); // hook tank
     if (run.type === 'subset') return SUBSET.layoutRun(M, run, o); // hook subset
     var scr = esize(o), padX = scr.pad, area = { x0: padX, x1: o.W - padX, y0: o.top, y1: o.H - o.bottom }, W = area.x1 - area.x0;
     var stats = runStats(M, run, o, scr), res = placeRun(M, run, o, scr, area, stats, pickGeometry(stats, area.x0, W, o));
@@ -281,6 +283,7 @@
     if (run.type === 'board') return BOARD.need(M, run, o, cap); // hook board
     if (run.type === 'timeline') return TIMELINE.need(M, run, o, cap); // hook timeline
     if (run.type === 'tally') return TALLY.need(M, run, o, cap); // hook tally
+    if (run.type === 'tank') return TANK.need(M, run, o, cap); // hook tank
     if (run.type === 'subset') return SUBSET.need(M, run, o, cap); // hook subset
     function worst(from) { var r = layoutRun(M, run, Object.assign({}, o, { H: 1e6, from: from })), h = 0; for (var s in r.layouts) h = Math.max(h, r.layouts[s].need); return Math.ceil(h); }
     var full = worst('full');
@@ -299,6 +302,7 @@
     if (L.type === 'board') return BOARD.frameOf(L); // hook board
     if (L.type === 'timeline') return TIMELINE.frameOf(L); // hook timeline
     if (L.type === 'tally') return TALLY.frameOf(L); // hook tally
+    if (L.type === 'tank') return TANK.frameOf(L); // hook tank
     if (L.type === 'subset') return SUBSET.frameOf(L); // hook subset
     return {
       bars: L.bars.map(function (b) { return { id: b.id, side: b.side, x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, tone: b.tone, look: b.look, own: b.row }; }),
@@ -322,6 +326,7 @@
     if ((b || a) && (b || a).type === 'board') return BOARD.interp(a, b, p, raw); // hook board
     if ((b || a) && (b || a).type === 'timeline') return TIMELINE.interp(a, b, p, raw); // hook timeline
     if ((b || a) && (b || a).type === 'tally') return TALLY.interp(a, b, p, raw); // hook tally
+    if ((b || a) && (b || a).type === 'tank') return TANK.interp(a, b, p, raw); // hook tank
     if ((b || a) && (b || a).type === 'subset') return SUBSET.interp(a, b, p, raw); // hook subset
     if (a && b && a.run !== b.run) a = apart(a);
     var A = frameOf(a), B = frameOf(b), out = { bars: [], texts: [], lines: [] }, ba = byKey(A.bars, 'id'), bb = byKey(B.bars, 'id');
@@ -372,6 +377,7 @@
     if (sn.type === 'board') return BOARD.describe(sn); // hook board
     if (sn.type === 'timeline') return TIMELINE.describe(sn); // hook timeline
     if (sn.type === 'tally') return TALLY.describe(sn); // hook tally
+    if (sn.type === 'tank') return TANK.describe(sn); // hook tank
     if (sn.type === 'subset') return SUBSET.describe(sn); // hook subset
     var out = ['Bar chart.'];
     if (sn.readings) out.push('A lens with two readings: "' + sn.readings[0].name + '", then "' + sn.readings[1].name + '". The chart ends on the second.');
@@ -423,7 +429,7 @@
           if (L.dropped.some(function (d) { return d.kind === 'note'; })) msgs.push('note (no action needed, estimated): ' + on + 'step ' + (s + 1) + ' lists the row notes in the step panel, because the chart has no room beside the bars. To show them on the chart, shorten them.');
           if (L.dropped.some(function (d) { return d.kind === 'caption'; })) msgs.push('note (no action needed, estimated): ' + on + 'step ' + (s + 1) + ' lists the caption in the step panel, because the chart has no room for it. To show it on the chart, shorten it.');
           if (run.type === 'path') PATH.notes(L, s, on, msgs); // shared-change path
-          if (!L.fits) msgs.push('note (action suggested, estimated): ' + on + 'step ' + (s + 1) + ' does not fit its stage. ' + (run.type === 'scales' ? 'Remove a weight or shorten the weight texts.' : run.type === 'pull' ? 'Remove a row, drop some ticks or shorten the texts.' : run.type === 'board' ? 'Remove a cube or shorten the pill texts. ' + L.problems.slice(0, 2).join('; ') + '.' : run.type === 'timeline' ? 'Remove an event or shorten the event texts. ' + L.problems.slice(0, 2).join('; ') + '.' : run.type === 'tally' ? 'Shorten the bin names or count fewer cases. ' + L.problems.slice(0, 2).join('; ') + '.' : run.type === 'subset' ? 'Shorten the labels or bring the outer values of the run closer. ' + L.problems.slice(0, 2).join('; ') + '.' : 'Remove a row or shorten the texts.'));
+          if (!L.fits) msgs.push('note (action suggested, estimated): ' + on + 'step ' + (s + 1) + ' does not fit its stage. ' + (run.type === 'scales' ? 'Remove a weight or shorten the weight texts.' : run.type === 'pull' ? 'Remove a row, drop some ticks or shorten the texts.' : run.type === 'board' ? 'Remove a cube or shorten the pill texts. ' + L.problems.slice(0, 2).join('; ') + '.' : run.type === 'timeline' ? 'Remove an event or shorten the event texts. ' + L.problems.slice(0, 2).join('; ') + '.' : run.type === 'tally' ? 'Shorten the bin names or count fewer cases. ' + L.problems.slice(0, 2).join('; ') + '.' : run.type === 'subset' ? 'Shorten the labels or bring the outer values of the run closer. ' + L.problems.slice(0, 2).join('; ') + '.' : run.type === 'tank' ? 'Shorten the tank labels, the rate texts or the mark texts, or use fewer tanks. ' + L.problems.slice(0, 2).join('; ') + '.' : 'Remove a row or shorten the texts.'));
           msgs.forEach(function (m) { if (!seen[m]) { seen[m] = 1; out.push(m); } });
         }
         si = run.to + 1;

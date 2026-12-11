@@ -1,0 +1,169 @@
+{
+  "title": "A capacitor charging",
+  "subtitle": "RC charging as a tank that fills slower and slower",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": [
+    "Tank stage",
+    "Beginner"
+  ],
+  "steps": [
+    {
+      "title": "An empty capacitor",
+      "tag": "Start",
+      "body": "A 10 V supply charges a capacitor through a resistor. The capacitor is a tank, and its level is its voltage. It starts empty.",
+      "stage": {
+        "type": "tank",
+        "unit": "V",
+        "tanks": [
+          {
+            "id": "cap",
+            "label": "Capacitor",
+            "min": 0,
+            "max": 10,
+            "level": {
+              "value": 0,
+              "text": "0 V"
+            },
+            "in": {
+              "rate": 10,
+              "text": "10 mA"
+            },
+            "mark": {
+              "value": 6.3,
+              "text": "63% of supply"
+            }
+          }
+        ],
+        "caption": "Current is the flow in. Voltage is the level."
+      }
+    },
+    {
+      "title": "Charging",
+      "tag": "Flow shrinks",
+      "body": "The level is 4 V. The flow is the gap to 10 V divided by the resistor, so the pipe is already thinner.",
+      "stage": {
+        "type": "tank",
+        "unit": "V",
+        "tanks": [
+          {
+            "id": "cap",
+            "label": "Capacitor",
+            "min": 0,
+            "max": 10,
+            "level": {
+              "value": 4,
+              "text": "4 V"
+            },
+            "in": {
+              "rate": 6,
+              "text": "6 mA"
+            },
+            "mark": {
+              "value": 6.3,
+              "text": "63% of supply"
+            }
+          }
+        ]
+      },
+      "guess": {
+        "q": "The level keeps rising. What happens to the flow in?",
+        "options": [
+          "It stays the same",
+          "It shrinks as the gap shrinks",
+          "It grows"
+        ],
+        "answer": 1,
+        "why": "Flow is the gap to 10 V over the resistor. A smaller gap means a smaller flow, so the pipe narrows."
+      }
+    },
+    {
+      "title": "One time constant",
+      "tag": "63%",
+      "body": "After one time constant the level is 6.3 V, which is 63% of the supply. The flow has fallen to 3.7 mA.",
+      "stage": {
+        "type": "tank",
+        "unit": "V",
+        "tanks": [
+          {
+            "id": "cap",
+            "label": "Capacitor",
+            "min": 0,
+            "max": 10,
+            "level": {
+              "value": 6.3,
+              "text": "6.3 V"
+            },
+            "in": {
+              "rate": 3.7,
+              "text": "3.7 mA"
+            },
+            "mark": {
+              "value": 6.3,
+              "text": "63% of supply"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "title": "Nearly full",
+      "tag": "Slowing",
+      "body": "At 9 V the gap is 1 V. Only 1 mA flows, so the last volt takes the longest.",
+      "stage": {
+        "type": "tank",
+        "unit": "V",
+        "tanks": [
+          {
+            "id": "cap",
+            "label": "Capacitor",
+            "min": 0,
+            "max": 10,
+            "level": {
+              "value": 9,
+              "text": "9 V"
+            },
+            "in": {
+              "rate": 1,
+              "text": "1 mA"
+            },
+            "mark": {
+              "value": 6.3,
+              "text": "63% of supply"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "title": "Full",
+      "tag": "Done",
+      "body": "At 10 V the gap is zero. No current flows, so the in pipe is empty and the level holds.",
+      "stage": {
+        "type": "tank",
+        "unit": "V",
+        "tanks": [
+          {
+            "id": "cap",
+            "label": "Capacitor",
+            "min": 0,
+            "max": 10,
+            "level": {
+              "value": 10,
+              "text": "10 V"
+            },
+            "in": {
+              "rate": 0,
+              "text": "0 mA"
+            },
+            "mark": {
+              "value": 6.3,
+              "text": "63% of supply"
+            }
+          }
+        ],
+        "caption": "No gap, no flow: the charge stays."
+      }
+    }
+  ]
+}

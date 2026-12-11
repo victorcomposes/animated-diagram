@@ -50,6 +50,13 @@ export function checkTokens(cssFile) {
       if (Math.max(byFill, byStroke) < 3) fails.push(tag + ' solid ' + tone + ' bar: fill ' + byFill.toFixed(2) + ':1 and outline ' + byStroke.toFixed(2) + ':1 against the stage, needs 3:1 by one of them');
       need('thin ' + tone + ' bar (tone colour mixed 70% with --text)', worst(mix(tc, 0.7, col('text'))), 3);
     }
+    // stage tank: the mark text (--head) stands on the liquid, and the dashes of a pipe (tone colour) on the pipe fill. The flag text is white on --b-acc-fill, tested with the board tokens below.
+    for (const [tone, tc] of Object.entries(tones)) {
+      const liquidOn = (b) => (style === 'paper' ? mix(tc, 0.42, col('pill-bg')) : over([tc[0], tc[1], tc[2], 0.3], b));
+      need('tank mark text (--head) on the ' + tone + ' liquid', Math.min(...backs.map((b) => ratio(col('head'), over(liquidOn(b), b)))), 4.5);
+      need('pipe dashes (' + tone + ' mixed 72% with --text) on the pipe fill', ratio(mix(tc, 0.72, col('text')), style === 'paper' ? col('pill-bg') : stage), 3);
+    }
+    need('tank wall (--text) on the stage', worst(col('text')), 3);
     need('hatched and outline bars (--muted outline)', worst(col('muted')), 3);
     need('the strike line of a struck weight (--err)', worst(col('err')), 3);
     // stage board: the colours of the cubes are the same in both styles. Value text on every face, the numbers on the board front, white text on the accent fill, and the accent line against the stage.

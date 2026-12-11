@@ -1,0 +1,222 @@
+{
+  "title": "A queue that overflows",
+  "subtitle": "Arrivals against service",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": [
+    "Tank stage",
+    "Beginner"
+  ],
+  "steps": [
+    {
+      "title": "One server keeps up",
+      "tag": "Balanced",
+      "body": "Jobs arrive in a queue and one server clears them. Arrivals and service are equal, so the backlog stays small.",
+      "stage": {
+        "type": "tank",
+        "unit": "jobs",
+        "tanks": [
+          {
+            "id": "q",
+            "label": "Job queue",
+            "min": 0,
+            "max": 100,
+            "level": {
+              "value": 10,
+              "text": "10 jobs"
+            },
+            "in": {
+              "rate": 5,
+              "text": "5 jobs/s"
+            },
+            "out": {
+              "rate": 5,
+              "text": "1 server: 5/s"
+            },
+            "mark": {
+              "value": 70,
+              "text": "timeout line"
+            }
+          }
+        ],
+        "caption": "A queue is a tank: arrivals fill it and the server drains it."
+      }
+    },
+    {
+      "title": "A busy minute",
+      "tag": "Rush",
+      "body": "Arrivals rise to 9 jobs per second. The server still clears 5. The in pipe is now wider than the out pipe.",
+      "stage": {
+        "type": "tank",
+        "unit": "jobs",
+        "tanks": [
+          {
+            "id": "q",
+            "label": "Job queue",
+            "min": 0,
+            "max": 100,
+            "level": {
+              "value": 32,
+              "text": "32 jobs"
+            },
+            "in": {
+              "rate": 9,
+              "text": "9 jobs/s"
+            },
+            "out": {
+              "rate": 5,
+              "text": "1 server: 5/s"
+            },
+            "mark": {
+              "value": 70,
+              "text": "timeout line"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "title": "Where does it end?",
+      "tag": "Predict",
+      "body": "The backlog is 62 jobs and the timeout line is at 70. Arrivals stay at 9 per second.",
+      "stage": {
+        "type": "tank",
+        "unit": "jobs",
+        "tanks": [
+          {
+            "id": "q",
+            "label": "Job queue",
+            "min": 0,
+            "max": 100,
+            "level": {
+              "value": 62,
+              "text": "62 jobs"
+            },
+            "in": {
+              "rate": 9,
+              "text": "9 jobs/s"
+            },
+            "out": {
+              "rate": 5,
+              "text": "1 server: 5/s"
+            },
+            "mark": {
+              "value": 70,
+              "text": "timeout line"
+            }
+          }
+        ]
+      },
+      "guess": {
+        "q": "Arrivals stay at 9 per s. What does the backlog do?",
+        "options": [
+          "It settles",
+          "It keeps growing",
+          "It drains"
+        ],
+        "answer": 1,
+        "why": "Arrivals beat service by 4 jobs per second, so the level rises 4 jobs every second until something changes."
+      }
+    },
+    {
+      "title": "The queue spills",
+      "tag": "Overflow",
+      "body": "The backlog passes the timeout line and then the rim. New jobs are dropped. The only fix is more service.",
+      "stage": {
+        "type": "tank",
+        "unit": "jobs",
+        "tanks": [
+          {
+            "id": "q",
+            "label": "Job queue",
+            "min": 0,
+            "max": 100,
+            "level": {
+              "value": 112,
+              "text": "overflow"
+            },
+            "in": {
+              "rate": 9,
+              "text": "9 jobs/s"
+            },
+            "out": {
+              "rate": 5,
+              "text": "1 server: 5/s"
+            },
+            "mark": {
+              "value": 70,
+              "text": "timeout line"
+            }
+          }
+        ],
+        "caption": "Past the rim, jobs spill and are lost."
+      }
+    },
+    {
+      "title": "Add a second server",
+      "tag": "Fix",
+      "body": "A second server doubles the out pipe to 10 jobs per second. Service now beats arrivals, so the backlog starts to drain.",
+      "stage": {
+        "type": "tank",
+        "unit": "jobs",
+        "tanks": [
+          {
+            "id": "q",
+            "label": "Job queue",
+            "min": 0,
+            "max": 100,
+            "level": {
+              "value": 60,
+              "text": "60 jobs"
+            },
+            "in": {
+              "rate": 9,
+              "text": "9 jobs/s"
+            },
+            "out": {
+              "rate": 10,
+              "text": "2 servers: 10/s"
+            },
+            "mark": {
+              "value": 70,
+              "text": "timeout line"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "title": "The backlog drains",
+      "tag": "Recovered",
+      "body": "The level falls 1 job each second. It sinks below the line and the queue is healthy again.",
+      "stage": {
+        "type": "tank",
+        "unit": "jobs",
+        "tanks": [
+          {
+            "id": "q",
+            "label": "Job queue",
+            "min": 0,
+            "max": 100,
+            "level": {
+              "value": 20,
+              "text": "20 jobs"
+            },
+            "in": {
+              "rate": 9,
+              "text": "9 jobs/s"
+            },
+            "out": {
+              "rate": 10,
+              "text": "2 servers: 10/s"
+            },
+            "mark": {
+              "value": 70,
+              "text": "timeout line"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
