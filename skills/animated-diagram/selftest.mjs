@@ -483,7 +483,8 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
   const M = CORE.buildModel(Object.assign(JSON.parse(fs.readFileSync(path.join(here, 'examples', 'stages-path.json'), 'utf8')), { style: 'paper' }));
   const L = STAGES.layoutRun(M, STAGES.runOf(M, 0), { W: 390, H: 1e6, top: 150, bottom: 12, screen: 'phone', style: 'paper' }).layouts[0];
   const ms = L.texts.filter((t) => t.key.indexOf('m:') === 0).sort((a, b) => b.cy - a.cy), now = L.texts.find((t) => t.key === 'now');
-  expect('path phone marks reach from the start to "now"', ms.length === 2 && L.G.startY - ms[0].cy <= 30 && ms[ms.length - 1].cy - now.cy <= 50, ms.map((t) => t.cy) + ' now ' + now.cy + ' start ' + L.G.startY);
+  const byX = ms.slice().sort((a, b) => a.x - b.x);
+  expect('path phone marks reach from the start to "now"', byX.length === 2 && byX[0].x - L.G.start[0] <= 40 && L.G.now[0] - byX[byX.length - 1].x <= 90, byX.map((t) => t.x) + ' now ' + L.G.now[0] + ' start ' + L.G.start[0]);
 }
 // path: the longest "now" label and three branches, with text wider than the estimate (a real font): no road runs under it on a wide stage (R3-07)
 {
@@ -505,9 +506,9 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
     const r = lay('stages-path', W, H, top, 'desk');
     for (const L of Object.values(r.layouts)) {
       expect('path fits ' + W + 'x' + H + ' step ' + (L.step + 1), L.fits, L.problems.join('; '));
-      const br = L.road.branches; let worst = 0;
-      for (let a = 0; a < br.length; a++) for (let b = a + 1; b < br.length; b++) br[a].chain.pts.forEach((p, i) => { if (br[b].chain.pts.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 2 * L.hw)) worst = Math.max(worst, br[a].chain.cum[i]); });
-      expect('path branches part cleanly ' + W + 'x' + H + ' step ' + (L.step + 1), worst <= 3 * L.hw, worst + ' px of overlap, road width ' + 2 * L.hw);
+      const br = L.road.branches; let near = 0;
+      for (let a = 0; a < br.length; a++) for (let b = a + 1; b < br.length; b++) { const pa = br[a].chain.pts, pb = br[b].chain.pts, ea = pa[pa.length - 1], eb = pb[pb.length - 1]; if (Math.hypot(ea[0] - eb[0], ea[1] - eb[1]) < 4 * L.hw) near++; }
+      expect('path branches end apart ' + W + 'x' + H + ' step ' + (L.step + 1), near === 0, near + ' pairs of roads end within four road widths');
     }
     expect('path grows on ' + W + 'x' + H, W === 1004 || r.layouts[Object.keys(r.layouts)[0]].hw >= 14, 'hw ' + r.layouts[Object.keys(r.layouts)[0]].hw);
   }
@@ -533,14 +534,15 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
         pastTexts.forEach((tx) => { if (boxHit(tx.box, wb)) fails.push('step ' + (s + 1) + ': "' + tx.text + '" overlaps the walker at t=' + t); }); }
       // wide: with two marks or more on screen the last one stands above the road, higher than the head of the walker, on a leader from the road
       const mt = L.texts.filter((x) => /^m:/.test(x.key)).sort((a, b) => a.box.x0 - b.box.x0);
+      const ry = (x) => G.start[1] + 0.5773503 * (x - G.start[0]); // the centre line of the trunk
       if (!G.tall && mt.length >= 2) {
         const tx = mt[mt.length - 1], tk = L.ticks.find((x) => x.key === 'tk:' + tx.text + '#1');
-        if (tx.box.y1 > G.oy - G.wh + 0.5) fails.push('step ' + (s + 1) + ': the last mark "' + tx.text + '" is not above the head of the walker');
-        if (!tk || Math.min(tk.y0, tk.y1) > tx.box.y1 + 3 || Math.max(tk.y0, tk.y1) < G.oy - G.hw - 1.5) fails.push('step ' + (s + 1) + ': the last mark has no leader from the road');
-        if (mt.slice(0, -1).some((x) => x.box.y0 < G.oy)) fails.push('step ' + (s + 1) + ': an earlier mark moved above the road');
+        if (tx.box.y1 > ry(tx.x) - G.wh + 0.5) fails.push('step ' + (s + 1) + ': the last mark "' + tx.text + '" is not above the head of the walker');
+        if (!tk || Math.min(tk.y0, tk.y1) > tx.box.y1 + 3 || Math.max(tk.y0, tk.y1) < ry(tx.x) - G.hw - 1.5) fails.push('step ' + (s + 1) + ': the last mark has no leader from the road');
+        if (mt.slice(0, -1).some((x) => x.box.y0 < ry(x.x))) fails.push('step ' + (s + 1) + ': an earlier mark moved above the road');
         if (L.texts.some((x) => !x.own && x.key !== 'pull' && x !== tx && boxHit(x.box, tx.box))) fails.push('step ' + (s + 1) + ': the last mark overlaps another text');
       }
-      if (!G.tall && mt.length === 1 && mt[0].box.y0 < G.oy) fails.push('step ' + (s + 1) + ': a single mark moved above the road');
+      if (!G.tall && mt.length === 1 && mt[0].box.y0 < ry(mt[0].x)) fails.push('step ' + (s + 1) + ': a single mark moved above the road');
     }
     checked++; if (fails.length) { bad++; console.log('FAIL path past mark ' + tag + ': ' + fails.slice(0, 3).join('; ')); }
   }

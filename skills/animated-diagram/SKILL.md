@@ -531,7 +531,7 @@ Story panels: one to four people in a row, each with a figure, a speech bubble a
 <!-- stage path -->
 ### path
 
-A road through time, drawn in 3D: a raised road on an isometric ground, signposts as blocks, past marks as posts and the walker as a pawn. Use it for a decision with a history: what lies behind you, where you stand, which roads lie ahead. The walker stands at the start, at "now" or on a branch, and moves along the road when the next step of the run moves it.
+A road through time, drawn in 3D on an isometric ground slab: raised roads with side walls, signposts as cards on posts, past marks as posts and the walker as a pawn. Use it for a decision with a history: what lies behind you, where you stand, which roads lie ahead. The walker stands at the start, at "now" or on a branch, and moves along the road when the next step of the run moves it.
 
 ```json
 {
@@ -554,9 +554,9 @@ A road through time, drawn in 3D: a raised road on an isometric ground, signpost
 - Fields: `type` (`"path"`), `unit` (as in `bars`), `past` (required: `label`, and `marks`, a list of short texts), `now` (required), `ahead` (0 to 3 branches: `id` and `label` required, `sub`, `tone`), `pull` (`to` an `ahead` id, `text`) and `walker` (`"start"`, `"now"` or an `ahead` id, default `"now"`).
 - Limits: `past.label` 34 characters. 6 marks of 10 characters. `now` 12. 3 branches, `label` 24 and `sub` 34. `pull.text` 20. `pull` needs `ahead`.
 - A run draws one road. Steps of a run may add branches and a pull, and move the walker. Keep each branch `id` the same across the run. A step shows only the branches it names, so write the same `past` and `now` in every step of the run.
-- Wide stage: a road from left to right and the signposts in a column on the right. On a large stage the road, the fork, the walker and the text grow up to a cap, one size for the whole run. The branches part within a few road widths of the fork. A stage under 600 px wide: the road runs from the bottom to the top and the branches fork upward. On a narrow stage some marks are left out so that none overlap.
+- The road behind runs along one axis of the floor and falls to the right. The roads ahead leave "now" in different directions of the floor: a single road runs straight on, two roads run up-right and straight on, three roads run up-right, straight on and down-left. Each road ends at a signpost, a flat card on a post. On a large stage the road, the fork, the walker and the text grow up to a cap, one size for the whole run. On a phone the roads that turn run straight up and straight down the screen and the cards stand beside them. On a narrow stage some marks are left out so that none overlap.
 - Past marks: on a wide stage the first marks stand under the road, each on a short tick under a post that stands on the road. With two marks or more, the last mark, the one next to "now", stands above the road instead, higher than the head of the walker, on a leader from the road, and the "behind you" label moves up to make room. The label of a past mark never overlaps the walker, at any spot or in any frame of a walk: the layout checks that the walker's route is clear of every past text. On a phone the marks stand beside the road, as before.
-- The ground is a raised slab with a faint isometric lattice. The roads stand on it and show a wall on their lower and right side. The labels are flat text and stay on top of the drawing.
+- The ground is a diamond slab with a faint isometric lattice and two visible side faces. The roads stand on it with a wall on their lower side. The labels are flat text and stay on top of the drawing.
 - The past road is hatched with a solid edge and has no centre line. A road ahead is plain with a dashed centre line. The meaning does not rest on colour.
 - The pull arrow may pass over a road. It never crosses a text or a signpost. Its words sit on the arrow. A text with no room moves to the step panel.
 - Example: `examples/stages-path-pastmark.json` walks the walker from the start past a mark to "now" and out along both roads.

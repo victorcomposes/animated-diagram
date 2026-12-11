@@ -44,11 +44,13 @@
       var rw = f2(frame.hw * 2) + 'px', rd = frame.rd, pd = frame.pd;
       sync(els.grounds, frame.grounds || [], function () {
         var gg = SV('g', null, gGround);
-        return { g: gg, b: SV('path', { class: 'pg-b' }, gg), r: SV('path', { class: 'pg-r' }, gg), t: SV('rect', { class: 'pg-t' }, gg), l: SV('rect', { class: 'pg-lat' }, gg), rm: function () { gg.remove(); } };
+        return { g: gg, b: SV('path', { class: 'pg-b' }, gg), r: SV('path', { class: 'pg-r' }, gg), t: SV('path', { class: 'pg-t' }, gg), l: SV('path', { class: 'pg-lat' }, gg), rm: function () { gg.remove(); } };
       }, function (e, q) {
-        var s = sides(q.x0, q.y0, q.x1, q.y1, pd);
-        e.b.setAttribute('d', s.b); e.r.setAttribute('d', s.r);
-        [e.t, e.l].forEach(function (r) { r.setAttribute('x', f2(q.x0)); r.setAttribute('y', f2(q.y0)); r.setAttribute('width', f2(q.x1 - q.x0)); r.setAttribute('height', f2(q.y1 - q.y0)); });
+        // a diamond slab: the top face and the two faces that hang under its lower edges
+        var p = q.pts, gd = pd * 2, up = P(p);
+        e.t.setAttribute('d', up); e.l.setAttribute('d', up);
+        e.b.setAttribute('d', P([p[3], p[2], [p[2][0], p[2][1] + gd], [p[3][0], p[3][1] + gd]]));
+        e.r.setAttribute('d', P([p[2], p[1], [p[1][0], p[1][1] + gd], [p[2][0], p[2][1] + gd]]));
         e.g.style.opacity = q.op;
       });
       sync(els.roads, frame.roads, function (r) {
@@ -57,7 +59,7 @@
       }, function (e, r) {
         var d = dOf(r.pts); e.b.setAttribute('data-id', r.key);
         [e.we, e.wf, e.a, e.b, e.c].forEach(function (x) { if (x) { x.setAttribute('d', d); x.style.opacity = r.op; x.style.setProperty('--rw', rw); } });
-        [e.we, e.wf].forEach(function (x) { x.setAttribute('transform', 'translate(' + f2(rd * 0.55) + ' ' + f2(rd) + ')'); });
+        [e.we, e.wf].forEach(function (x) { x.setAttribute('transform', 'translate(0 ' + f2(rd) + ')'); });
       });
       sync(els.ticks, frame.ticks, function () {
         var l = SV('line', { class: 'pk' }, gTick), gg = SV('g', { class: 'ps' }, gPost);
@@ -72,13 +74,18 @@
         }
       });
       sync(els.plates, frame.plates, function (q) {
-        var gg = SV('g', null, q.kind === 'pull' ? gPill : gPlate), b = SV('path', { class: 'pp-b' }, gg), rs = SV('path', { class: 'pp-rs' }, gg), r = SV('rect', { class: 'pp-r' }, gg);
-        return { g: gg, b: b, rs: rs, r: r, sig: '', rm: function () { gg.remove(); } };
+        var gg = SV('g', null, q.kind === 'pull' ? gPill : gPlate), ps = SV('g', { class: 'ps' }, gg), post = { sh: SV('path', { class: 'ps-s' }, ps), l: SV('path', { class: 'ps-l' }, ps), r: SV('path', { class: 'ps-r' }, ps), t: SV('path', { class: 'ps-t' }, ps) }, b = SV('path', { class: 'pp-b' }, gg), rs = SV('path', { class: 'pp-rs' }, gg), r = SV('rect', { class: 'pp-r' }, gg);
+        return { g: gg, ps: ps, post: post, b: b, rs: rs, r: r, sig: '', rm: function () { gg.remove(); } };
       }, function (e, q) {
         var sig = q.kind + ' ' + q.tone; if (e.sig !== sig) { e.sig = sig; e.g.setAttribute('class', 'pp k-' + q.kind + ' ' + tone(q.tone)); }
         var w = Math.max(0, q.x1 - q.x0), h = Math.max(0, q.y1 - q.y0), d = pd * (q.kind === 'pull' ? 0.6 : q.kind === 'past' ? 0.7 : 1), s = sides(q.x0, q.y0, q.x1, q.y0 + h, d);
         e.r.setAttribute('x', f2(q.x0)); e.r.setAttribute('y', f2(q.y0)); e.r.setAttribute('width', f2(w)); e.r.setAttribute('height', f2(h));
         e.b.setAttribute('d', s.b); e.rs.setAttribute('d', s.r); e.g.style.opacity = q.op;
+        // a signpost stands on a post that rises from the end of its road to the foot of the card
+        if (q.bx !== undefined) {
+          var ps2 = frame.hw * 0.6, c = cube(q.bx, q.by + ps2 / 2, ps2, Math.max(2, q.by - q.y1));
+          e.ps.style.display = ''; e.post.sh.setAttribute('d', c.sh); e.post.sh.setAttribute('transform', 'translate(' + f2(ps2 * 0.55) + ' ' + f2(ps2 * 0.12) + ')'); e.post.l.setAttribute('d', c.l); e.post.r.setAttribute('d', c.r); e.post.t.setAttribute('d', c.t);
+        } else e.ps.style.display = 'none';
       });
       sync(els.pulls, frame.pulls, function () {
         var gg = SV('g', { class: 'pl' }, gPull), sh = SV('path', { class: 'pl-sh' }, gg), hl = SV('path', { class: 'pl-halo' }, gg), l = SV('path', { class: 'pl-line' }, gg), h = SV('path', { class: 'pl-head' }, gg);
