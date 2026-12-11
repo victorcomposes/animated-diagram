@@ -189,6 +189,10 @@
 
   /* ---------- the run: widest texts, most marks, plate size ---------- */
   var PADX = 10, PADV = 7, WALK = 0.72, TIP = 0.36;
+  // The 3D drawing: the road, a signpost and the ground are raised slabs. Their sides hang down and to the right by rd (road), pd (plate) and gd (ground, as a plate); the view draws the faces from these sizes.
+  function rdOf(hw) { return Math.max(3, Math.round(hw * 0.4)); }
+  function pdOf(hw) { return Math.max(3, Math.round(hw * 0.35)); }
+  var GP = 7; // the ground reaches this far past the drawing, above and below
   // a wide stage grows the text, the road, the fork and the walker by one factor k (scr.k, one for the whole run)
   function padx(scr) { return Math.round(PADX * (scr.k || 1)); }
   function padv(scr) { return Math.round(PADV * (scr.k || 1)); }
@@ -235,7 +239,7 @@
     var px1 = area.x1, px0 = px1 - S.pw, pastX0 = area.x0 + hw + 6;
     var nowX = Math.round(area.x0 + (n ? 0.38 : 0.7) * W);
     nowX = Math.max(pastX0 + 150, Math.min(nowX, px0 - 120));
-    var G = { tall: false, hw: hw, wh: wh, nowX: nowX, pastX0: pastX0, px0: px0, plates: {}, branches: {}, chains: {}, spots: {}, oy: oy };
+    var G = { tall: false, hw: hw, rd: rdOf(hw), pd: pdOf(hw), wh: wh, nowX: nowX, pastX0: pastX0, px0: px0, plates: {}, branches: {}, chains: {}, spots: {}, oy: oy };
     G.trunk = mkChain([[pastX0, oy], [nowX, oy]]);
     G.spots.start = [pastX0, oy]; G.spots.now = [nowX, oy];
     S.ids.forEach(function (id, k) {
@@ -253,7 +257,7 @@
     var stack = n ? n * S.ph + (n - 1) * v.gap : 0, fork = n ? 46 : 0;
     var nowY = n ? oy + stack + fork : oy + wh + 8;
     var Lp = Math.max(104, 40 + 22 * Math.max(S.maxMarks, 2)), startY = nowY + Lp;
-    var G = { tall: true, hw: hw, wh: wh, nowY: nowY, startY: startY, tx: tx, plateLeft: plateLeft, plates: {}, branches: {}, chains: {}, spots: {}, oy: oy };
+    var G = { tall: true, hw: hw, rd: rdOf(hw), pd: pdOf(hw), wh: wh, nowY: nowY, startY: startY, tx: tx, plateLeft: plateLeft, plates: {}, branches: {}, chains: {}, spots: {}, oy: oy };
     G.trunk = mkChain([[tx, startY], [tx, nowY]]);
     G.spots.start = [tx, startY]; G.spots.now = [tx, nowY];
     S.ids.forEach(function (id, k) {
@@ -283,7 +287,7 @@
   }
 
   function buildStep(sn, si, G, S, scr, ms, area, big) {
-    var tall = G.tall, hw = G.hw, oy = G.oy, wh = G.wh, lhS = lhOf(scr.sub), lhN = lhOf(scr.name), lhP = lhOf(scr.pill), slots = [], ticks = [], dropped = [], B = { slots: slots, ticks: ticks };
+    var tall = G.tall, hw = G.hw, rd = G.rd, oy = G.oy, wh = G.wh, lhS = lhOf(scr.sub), lhN = lhOf(scr.name), lhP = lhOf(scr.pill), slots = [], ticks = [], dropped = [], B = { slots: slots, ticks: ticks };
     function wsub(t) { return ms(t, scr.sub, 'mono'); }
     var spotId = sn.walker, ids = sn.ahead.map(function (a) { return a.id; });
     // the signposts: label and sub line inside the plate
@@ -296,7 +300,7 @@
     // the past: marks, the label, and "now"
     var marks = sn.past.marks, m = marks.length, keep = [], cnt = Object.create(null), mkey = function (i) { cnt[marks[i]] = (cnt[marks[i]] || 0) + 1; return 'm:' + marks[i] + '#' + cnt[marks[i]]; };
     if (!tall) {
-      var rowY = oy + hw + 8 + lhS / 2, nowRow = S.maxMarks ? rowY + lhS / 2 + 6 + lhP / 2 : rowY;
+      var rowY = oy + hw + rd + 8 + lhS / 2, nowRow = S.maxMarks ? rowY + lhS / 2 + 6 + lhP / 2 : rowY;
       var xa = Math.max(G.pastX0 + 10, area.x0 + (m ? ms(marks[0], scr.sub, 'mono') / 2 + 2 : 0)), xb = Math.max(xa, G.nowX - 46), xs = [];
       for (var i = 0; i < m; i++) xs.push(m === 1 ? xa : xa + i * (xb - xa) / (m - 1));
       keep = thin(marks, xs, ms, scr.sub);
@@ -306,27 +310,27 @@
       keep.forEach(function (i) {
         if (i === aboveMark) {
           slots.push({ id: mkey(i), text: marks[i], x: xs[i], y: aboveY, align: 'middle', maxW: 400, lines: 1, priority: 5, px: scr.sub, font: 'mono', cls: 'p', own: '', row: 'Past' });
-          ticks.push({ key: 'tk:' + marks[i] + '#' + (cnt[marks[i]]), x0: xs[i], y0: oy - hw - 1, x1: xs[i], y1: aboveY + lhS / 2 + 2 });
+          ticks.push({ key: 'tk:' + marks[i] + '#' + (cnt[marks[i]]), x0: xs[i], y0: oy - hw - 1, x1: xs[i], y1: aboveY + lhS / 2 + 2, px: xs[i], py: oy, post: true });
           return;
         }
         slots.push({ id: mkey(i), text: marks[i], x: xs[i], y: rowY, align: 'middle', maxW: 400, lines: 1, priority: 5, px: scr.sub, font: 'mono', cls: 'p', own: '', row: 'Past' });
-        ticks.push({ key: 'tk:' + marks[i] + '#' + (cnt[marks[i]]), x0: xs[i], y0: oy + hw + 1, x1: xs[i], y1: oy + hw + 8 });
+        ticks.push({ key: 'tk:' + marks[i] + '#' + (cnt[marks[i]]), x0: xs[i], y0: oy + hw + rd + 1, x1: xs[i], y1: oy + hw + rd + 8, px: xs[i], py: oy, post: true });
       });
       // a wide "now" label keeps its right edge within 30 px of the fork, where the lower road is still clear of it
       var nowW = ms(sn.now, scr.pill, 'name'), nowCx = G.nowX + Math.min(0, 30 * (scr.k || 1) - nowW / 2);
       slots.push({ id: 'now', text: sn.now, x: nowCx, y: nowRow, align: 'middle', maxW: 400, lines: 1, priority: 8, px: scr.pill, font: 'name', cls: 'l', own: '', row: 'Now' });
-      ticks.push({ key: 'tk:now', x0: G.nowX, y0: oy + hw + 1, x1: G.nowX, y1: nowRow - lhP / 2 - 1 });
+      ticks.push({ key: 'tk:now', x0: G.nowX, y0: oy + hw + rd + 1, x1: G.nowX, y1: nowRow - lhP / 2 - 1, px: G.nowX, py: oy, post: false });
       var pl0 = G.pastX0 + 26, pl1 = G.nowX - 26, pMax = Math.max(60, pl1 - pl0), pLines = wrap(sn.past.label, pMax, 3, function (t) { return ms(t, scr.sub, 'monoB'); });
       slots.push({ id: 'past', text: sn.past.label, x: (pl0 + pl1) / 2, y: oy - wh - 12 - (aboveMark >= 0 ? lhS + 6 : 0) - (pLines ? pLines.length : 1) * lhS / 2, align: 'middle', maxW: pMax, lines: 3, priority: 6, px: scr.sub, font: 'monoB', cls: 'g', own: '', row: 'Behind you' });
     } else {
-      var tx = G.tx, mx = tx + hw + 12, sp = (G.startY - G.nowY - 22 - 34) / Math.max(m - 1, 1); // the marks spread from the road start to just before "now", as on a wide stage
+      var tx = G.tx, rdx = Math.ceil(rd * 0.55), mx = tx + hw + rdx + 12, sp = (G.startY - G.nowY - 22 - 34) / Math.max(m - 1, 1); // the marks spread from the road start to just before "now", as on a wide stage
       for (var j = 0; j < m; j++) {
         var yy = G.startY - 22 - j * sp;
         slots.push({ id: mkey(j), text: marks[j], x: mx, y: yy, align: 'start', maxW: 400, lines: 1, priority: 5, px: scr.sub, font: 'mono', cls: 'p', own: '', row: 'Past' });
-        ticks.push({ key: 'tk:' + marks[j] + '#' + cnt[marks[j]], x0: tx + hw + 1, y0: yy, x1: tx + hw + 7, y1: yy });
+        ticks.push({ key: 'tk:' + marks[j] + '#' + cnt[marks[j]], x0: tx + hw + rdx + 1, y0: yy, x1: tx + hw + rdx + 7, y1: yy, px: tx, py: yy, post: true });
       }
       slots.push({ id: 'now', text: sn.now, x: mx, y: G.nowY, align: 'start', maxW: 400, lines: 1, priority: 8, px: scr.pill, font: 'name', cls: 'l', own: '', row: 'Now' });
-      ticks.push({ key: 'tk:now', x0: tx + hw + 1, y0: G.nowY, x1: tx + hw + 7, y1: G.nowY });
+      ticks.push({ key: 'tk:now', x0: tx + hw + rdx + 1, y0: G.nowY, x1: tx + hw + rdx + 7, y1: G.nowY, px: tx, py: G.nowY, post: false });
       var xl = mx + S.markW + 16 + 8, pM = Math.max(60, area.x1 - 8 - xl);
       slots.push({ id: 'past', text: sn.past.label, x: xl + pM / 2, y: (G.nowY + G.startY) / 2 + 6, align: 'middle', maxW: pM, lines: 3, priority: 6, px: scr.sub, font: 'monoB', cls: 'g', own: '', row: 'Behind you' });
     }
@@ -396,10 +400,10 @@
     var lo = Infinity, hi = -Infinity;
     function add(y0, y1) { lo = Math.min(lo, y0); hi = Math.max(hi, y1); }
     F.texts.forEach(function (t) { add(t.box.y0, t.box.y1); });
-    F.plates.forEach(function (q) { add(q.y0, q.y1 + 3); });
+    F.plates.forEach(function (q) { add(q.y0, q.y1 + G.pd); });
     F.ticks.forEach(function (t) { add(Math.min(t.y0, t.y1), Math.max(t.y0, t.y1)); });
-    G.trunk.pts.forEach(function (p) { add(p[1] - G.hw - 3, p[1] + G.hw + 3); });
-    S.ids.forEach(function (id) { var r = G.plates[id]; add(r.y0, r.y1 + 3); G.branches[id].pts.forEach(function (p) { add(p[1] - G.hw - 3, p[1] + G.hw + 3); }); });
+    G.trunk.pts.forEach(function (p) { add(p[1] - G.hw - 3, p[1] + G.hw + 3 + G.rd); });
+    S.ids.forEach(function (id) { var r = G.plates[id]; add(r.y0, r.y1 + G.pd); G.branches[id].pts.forEach(function (p) { add(p[1] - G.hw - 3, p[1] + G.hw + 3 + G.rd); }); });
     add(F.wbox.y0 - 2, F.wbox.y1 + 2);
     if (F.pull) F.pull.chain.pts.forEach(function (p) { add(p[1] - 3, p[1] + 3); });
     return [lo, hi];
@@ -462,7 +466,7 @@
     }
     builds = build(0); lo = Infinity; hi = -Infinity;
     builds.forEach(function (b) { var e = extentOf(b.F, b.G, S); lo = Math.min(lo, e[0]); hi = Math.max(hi, e[1]); });
-    used = Math.ceil(hi - lo) + 4;
+    lo -= GP; hi += GP; used = Math.ceil(hi - lo) + pdOf(v.hw) + 4; // the ground slab reaches GP past the drawing and its side hangs below
     dy = o.screen === 'phone' ? 0 : Math.max(0, Math.floor((area.y1 - area.y0 - used) * 0.4)); if (!isFinite(dy)) dy = 0;
     oy = area.y0 + dy - lo + 2;
     builds = build(oy);
@@ -470,7 +474,7 @@
       var F = b.F, G = b.G, sn = b.sn, branches = sn.ahead.map(function (a) { return { id: a.id, tone: a.tone, chain: G.branches[a.id] }; });
       var L = {
         type: 'path', step: b.si, run: run.from, mode: res.mode, size: 'v' + vi, bars: [], lines: [], texts: F.texts, dropped: F.dropped, minBar: 0, area: area, W: o.W, H: o.H, scr: o.screen, used: used, need: o.top + used + o.bottom, first: null,
-        G: G, hw: G.hw, road: { trunk: G.trunk, branches: branches }, plates: F.plates, ticks: F.ticks, walker: F.walker, wbox: F.wbox, pull: F.pull, now: sn.now
+        G: G, hw: G.hw, ground: { x0: area.x0 - 4, x1: area.x1 + 5, y0: lo + oy, y1: hi + oy }, road: { trunk: G.trunk, branches: branches }, plates: F.plates, ticks: F.ticks, walker: F.walker, wbox: F.wbox, pull: F.pull, now: sn.now
       };
       L.problems = problems(L, area); L.fits = !L.problems.length;
       res.layouts[b.si] = L;
@@ -484,14 +488,14 @@
   }
 
   /* ---------- motion ---------- */
-  var EMPTYF = { kind: 'path', hw: 11, roads: [], ticks: [], plates: [], texts: [], pulls: [], walker: null };
+  var EMPTYF = { kind: 'path', hw: 11, rd: 4, pd: 4, grounds: [], roads: [], ticks: [], plates: [], texts: [], pulls: [], walker: null };
   // The frame of a layout at rest.
   function frameOf(L) {
     if (!L) return EMPTYF;
-    var f = { kind: 'path', hw: L.hw, roads: [], ticks: [], plates: [], texts: [], pulls: [], walker: null };
+    var f = { kind: 'path', hw: L.hw, rd: L.G.rd, pd: L.G.pd, grounds: [{ key: 'ground', x0: L.ground.x0, y0: L.ground.y0, x1: L.ground.x1, y1: L.ground.y1, op: 1 }], roads: [], ticks: [], plates: [], texts: [], pulls: [], walker: null };
     f.roads.push({ key: 'trunk', kind: 'past', tone: 'muted', pts: L.road.trunk.pts, op: 1 });
     L.road.branches.forEach(function (b) { f.roads.push({ key: 'r:' + b.id, kind: 'ahead', tone: b.tone, pts: b.chain.pts, op: 1 }); });
-    L.ticks.forEach(function (t) { f.ticks.push({ key: t.key, x0: t.x0, y0: t.y0, x1: t.x1, y1: t.y1, op: 1 }); });
+    L.ticks.forEach(function (t) { f.ticks.push({ key: t.key, x0: t.x0, y0: t.y0, x1: t.x1, y1: t.y1, px: t.px, py: t.py, post: t.post, op: 1 }); });
     L.plates.forEach(function (q) { f.plates.push({ key: q.key, kind: q.kind, tone: q.tone, x0: q.x0, y0: q.y0, x1: q.x1, y1: q.y1, op: 1 }); });
     L.texts.forEach(function (t) { f.texts.push({ key: t.key, text: t.text, cls: t.cls, px: t.px, x: t.x, cy: t.cy, anchor: t.anchor, own: t.own, op: 1, font: t.font }); });
     if (L.pull) f.pulls.push({ key: 'pull:' + L.pull.to, pts: L.pull.chain.pts, head: L.pull.head, op: 1 });
@@ -519,14 +523,14 @@
   }
   function scaleOp(f, k) {
     function ops(list) { return list.map(function (x) { var c = Object.assign({}, x); c.op = (x.op === undefined ? 1 : x.op) * k; return c; }); }
-    return { kind: 'path', hw: f.hw, roads: ops(f.roads), ticks: ops(f.ticks), plates: ops(f.plates), texts: ops(f.texts), pulls: ops(f.pulls), walker: f.walker ? Object.assign({}, f.walker, { op: k }) : null };
+    return { kind: 'path', hw: f.hw, rd: f.rd, pd: f.pd, grounds: ops(f.grounds), roads: ops(f.roads), ticks: ops(f.ticks), plates: ops(f.plates), texts: ops(f.texts), pulls: ops(f.pulls), walker: f.walker ? Object.assign({}, f.walker, { op: k }) : null };
   }
   function tag(f, pre) { // equal keys must not meet across runs: the old and new elements of another run stay apart
     function t(list) { return list.map(function (x) { var c = Object.assign({}, x); c.key = pre + x.key; return c; }); }
-    return { kind: 'path', hw: f.hw, roads: t(f.roads), ticks: t(f.ticks), plates: t(f.plates), texts: t(f.texts), pulls: t(f.pulls), walker: f.walker };
+    return { kind: 'path', hw: f.hw, rd: f.rd, pd: f.pd, grounds: t(f.grounds), roads: t(f.roads), ticks: t(f.ticks), plates: t(f.plates), texts: t(f.texts), pulls: t(f.pulls), walker: f.walker };
   }
   function joinF(a, b) {
-    return { kind: 'path', hw: b.hw, roads: a.roads.concat(b.roads), ticks: a.ticks.concat(b.ticks), plates: a.plates.concat(b.plates), texts: a.texts.concat(b.texts), pulls: a.pulls.concat(b.pulls), walker: b.walker || a.walker };
+    return { kind: 'path', hw: b.hw, rd: b.rd, pd: b.pd, grounds: a.grounds.concat(b.grounds), roads: a.roads.concat(b.roads), ticks: a.ticks.concat(b.ticks), plates: a.plates.concat(b.plates), texts: a.texts.concat(b.texts), pulls: a.pulls.concat(b.pulls), walker: b.walker || a.walker };
   }
   // The frame between layout a and layout b of one run. p moves things (eased), raw is the plain progress that times the text.
   // The walker moves along the road. Roads draw on, signposts pop, the pull arrow draws. Text fades out in the first 20% and in over the last 30%.
@@ -537,7 +541,7 @@
       var fo = 1 - clamp01(raw / 0.4), fi = clamp01((raw - 0.4) / 0.6);
       return joinF(scaleOp(tag(frameOf(a), '~'), fo), scaleOp(frameOf(b), fi));
     }
-    var A = a ? frameOf(a) : null, B = frameOf(b), out = { kind: 'path', hw: b.hw, roads: [], ticks: [], plates: [], texts: [], pulls: [], walker: null };
+    var A = a ? frameOf(a) : null, B = frameOf(b), out = { kind: 'path', hw: b.hw, rd: b.G.rd, pd: b.G.pd, grounds: B.grounds, roads: [], ticks: [], plates: [], texts: [], pulls: [], walker: null };
     var fo2 = 1 - clamp01(raw / 0.2), fi2 = clamp01((raw - 0.7) / 0.3);
     // roads: the part drawn grows from the old fraction to the new one
     var ra = A ? byKey(A.roads, 'key') : Object.create(null), rb = byKey(B.roads, 'key'), chains = { trunk: b.G.trunk };
