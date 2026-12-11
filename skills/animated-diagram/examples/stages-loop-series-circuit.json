@@ -1,0 +1,287 @@
+{
+  "title": "A series circuit",
+  "subtitle": "One loop, one flow, a push that drops",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": [
+    "Loop stage",
+    "Beginner"
+  ],
+  "steps": [
+    {
+      "title": "One loop, one flow",
+      "tag": "Series",
+      "body": "A battery, two resistors, a lamp and a switch sit on one loop. The flow is the same everywhere on it. The dashes show that flow.",
+      "stage": {
+        "type": "loop",
+        "unit": "V",
+        "parts": [
+          {
+            "id": "bat",
+            "kind": "source",
+            "label": "Battery",
+            "text": "9 V",
+            "drop": {
+              "value": 9,
+              "text": "+9 V"
+            }
+          },
+          {
+            "id": "r1",
+            "kind": "resist",
+            "label": "Resistor 1",
+            "text": "4 ohm",
+            "drop": {
+              "value": 4,
+              "text": "-4 V"
+            }
+          },
+          {
+            "id": "r2",
+            "kind": "resist",
+            "label": "Resistor 2",
+            "text": "2 ohm",
+            "drop": {
+              "value": 2,
+              "text": "-2 V"
+            }
+          },
+          {
+            "id": "lamp",
+            "kind": "lamp",
+            "label": "Lamp",
+            "text": "3 ohm",
+            "drop": {
+              "value": 3,
+              "text": "-3 V"
+            }
+          },
+          {
+            "id": "sw",
+            "kind": "switch",
+            "label": "Switch",
+            "text": "closed",
+            "drop": {
+              "value": 0,
+              "text": "0 V"
+            }
+          }
+        ],
+        "flow": {
+          "rate": 1,
+          "text": "1 A flow"
+        },
+        "caption": "One loop means one flow: the same everywhere."
+      }
+    },
+    {
+      "title": "The push drops",
+      "tag": "Drops",
+      "body": "The battery gives 9 V of push. Each part uses some of it. The gauge beside a part steps down by that part's drop. The drops add up to 9 V.",
+      "stage": {
+        "type": "loop",
+        "unit": "V",
+        "parts": [
+          {
+            "id": "bat",
+            "kind": "source",
+            "label": "Battery",
+            "text": "9 V",
+            "drop": {
+              "value": 9,
+              "text": "+9 V"
+            }
+          },
+          {
+            "id": "r1",
+            "kind": "resist",
+            "label": "Resistor 1",
+            "text": "4 ohm",
+            "drop": {
+              "value": 4,
+              "text": "-4 V"
+            }
+          },
+          {
+            "id": "r2",
+            "kind": "resist",
+            "label": "Resistor 2",
+            "text": "2 ohm",
+            "drop": {
+              "value": 2,
+              "text": "-2 V"
+            }
+          },
+          {
+            "id": "lamp",
+            "kind": "lamp",
+            "label": "Lamp",
+            "text": "3 ohm",
+            "drop": {
+              "value": 3,
+              "text": "-3 V"
+            }
+          },
+          {
+            "id": "sw",
+            "kind": "switch",
+            "label": "Switch",
+            "text": "closed",
+            "drop": {
+              "value": 0,
+              "text": "0 V"
+            }
+          }
+        ],
+        "flow": {
+          "rate": 1,
+          "text": "1 A flow"
+        }
+      },
+      "guess": {
+        "q": "Which part uses the most of the 9 V push?",
+        "options": [
+          "Resistor 1",
+          "Resistor 2",
+          "The lamp"
+        ],
+        "answer": 0,
+        "why": "Resistor 1 has the most resistance, 4 ohm. At the same flow, the most resistance takes the biggest drop: 4 V."
+      }
+    },
+    {
+      "title": "More resistance, less flow",
+      "tag": "Bigger R",
+      "body": "Resistor 1 grows to 10 ohm. The whole loop now has more resistance, so the flow falls everywhere. The dashes slow down. Resistor 1 takes a bigger share of the push.",
+      "stage": {
+        "type": "loop",
+        "unit": "V",
+        "parts": [
+          {
+            "id": "bat",
+            "kind": "source",
+            "label": "Battery",
+            "text": "9 V",
+            "drop": {
+              "value": 9,
+              "text": "+9 V"
+            }
+          },
+          {
+            "id": "r1",
+            "kind": "resist",
+            "label": "Resistor 1",
+            "text": "10 ohm",
+            "drop": {
+              "value": 6,
+              "text": "-6 V"
+            }
+          },
+          {
+            "id": "r2",
+            "kind": "resist",
+            "label": "Resistor 2",
+            "text": "2 ohm",
+            "drop": {
+              "value": 1.2,
+              "text": "-1.2 V"
+            }
+          },
+          {
+            "id": "lamp",
+            "kind": "lamp",
+            "label": "Lamp",
+            "text": "3 ohm",
+            "drop": {
+              "value": 1.8,
+              "text": "-1.8 V"
+            }
+          },
+          {
+            "id": "sw",
+            "kind": "switch",
+            "label": "Switch",
+            "text": "closed",
+            "drop": {
+              "value": 0,
+              "text": "0 V"
+            }
+          }
+        ],
+        "flow": {
+          "rate": 0.6,
+          "text": "0.6 A flow"
+        },
+        "caption": "Less flow everywhere, and a bigger drop across the bigger resistor."
+      },
+      "short": "More resistance"
+    },
+    {
+      "title": "Open the switch",
+      "tag": "Open",
+      "body": "The switch opens. The loop is broken, so the flow stops everywhere at once. The lamp goes dark. The whole 9 V of push now drops across the open switch.",
+      "stage": {
+        "type": "loop",
+        "unit": "V",
+        "parts": [
+          {
+            "id": "bat",
+            "kind": "source",
+            "label": "Battery",
+            "text": "9 V",
+            "drop": {
+              "value": 9,
+              "text": "+9 V"
+            }
+          },
+          {
+            "id": "r1",
+            "kind": "resist",
+            "label": "Resistor 1",
+            "text": "4 ohm",
+            "drop": {
+              "value": 0,
+              "text": "0 V"
+            }
+          },
+          {
+            "id": "r2",
+            "kind": "resist",
+            "label": "Resistor 2",
+            "text": "2 ohm",
+            "drop": {
+              "value": 0,
+              "text": "0 V"
+            }
+          },
+          {
+            "id": "lamp",
+            "kind": "lamp",
+            "label": "Lamp",
+            "text": "3 ohm",
+            "drop": {
+              "value": 0,
+              "text": "0 V"
+            }
+          },
+          {
+            "id": "sw",
+            "kind": "switch",
+            "label": "Switch",
+            "text": "open",
+            "drop": {
+              "value": 9,
+              "text": "-9 V"
+            },
+            "open": true
+          }
+        ],
+        "flow": {
+          "rate": 0,
+          "text": "0 A flow"
+        },
+        "caption": "An open switch stops the flow in every part of a series loop."
+      }
+    }
+  ]
+}

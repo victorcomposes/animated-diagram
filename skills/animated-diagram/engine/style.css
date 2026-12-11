@@ -778,6 +778,33 @@ li:not(:last-child) > .st::after { content: ""; position: absolute; left: 19px; 
 .ft-kf { fill: #fff; font-weight: 800; }
 /* end stage tank */
 
+/* stage loop: a closed circuit in 3D. A track of shaded tube on an isometric floor, parts as solid objects and a gauge column beside each part. The light is the light of the board stage (left dark, right light). The numbers and the part names carry the meaning, not the colour. */
+.f-loop { pointer-events: none; --b-top: #f4efe7; --b-l: #d9d1c4; --b-r: #e8e1d6; --b-board: #ece6dc; --b-ink: #1d1d1f; --lc: var(--accent); }
+[data-theme="dark"] .f-loop { --b-top: #e9e4dc; --b-l: #b9b2a6; --b-r: #cfc8bc; --b-board: #2a2e35; --b-ink: #ece9e3; }
+[data-style="paper"] .f-loop { --lc: var(--ac); }
+.f-loop path { stroke-linejoin: round; }
+.lp-tw, .lp-tb, .lp-th, .lp-td { fill: none; stroke-linecap: butt; }
+.lp-tw { stroke: var(--text); opacity: .92; } .lp-tb { stroke: var(--b-r); } .lp-th { stroke: var(--b-top); opacity: .85; }
+[data-style="blueprint"] .lp-tb { stroke: color-mix(in srgb, var(--b-l) 55%, var(--stage)); } [data-style="blueprint"] .lp-th { opacity: .45; }
+.lp-td { stroke: color-mix(in srgb, var(--lc) 72%, var(--text)); }
+.lp-bd, .lp-bl, .lp-br, .lp-bt, .lp-bc, .lp-ba, .lp-sl, .lp-sr, .lp-st, .lp-col { stroke: var(--b-ink); stroke-width: 1.2; }
+.lp-bd { fill: var(--b-l); } .lp-bl { fill: var(--b-l); } .lp-br { fill: var(--b-r); } .lp-bt { fill: var(--b-top); } .lp-bc { fill: var(--b-r); } .lp-col { fill: var(--b-l); }
+.lp-ba { fill: var(--b-acc); } .lp-sl { fill: color-mix(in srgb, var(--b-acc) 78%, #000); } .lp-sr { fill: var(--b-acc); } .lp-st { fill: color-mix(in srgb, var(--b-acc) 70%, #fff); }
+.lp-ov { stroke: none; pointer-events: none; opacity: .5; }
+.lp-bulb { fill: url(#lp-bulbg); stroke: var(--b-ink); stroke-width: 1.2; } .lp-lit { fill: color-mix(in srgb, var(--warn) 80%, #fff); stroke: none; } .lp-halo { fill: url(#lp-halog); stroke: none; } .lp-fil { fill: none; stroke: var(--b-ink); stroke-width: 1.4; stroke-linecap: round; }
+.lp-lvw { fill: none; stroke: var(--b-ink); stroke-width: 6; stroke-linecap: round; } .lp-lv { fill: none; stroke: var(--b-top); stroke-width: 3; stroke-linecap: round; }
+.lp-gfl, .lp-gfr, .lp-gft { stroke: color-mix(in srgb, var(--text) 70%, transparent); stroke-width: 0.9; }
+.lp-gfl { fill: color-mix(in srgb, var(--b-l) 22%, transparent); } .lp-gfr { fill: color-mix(in srgb, var(--b-r) 22%, transparent); } .lp-gft { fill: color-mix(in srgb, var(--b-top) 30%, transparent); }
+.lp-gll, .lp-glr, .lp-glt, .lp-gdl, .lp-gdr, .lp-gdt, .lp-gul, .lp-gur, .lp-gut { stroke: var(--b-ink); stroke-width: 1; }
+.lp-gll { fill: color-mix(in srgb, var(--lc) 70%, #000); } .lp-glr { fill: color-mix(in srgb, var(--lc) 78%, #fff); } .lp-glt { fill: color-mix(in srgb, var(--lc) 55%, #fff); }
+.lp-gdl, .lp-gdr { fill: url(#lp-hatch); } .lp-gdt { fill: color-mix(in srgb, var(--b-acc) 60%, #fff); }
+.lp-gul { fill: color-mix(in srgb, var(--ok) 70%, #000); } .lp-gur { fill: var(--ok); } .lp-gut { fill: color-mix(in srgb, var(--ok) 60%, #fff); }
+.lp-ld { fill: none; stroke: var(--muted); stroke-width: 1.4; stroke-dasharray: 2 4; stroke-linecap: round; }
+.lp-h1 { fill: #f6b8a8; } .lp-h2 { fill: var(--b-acc); }
+.ft-pl { font-family: var(--f-name); fill: var(--head); font-weight: 700; } .ft-pt { fill: var(--text); font-weight: 700; } .ft-pd { fill: var(--head); font-weight: 800; } .ft-pf { fill: var(--head); font-weight: 800; }
+[data-style="blueprint"] .ft-pl { font-weight: 600; letter-spacing: .02em; }
+/* end stage loop */
+
 /* stage board: an isometric board of cubes. The tokens are the same in both styles, so cubes look alike everywhere. Outlines and pills follow the page style. */
 :root { --b-acc: #e25c42; --b-acc-fill: #cc4529; }
 .f-board { --b-top: #f4efe7; --b-l: #d9d1c4; --b-r: #e8e1d6; --b-board: #ece6dc; --b-side: #2b2b2e; --b-ok: #4a9f7a; --b-ok-soft: #d5eadf; --b-ink: #1d1d1f; --b-hot-t: #f6b8a8; --b-hot-l: #f0a08c; }

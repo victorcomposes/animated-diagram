@@ -1,0 +1,247 @@
+{
+  "title": "Loop stress test",
+  "subtitle": "Six parts, long texts and a thin pipe",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": [
+    "Loop stage",
+    "Limits"
+  ],
+  "steps": [
+    {
+      "title": "Six parts on one loop",
+      "tag": "Six parts",
+      "body": "Every kind of part at once: a source, a resistor, a lamp, a switch, a pump and a narrow pipe.",
+      "stage": {
+        "type": "loop",
+        "unit": "V",
+        "parts": [
+          {
+            "id": "src",
+            "kind": "source",
+            "label": "Power supply",
+            "text": "12 volt supply",
+            "drop": {
+              "value": 12,
+              "text": "+12 V"
+            }
+          },
+          {
+            "id": "r1",
+            "kind": "resist",
+            "label": "Heater element",
+            "text": "20 ohm resistor",
+            "drop": {
+              "value": 3,
+              "text": "-3 V"
+            },
+            "width": 0.8
+          },
+          {
+            "id": "lamp",
+            "kind": "lamp",
+            "label": "Indicator lamp",
+            "text": "6 watt bulb",
+            "drop": {
+              "value": 3,
+              "text": "-3 V"
+            }
+          },
+          {
+            "id": "sw",
+            "kind": "switch",
+            "label": "Master switch",
+            "text": "closed",
+            "drop": {
+              "value": 0,
+              "text": "0 V"
+            }
+          },
+          {
+            "id": "pump",
+            "kind": "pump",
+            "label": "Booster pump",
+            "text": "boost +2 V",
+            "drop": {
+              "value": 2,
+              "text": "+2 V"
+            }
+          },
+          {
+            "id": "nar",
+            "kind": "narrow",
+            "label": "Choke point",
+            "text": "very thin",
+            "drop": {
+              "value": 5,
+              "text": "-5 V"
+            },
+            "width": 0.2
+          }
+        ],
+        "flow": {
+          "rate": 2,
+          "text": "2 amps in all"
+        },
+        "caption": "Six parts, the longest texts and the thinnest pipe on one loop."
+      }
+    },
+    {
+      "title": "The switch opens",
+      "tag": "Open",
+      "body": "The switch opens and the flow stops everywhere.",
+      "stage": {
+        "type": "loop",
+        "unit": "V",
+        "parts": [
+          {
+            "id": "src",
+            "kind": "source",
+            "label": "Power supply",
+            "text": "12 volt supply",
+            "drop": {
+              "value": 12,
+              "text": "+12 V"
+            }
+          },
+          {
+            "id": "r1",
+            "kind": "resist",
+            "label": "Heater element",
+            "text": "20 ohm resistor",
+            "drop": {
+              "value": 3,
+              "text": "-3 V"
+            },
+            "width": 0.8
+          },
+          {
+            "id": "lamp",
+            "kind": "lamp",
+            "label": "Indicator lamp",
+            "text": "6 watt bulb",
+            "drop": {
+              "value": 3,
+              "text": "-3 V"
+            }
+          },
+          {
+            "id": "sw",
+            "kind": "switch",
+            "label": "Master switch",
+            "text": "open",
+            "drop": {
+              "value": 12,
+              "text": "-12 V"
+            },
+            "open": true
+          },
+          {
+            "id": "pump",
+            "kind": "pump",
+            "label": "Booster pump",
+            "text": "boost +2 V",
+            "drop": {
+              "value": 2,
+              "text": "+2 V"
+            }
+          },
+          {
+            "id": "nar",
+            "kind": "narrow",
+            "label": "Choke point",
+            "text": "very thin",
+            "drop": {
+              "value": 5,
+              "text": "-5 V"
+            },
+            "width": 0.2
+          }
+        ],
+        "flow": {
+          "rate": 0,
+          "text": "no flow now"
+        },
+        "caption": "Six parts, the longest texts and the thinnest pipe on one loop."
+      }
+    },
+    {
+      "title": "Closed again",
+      "tag": "Closed",
+      "body": "The switch closes and the flow returns at a different rate.",
+      "stage": {
+        "type": "loop",
+        "unit": "V",
+        "parts": [
+          {
+            "id": "src",
+            "kind": "source",
+            "label": "Power supply",
+            "text": "12 volt supply",
+            "drop": {
+              "value": 12,
+              "text": "+12 V"
+            }
+          },
+          {
+            "id": "r1",
+            "kind": "resist",
+            "label": "Heater element",
+            "text": "20 ohm resistor",
+            "drop": {
+              "value": 3,
+              "text": "-3 V"
+            },
+            "width": 0.8
+          },
+          {
+            "id": "lamp",
+            "kind": "lamp",
+            "label": "Indicator lamp",
+            "text": "6 watt bulb",
+            "drop": {
+              "value": 3,
+              "text": "-3 V"
+            }
+          },
+          {
+            "id": "sw",
+            "kind": "switch",
+            "label": "Master switch",
+            "text": "closed",
+            "drop": {
+              "value": 0,
+              "text": "0 V"
+            }
+          },
+          {
+            "id": "pump",
+            "kind": "pump",
+            "label": "Booster pump",
+            "text": "boost +2 V",
+            "drop": {
+              "value": 2,
+              "text": "+2 V"
+            }
+          },
+          {
+            "id": "nar",
+            "kind": "narrow",
+            "label": "Choke point",
+            "text": "very thin",
+            "drop": {
+              "value": 5,
+              "text": "-5 V"
+            },
+            "width": 0.2
+          }
+        ],
+        "flow": {
+          "rate": 1,
+          "text": "1 amp in all"
+        },
+        "caption": "Six parts, the longest texts and the thinnest pipe on one loop."
+      }
+    }
+  ]
+}

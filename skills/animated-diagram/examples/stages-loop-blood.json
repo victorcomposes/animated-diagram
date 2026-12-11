@@ -1,0 +1,253 @@
+{
+  "title": "Blood round the body",
+  "subtitle": "A pump, narrow vessels and a pressure that drops",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": [
+    "Loop stage",
+    "Beginner"
+  ],
+  "steps": [
+    {
+      "title": "The heart pushes blood round",
+      "tag": "Pump",
+      "body": "Blood flows round one closed loop. The heart is the pump. The same amount of blood passes every part of the loop each minute.",
+      "stage": {
+        "type": "loop",
+        "unit": "mmHg",
+        "parts": [
+          {
+            "id": "heart",
+            "kind": "pump",
+            "label": "Heart",
+            "drop": {
+              "value": 100,
+              "text": "+100 mmHg"
+            }
+          },
+          {
+            "id": "art",
+            "kind": "resist",
+            "label": "Arteries",
+            "text": "wide pipes",
+            "drop": {
+              "value": 15,
+              "text": "-15 mmHg"
+            },
+            "width": 1
+          },
+          {
+            "id": "cap",
+            "kind": "narrow",
+            "label": "Capillaries",
+            "text": "narrowest",
+            "drop": {
+              "value": 70,
+              "text": "-70 mmHg"
+            },
+            "width": 0.3
+          },
+          {
+            "id": "vein",
+            "kind": "resist",
+            "label": "Veins",
+            "text": "wide again",
+            "drop": {
+              "value": 15,
+              "text": "-15 mmHg"
+            }
+          }
+        ],
+        "flow": {
+          "rate": 5,
+          "text": "5 L/min"
+        },
+        "caption": "One loop, so the same flow in every part."
+      },
+      "short": "The pump"
+    },
+    {
+      "title": "Where does the pressure fall?",
+      "tag": "Drops",
+      "body": "The heart gives the blood 100 mmHg of pressure. Each part of the loop uses some of it. The gauges beside the parts show where it goes.",
+      "stage": {
+        "type": "loop",
+        "unit": "mmHg",
+        "parts": [
+          {
+            "id": "heart",
+            "kind": "pump",
+            "label": "Heart",
+            "drop": {
+              "value": 100,
+              "text": "+100 mmHg"
+            }
+          },
+          {
+            "id": "art",
+            "kind": "resist",
+            "label": "Arteries",
+            "text": "wide pipes",
+            "drop": {
+              "value": 15,
+              "text": "-15 mmHg"
+            },
+            "width": 1
+          },
+          {
+            "id": "cap",
+            "kind": "narrow",
+            "label": "Capillaries",
+            "text": "narrowest",
+            "drop": {
+              "value": 70,
+              "text": "-70 mmHg"
+            },
+            "width": 0.3
+          },
+          {
+            "id": "vein",
+            "kind": "resist",
+            "label": "Veins",
+            "text": "wide again",
+            "drop": {
+              "value": 15,
+              "text": "-15 mmHg"
+            }
+          }
+        ],
+        "flow": {
+          "rate": 5,
+          "text": "5 L/min"
+        }
+      },
+      "guess": {
+        "q": "Where does the pressure fall the most?",
+        "options": [
+          "In the arteries",
+          "In the capillaries",
+          "In the veins"
+        ],
+        "answer": 1,
+        "why": "The capillaries are the narrowest part. A narrow pipe resists the flow most, so it takes the biggest drop: 70 of the 100 mmHg."
+      },
+      "short": "Pressure falls"
+    },
+    {
+      "title": "Exercise: a harder push",
+      "tag": "Exercise",
+      "body": "In exercise the heart pushes harder, so the pressure is higher and the flow rises. The dashes speed up. Every drop grows in the same way.",
+      "stage": {
+        "type": "loop",
+        "unit": "mmHg",
+        "parts": [
+          {
+            "id": "heart",
+            "kind": "pump",
+            "label": "Heart",
+            "drop": {
+              "value": 140,
+              "text": "+140 mmHg"
+            }
+          },
+          {
+            "id": "art",
+            "kind": "resist",
+            "label": "Arteries",
+            "text": "wide pipes",
+            "drop": {
+              "value": 21,
+              "text": "-21 mmHg"
+            },
+            "width": 1
+          },
+          {
+            "id": "cap",
+            "kind": "narrow",
+            "label": "Capillaries",
+            "text": "narrowest",
+            "drop": {
+              "value": 98,
+              "text": "-98 mmHg"
+            },
+            "width": 0.3
+          },
+          {
+            "id": "vein",
+            "kind": "resist",
+            "label": "Veins",
+            "text": "wide again",
+            "drop": {
+              "value": 21,
+              "text": "-21 mmHg"
+            }
+          }
+        ],
+        "flow": {
+          "rate": 8,
+          "text": "8 L/min"
+        },
+        "caption": "A harder push gives more flow through the same pipes."
+      },
+      "short": "Exercise"
+    },
+    {
+      "title": "A narrowed artery",
+      "tag": "Blockage",
+      "body": "Fatty deposits make the arteries thinner. They resist more, take a bigger drop and let less blood through. The flow falls everywhere on the loop.",
+      "stage": {
+        "type": "loop",
+        "unit": "mmHg",
+        "parts": [
+          {
+            "id": "heart",
+            "kind": "pump",
+            "label": "Heart",
+            "drop": {
+              "value": 100,
+              "text": "+100 mmHg"
+            }
+          },
+          {
+            "id": "art",
+            "kind": "resist",
+            "label": "Arteries",
+            "text": "narrowed",
+            "drop": {
+              "value": 45,
+              "text": "-45 mmHg"
+            },
+            "width": 0.4
+          },
+          {
+            "id": "cap",
+            "kind": "narrow",
+            "label": "Capillaries",
+            "text": "narrowest",
+            "drop": {
+              "value": 45,
+              "text": "-45 mmHg"
+            },
+            "width": 0.3
+          },
+          {
+            "id": "vein",
+            "kind": "resist",
+            "label": "Veins",
+            "text": "wide again",
+            "drop": {
+              "value": 10,
+              "text": "-10 mmHg"
+            }
+          }
+        ],
+        "flow": {
+          "rate": 3.5,
+          "text": "3.5 L/min"
+        },
+        "caption": "A thin artery cuts the flow everywhere in the loop."
+      },
+      "short": "Narrow artery"
+    }
+  ]
+}

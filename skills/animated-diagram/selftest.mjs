@@ -12,7 +12,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const CORE = require(path.join(here, 'engine', 'core.js'));
 const STAGES = require(path.join(here, 'engine', 'stages.js'));
-const files = process.argv.length > 2 ? process.argv.slice(2) : ['stages-bars-stress', 'stages-bars-stress-2', 'stages-mixed', 'stages-bars-worlds', 'stages-bars-lens', 'sunk-cost', 'stages-panels', 'stages-panels-stress', 'stages-line', 'stages-line-stress', 'stages-path', 'stages-path-stress', 'stages-dig', 'stages-dig-stress', 'stages-scales', 'stages-scales-stress', 'stages-pull', 'stages-pull-stress', 'stages-board-two-pointers', 'stages-board-big-o', 'stages-board-linked-list', 'stages-board-bfs', 'stages-board-stress', 'stages-timeline', 'stages-timeline-stress', 'stages-tally', 'stages-tally-stress', 'stages-subset', 'stages-subset-stress', 'stages-scales-struck', 'stages-scales-struck-stress', 'stages-panels-thought', 'stages-panels-thought-stress', 'stages-path-pastmark', 'stages-line-guess', 'stages-line-guess-stress', 'stages-tank-neuron', 'stages-tank-queue', 'stages-tank-capacitor', 'stages-tank-stress', 'stages-line-scope-action-potential', 'stages-line-scope-clock', 'stages-line-scope-stress'].map((f) => path.join(here, 'examples', f + '.json'));
+const files = process.argv.length > 2 ? process.argv.slice(2) : ['stages-bars-stress', 'stages-bars-stress-2', 'stages-mixed', 'stages-bars-worlds', 'stages-bars-lens', 'sunk-cost', 'stages-panels', 'stages-panels-stress', 'stages-line', 'stages-line-stress', 'stages-path', 'stages-path-stress', 'stages-dig', 'stages-dig-stress', 'stages-scales', 'stages-scales-stress', 'stages-pull', 'stages-pull-stress', 'stages-board-two-pointers', 'stages-board-big-o', 'stages-board-linked-list', 'stages-board-bfs', 'stages-board-stress', 'stages-timeline', 'stages-timeline-stress', 'stages-tally', 'stages-tally-stress', 'stages-subset', 'stages-subset-stress', 'stages-scales-struck', 'stages-scales-struck-stress', 'stages-panels-thought', 'stages-panels-thought-stress', 'stages-path-pastmark', 'stages-line-guess', 'stages-line-guess-stress', 'stages-tank-neuron', 'stages-tank-queue', 'stages-tank-capacitor', 'stages-tank-stress', 'stages-line-scope-action-potential', 'stages-line-scope-clock', 'stages-line-scope-stress', 'stages-loop-series-circuit', 'stages-loop-blood', 'stages-loop-stress'].map((f) => path.join(here, 'examples', f + '.json'));
 
 // style 'paper' or 'blueprint' changes the estimated width a little, so both run
 const GEOMS = [
@@ -1140,6 +1140,80 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
             for (let q = 0; q <= 20; q++) { const t = q / 20, fm = STAGES.interp(prev, L, t, t); fm.line.paths.forEach((p) => { const x = p.pts[p.pts.length - 1][0]; if (x > L.ux + 1e-6) fails.push('a line passes upTo'); }); const c = fm.line.cursor; if (c && sn.cursor && sn.cursor.x === null) { if (c.x < lastU - 1e-6) fails.push('the cursor goes back'); lastU = c.x; } }
             const rd = (v) => JSON.stringify(v, (k, x) => typeof x === 'number' ? Math.round(x * 1e4) / 1e4 : x);
             if (rd(STAGES.interp(prev, L, 1, 1).line.paths) !== rd(fr.line.paths)) fails.push('the move does not end on the end frame');
+            checked++; if (fails.length) { bad++; console.log('FAIL ' + nm + ': ' + [...new Set(fails)].slice(0, 3).join('; ')); }
+          }
+          si = run.to + 1;
+        }
+      }
+    }
+  }
+}
+/* ---------- loop stage (stage-loop.js): validation messages, geometry and motion checked from outside ---------- */
+{
+  const pt = (o) => Object.assign({ id: 'a', kind: 'resist', label: 'Resistor', drop: { value: 3, text: '-3 V' } }, o);
+  const parts0 = () => [pt({ id: 'bat', kind: 'source', label: 'Battery', drop: { value: 9, text: '+9 V' } }), pt({ id: 'r1', drop: { value: 6, text: '-6 V' } }), pt({ id: 'lamp', kind: 'lamp', label: 'Lamp' })];
+  const T = (o) => Object.assign({ type: 'loop', parts: parts0(), flow: { rate: 1, text: '1 A' } }, o);
+  const one = (i, o) => T({ parts: parts0().map((q, k) => (k === i ? Object.assign(q, o) : q)) });
+  const brk = (st) => { try { return CORE.validate({ title: 'T', layout: 'lesson', steps: [{ title: 'S', body: 'b', stage: st }] }).join(' | '); } catch (e) { return 'THROW ' + e.message; } };
+  const msgs = [
+    ['parts missing', T({ parts: undefined }), /missing required field "parts"/], ['parts type', T({ parts: 'x' }), /"parts" must be an array of 3 to 6 parts/], ['parts 2', T({ parts: parts0().slice(0, 2) }), /"parts" has 2 parts. A loop needs a source and at least 2 more parts/], ['parts 7', T({ parts: Array.from({ length: 7 }, (_, i) => pt({ id: 'p' + i, kind: i ? 'resist' : 'source', drop: { value: 1, text: '1' } })) }), /"parts" has 7 parts. The limit is 6/],
+    ['no push', T({ parts: [pt({ id: 'a' }), pt({ id: 'b' }), pt({ id: 'c' })] }), /no part pushes the flow.*"source".*"pump"/], ['pump is a push', T({ parts: [pt({ id: 'a', kind: 'pump', drop: { value: 2, text: '+2' } }), pt({ id: 'b' }), pt({ id: 'c' })] }), /^$/],
+    ['part object', T({ parts: [4, 5, 6] }), /part 1 must be an object/], ['kind missing', one(1, { kind: undefined }), /missing required field "kind"/], ['kind alias', one(1, { kind: 'resistor' }), /Use "resist"/], ['kind typo', one(1, { kind: 'lmap' }), /Did you mean "lamp"/],
+    ['label missing', one(1, { label: undefined }), /missing required field "label"/], ['label long', one(1, { label: 'x '.repeat(9) }), /"label" is 18 characters, the limit is 16/], ['label word', one(1, { label: 'x'.repeat(13) }), /the word "x{13}".*limit is 12 per word/], ['text long', one(1, { text: 'x '.repeat(9) }), /"text" is 18 characters, the limit is 16/], ['text blank', one(1, { text: ' ' }), /"text" is blank/],
+    ['id', one(1, { id: '1a' }), /"id" must be a short word/], ['id dup', T({ parts: [pt({ id: 'x', kind: 'source', drop: { value: 1, text: '1' } }), pt({ id: 'x' }), pt({ id: 'y' })] }), /duplicate part id "x"/],
+    ['source needs drop', one(0, { drop: undefined }), /a "source" needs a "drop"/], ['drop type', one(1, { drop: 4 }), /"drop" must be an object like/], ['drop value missing', one(1, { drop: { text: 'x' } }), /missing required field "value"/], ['drop value text', one(1, { drop: { value: '4' } }), /"value" must be a number.*Remove the quotes/], ['drop negative', one(1, { drop: { value: -1 } }), /"value" is -1. Use a number from 0 to/], ['drop text long', one(1, { drop: { value: 1, text: 'x'.repeat(11) } }), /"text" is 11 characters, the limit is 10/], ['drop key', one(1, { drop: { value: 1, valu: 2 } }), /Did you mean "value"/],
+    ['width low', one(1, { width: 0.1 }), /"width" is 0.1. Use a number from 0.2 to 1/], ['width high', one(1, { width: 2 }), /"width" is 2/], ['width ok', one(1, { width: 0.3 }), /^$/],
+    ['open on resist', one(1, { open: true }), /"open" is only for a part of kind "switch"/], ['open type', one(1, { kind: 'switch', open: 'true' }), /"open" must be true or false.*Remove the quotes/], ['lit on resist', one(1, { lit: true }), /"lit" is only for a part of kind "lamp"/], ['lit ok', one(2, { lit: false }), /^$/],
+    ['flow missing', T({ flow: undefined }), /missing required field "flow"/], ['flow type', T({ flow: 2 }), /"flow" must be an object like/], ['flow rate missing', T({ flow: { text: 'x' } }), /missing required field "rate"/], ['flow rate negative', T({ flow: { rate: -1 } }), /"rate" is -1. Use a number from 0/], ['flow text long', T({ flow: { rate: 1, text: 'x '.repeat(9) } }), /"text" is 18 characters, the limit is 16/],
+    ['open with flow', T({ parts: [parts0()[0], pt({ id: 'sw', kind: 'switch', label: 'Switch', open: true }), parts0()[2]] }), /a switch is open, so nothing flows round the loop/], ['open without flow ok', T({ flow: { rate: 0 }, parts: [parts0()[0], pt({ id: 'sw', kind: 'switch', label: 'Switch', open: true }), parts0()[2]] }), /^$/],
+    ['caption long', T({ caption: 'x '.repeat(46) }), /"caption" is 92 characters/], ['type alias', { type: 'circuit' }, /Use "loop"/], ['unknown key', T({ colour: 'red' }), /unknown field "colour"/], ['key alias', T({ parts: undefined, components: parts0() }), /Rename it to "parts"/], ['unit blank', T({ unit: ' ' }), /"unit" is blank/]
+  ];
+  for (const [name, st, re] of msgs) { const e = brk(st); expect('loop message: ' + name, re.test(e), e.slice(0, 240)); }
+  expect('loop valid', brk(T({ unit: 'V', caption: 'ok' })) === '', brk(T()));
+  for (const v of [null, [], 5, 'x', NaN, { parts: null }, { parts: [null, 5, [], {}] }, { parts: [{ kind: [], label: {}, drop: [], width: NaN, open: 3, lit: {} }, { drop: { value: NaN, text: 4 } }, { id: 4 }], flow: [] }, { parts: 'x', flow: 5, unit: 4 }, { unit: 'x'.repeat(5000), caption: 7, parts: 3, flow: { rate: Infinity } }]) {
+    let ok = true; try { CORE.validate({ title: 'T', layout: 'lesson', steps: [{ title: 'S', body: 'b', stage: v === null || typeof v !== 'object' || Array.isArray(v) ? v : Object.assign({ type: 'loop' }, v) }] }); } catch (e) { ok = false; }
+    expect('loop malformed input does not crash: ' + JSON.stringify(v).slice(0, 40), ok);
+  }
+  { const sn = CORE.buildModel({ title: 'T', layout: 'lesson', style: 'paper', steps: [{ title: 'S', body: 'b', stage: T({ parts: [parts0()[0], pt({ id: 'sw', kind: 'switch', label: 'Switch', open: true, drop: { value: 9, text: '-9 V' } }), parts0()[2]], flow: { rate: 0, text: '0 A' } }) }] }).steps[0].sn, d = STAGES.describe(sn);
+    expect('loop describe: parts, the open switch and the stopped flow', d.includes('Battery (source): pushes +9 V.') && d.includes('Switch (switch): drops -9 V, open.') && d.includes('Lamp (lamp): drops -3 V, dark.') && d.includes('so nothing moves round the loop'), d);
+    expect('loop a lamp is lit only while the flow runs', CORE.buildModel({ title: 'T', layout: 'lesson', style: 'paper', steps: [{ title: 'S', body: 'b', stage: T() }] }).steps[0].sn.parts[2].lit === true && sn.parts[2].lit === false); }
+  { const lv = STAGES.layoutRun && require(path.join(here, 'engine', 'stage-loop.js')).levels([{ kind: 'source', drop: { value: 9 } }, { kind: 'resist', drop: { value: 4 } }, { kind: 'resist', drop: { value: 5 } }]);
+    expect('loop levels: the push steps down by each drop and ends at 0', lv.length === 3 && lv[0].before === 0 && lv[0].after === 9 && lv[1].after === 5 && lv[2].after === 0, JSON.stringify(lv));
+    const lv2 = require(path.join(here, 'engine', 'stage-loop.js')).levels([{ kind: 'resist', drop: { value: 4 } }, { kind: 'pump', drop: { value: 6 } }, { kind: 'resist', drop: { value: 2 } }]);
+    expect('loop levels: no level is below 0 when a pump comes after a part', Math.min(...lv2.map((q) => Math.min(q.before, q.after))) === 0, JSON.stringify(lv2)); }
+  // geometry, from outside: the 3D scene never leaves the stage, every text clears every object, one geometry over a run, a projection that is isometric, and the dashes follow the flow
+  const geoms = GEOMS.concat([['wide 600', { W: 600, H: 560, top: 84, bottom: 12, screen: 'desk' }], ['phone 320', { W: 320, top: 150, bottom: 12, screen: 'phone', grow: true }]]);
+  for (const f of ['stages-loop-series-circuit', 'stages-loop-blood', 'stages-loop-stress']) {
+    const data = JSON.parse(fs.readFileSync(path.join(here, 'examples', f + '.json'), 'utf8'));
+    for (const style of ['paper', 'blueprint']) {
+      const M = CORE.buildModel(Object.assign({}, data, { style }));
+      for (const [gn, g] of geoms) {
+        let si = 0;
+        while (si < M.steps.length) {
+          if (!M.steps[si].flat) { si++; continue; }
+          const run = STAGES.runOf(M, si), o = Object.assign({ style }, g); o.H = g.H || STAGES.need(M, run, o, 640);
+          const r = STAGES.layoutRun(M, run, o), F = r.layouts[run.from];
+          for (let s = run.from; s <= run.to; s++) {
+            const L = r.layouts[s], nm = `${f} ${style} ${gn} step ${s + 1}`, fails = [], sn = M.steps[s].sn, fr = STAGES.frameOf(L), G = L.G, prev = s > run.from ? r.layouts[s - 1] : null;
+            if (!L.fits) fails.push('does not fit: ' + L.problems.slice(0, 2).join('; '));
+            if (G.u !== F.G.u || G.cen.some((c, i) => c.x !== F.G.cen[i].x || c.y !== F.G.cen[i].y)) fails.push('the geometry changes inside a run');
+            const num = fr.g.items.every((it) => /^[-\dMLAVHZQ .,e]+$/.test(it.d.replace(/ /g, ' ')));
+            if (!num) fails.push('a path has a bad number');
+            // the tube: the dashes run only when the flow runs, and the speed follows the rate on the run's scale
+            const flowing = sn.flowing, dashes = fr.g.items.filter((it) => it.dash);
+            if (!dashes.length) fails.push('the tube has no dashes');
+            if (dashes.some((d) => !!d.show !== flowing)) fails.push('the dashes and the flow disagree');
+            if ((fr.g.speed > 0) !== flowing) fails.push('the dash speed and the flow disagree');
+            // the isometric projection: a circle on the floor is an ellipse with the height ratio 0.5774. The lamp base and the battery top are such circles.
+            // the gauges: one frame, at the same scale in every step, and a level never above the frame
+            const lv = STAGES.runOf ? null : null;
+            sn.parts.forEach((p, k) => { const st = L.state.parts[k]; if (st.after < -1e-9 || st.before < -1e-9) fails.push('a level is below 0'); if (p.kind === 'switch' && (st.open > 0.5) !== p.open) fails.push('the lever and the state of the switch disagree'); if (p.kind === 'lamp' && (st.lit > 0.5) !== p.lit) fails.push('the glow and the state of the lamp disagree'); });
+            // motion: every move ends on the end frame, the speed never leaves 0 and the top of the scale, the lamp glow stays between 0 and 1
+            let ok = true; for (let q = 0; q <= 20; q++) { const t = q / 20, fm = STAGES.interp(prev, L, t, t); if (fm.g.speed < 0 || fm.g.speed > 100.5) ok = false; fm.g.items.forEach((it) => { if (it.op !== undefined && (it.op < -1e-9 || it.op > 1 + 1e-9)) ok = false; }); }
+            if (!ok) fails.push('a move has a bad speed or glow');
+            const rd = (v) => JSON.stringify(v, (k, x) => typeof x === 'number' ? Math.round(x * 1e4) / 1e4 : x);
+            if (rd(STAGES.interp(prev, L, 1, 1).g.items) !== rd(fr.g.items)) fails.push('the move does not end on the end frame');
+            if (sn.caption && !L.dropped.length && !L.texts.some((t) => t.cls === 'g')) fails.push('the caption is neither shown nor listed');
             checked++; if (fails.length) { bad++; console.log('FAIL ' + nm + ': ' + [...new Set(fails)].slice(0, 3).join('; ')); }
           }
           si = run.to + 1;

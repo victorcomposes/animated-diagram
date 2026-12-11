@@ -470,6 +470,7 @@ Give the stage `lanes` to stack the lines in separate panels that share one x ax
 | a part inside a whole, a part that can never be bigger than the whole | `subset` |
 | a stock that flows in and out, a level that rises when more comes in than goes out, a threshold that fires or spills | `tank` |
 | a queue that backs up when arrivals beat service, a charging capacitor, a neuron that integrates and fires | `tank` |
+| a closed circuit where the flow is the same everywhere and the push drops across each part: a series circuit, blood round the body | `loop` |
 
 Change the stage only when the idea changes. Keep bar `id`s the same across a run so bars move. Use one unit in the bars of one step, and give a step with another unit its own `unit` field. Put numbers in `value` and shown text in `text`.
 
@@ -801,6 +802,43 @@ Stocks and flows, drawn in 3D. One to three glass cylinders side by side on isom
 - Examples: `examples/stages-tank-neuron.json` (integrate and fire, with a guess), `stages-tank-queue.json`, `stages-tank-capacitor.json`. `stages-tank-stress.json` holds three tanks in a chain, a spill, a fire and a dry pipe.
 <!-- end stage tank -->
 
+<!-- stage loop -->
+### loop
+
+A closed circuit in 3D. A source and 2 to 5 more parts stand on one rounded-rectangle track on an isometric floor. Use it for one idea: in a series loop the flow is the same everywhere, and the push drops across each part. It fits an electric circuit (battery, resistors, a lamp, a switch) and blood round the body (a heart as the pump, arteries, narrow capillaries, veins).
+
+```json
+{
+  "title": "Open the switch",
+  "body": "The loop is broken, so the flow stops everywhere at once.",
+  "stage": {
+    "type": "loop", "unit": "V",
+    "parts": [
+      { "id": "bat", "kind": "source", "label": "Battery", "text": "9 V", "drop": { "value": 9, "text": "+9 V" } },
+      { "id": "r1", "kind": "resist", "label": "Resistor", "text": "4 ohm", "drop": { "value": 0, "text": "0 V" } },
+      { "id": "lamp", "kind": "lamp", "label": "Lamp", "drop": { "value": 0, "text": "0 V" } },
+      { "id": "sw", "kind": "switch", "label": "Switch", "text": "open", "open": true, "drop": { "value": 9, "text": "-9 V" } }
+    ],
+    "flow": { "rate": 0, "text": "0 A flow" },
+    "caption": "An open switch stops the flow in every part."
+  }
+}
+```
+
+- Stage fields: `type` (`"loop"`), `unit`, `parts` (required), `flow` (required) and `caption`.
+- `parts` lists 3 to 6 parts in the order round the loop, clockwise on the screen. You give the order only: the engine lays the loop out, places every text clear of the objects and fits the drawing to the stage, a phone included. One part at least must be a `source` or a `pump`: it is the push.
+- A part has `kind` and `label` (required), `id`, `text`, `drop`, `width`, `open` and `lit`. `kind` is `source` (a battery), `resist` (a block with stripes), `lamp` (a glass bulb that glows), `switch` (two posts and a lever), `pump` (a wide cylinder with a dome) or `narrow` (a thin stretch of pipe with a collar at each end).
+- `drop` is `{"value", "text"}`. `value` is a number of 0 or more: how far the push falls across the part. For a `source` or a `pump` it is how far the push rises, and the part must have it. The engine formats no number: write `text` yourself.
+- `width` is a number from 0.2 to 1 (default 1, and 0.4 for `narrow`). The pipe is drawn thinner at the part by that factor.
+- `open` is for a `switch` only. `open: true` lifts the lever. An open switch stops all flow, so the build rejects a step that has `open` and a `flow` rate above 0. `lit` is for a `lamp` only. A lamp glows while the flow runs: set `lit` to change that.
+- `flow` is `{"rate", "text"}`. `rate` is a number of 0 or more. It is the same in every part of a series loop. The marching dashes run round the whole tube at a speed set by `rate` on one scale for the run. A rate of 0 stops them. Flow is drawn as dashes, never as moving dots. With reduced motion the dashes stand still.
+- A gauge column stands on the floor beside each part. Its glass frame is the full scale of the run. The blue part is the level of the push after the part. A hatched coral step is a drop and a green step is a rise, so the staircase of the gauges goes down by each drop round the loop. The lowest level of the loop is 0. A run shares one gauge scale.
+- The 3D scene uses the isometric projection of the board stage. The labels are flat text. On a wide stage a text stands beside its part or in a column at the side of the loop, with a leader line when it is far. On a phone the texts stand in two rows, above and under the loop, each block joined to its part by a leader line.
+- A run (consecutive `loop` steps with equal `unit`) shares one geometry: keep the parts, their ids and their kinds equal in every step, and change the numbers, the texts, `open`, `lit` and `flow`. The gauges step to their new levels, the lever moves, the lamp glow fades and the dashes change speed.
+- Limits: 3 to 6 parts. `label` 16 characters and no word over 12. `text` 16 and no word over 12. `drop` text 10. `flow` text 16. `caption` 90 and no word over 30. `unit` 12.
+- Examples: `examples/stages-loop-series-circuit.json` (a battery, two resistors, a lamp and a switch that opens in the last step) and `stages-loop-blood.json` (a heart, arteries, narrow capillaries and veins). `stages-loop-stress.json` holds six parts, the longest texts and the thinnest pipe.
+<!-- end stage loop -->
+
 ## Icons
 
 `laptop`, `phone`, `desktop`, `server`, `server-rack`, `database`, `router`, `switch`, `firewall`, `cloud`, `dns`, `load-balancer`, `cache`, `queue`, `api-gateway`, `storage`, `cdn`, `container`, `function`, `user`, `browser-window`, `mail`, `lock`, `generic-box`.
@@ -871,12 +909,16 @@ Run `node $SK/build.mjs --icon-sheet icons.html` to see every icon in all four s
 | `does not fit its stage. Remove a cube or shorten the pill texts` | Read the cause in the note: a value too wide for its cube, or a pill that finds no free place. Use fewer or smaller values, or fewer cubes. |
 | `does not fit its stage. Remove an event or shorten the event texts` | A label finds no free place beside its event. Shorten the event texts, remove an event or move events that stand close in time apart. |
 | `does not fit its stage. Shorten the bin names or count fewer cases` | A bin name needs more room, or the fullest bin is too tall. Shorten the names or count fewer cases. |
+| `does not fit its stage. Shorten the part labels or texts, or use fewer parts` | Read the cause in the note: a label, a text or a gauge that finds no free place round the loop. Shorten the texts or remove a part. |
 | `does not fit its stage. Shorten the tank labels, the rate texts or the mark texts` | Read the cause in the note: a label, a rate text or a mark text that finds no room in its column or tank. Shorten it, or use fewer tanks. |
 | `does not fit its stage. Shorten the labels or bring the outer values of the run closer` | A label needs more room, or the outer values of the run differ too much to draw on one scale. |
 | `"lane" is "z", which is not a lane id of this stage` or `missing required field "lane"` | Give each series the `id` of a lane from `lanes`. Every series needs a lane when the stage has `lanes`. |
 | `has "lane", but the stage has no "lanes"` | Add `"lanes": [{"id": "v", "label": "Voltage"}]` to the stage, or remove `lane`. |
 | `"gap" does not work with "lanes"` | Remove `gap`, or remove `lanes`. |
 | `"cursor" must be an object` or `"cursor": ... missing required field "text"` | Write `"cursor": {"x": 3, "text": "rising edge"}`. `x` is optional. |
+| `no part pushes the flow` or `"parts" has 2 parts` (loop) | Give the loop 3 to 6 parts, and one of them the kind `source` (a battery) or `pump` (a heart). |
+| `a switch is open, so nothing flows round the loop` | Set `"flow": {"rate": 0}` in that step, or remove `"open": true` from the switch. |
+| `"open" is only for a part of kind "switch"` or `"lit" is only for a part of kind "lamp"` | Remove the field, or change the `kind` of the part. |
 | `"min" must be below "max"` or `"level": "value" is N, below "min"` (tank) | `min` is the empty tank and `max` is the rim. Keep `min` below `max` and every `level`, `mark` and `reset` from `min` up. A level above `max` is allowed and spills. |
 | `tank "x" fires, but it has no "reset"` | Add `"reset": {"value": 10, "text": "10 mV"}` to the tank that `fire` names. |
 | `"feeds" is "c", but a tank can only feed the next tank` or `feeds "b" but has no "out" pipe` | Put the fed tank right after the feeding tank, and give the feeding tank an `out` pipe. |
@@ -902,6 +944,7 @@ Each FAIL line names the frame, such as `390x844-dark step03-p1`, and the text i
 | `the board stage does not fit` or `covers the cube` | A pill or badge has no free place beside the cubes, or a value is too wide for its cube. Remove a cube, shorten the texts or use shorter values. If the limits are met, report an engine fault. |
 | `the subset stage does not fit` | Shorten the labels or bring the outer values of the run closer. If the limits are met, report an engine fault. |
 | `the path stage does not fit (the walker passes over "x"` | A text of the past lies on the road the walker walks. Shorten the mark or the "behind you" label, or remove a mark. If the limits are met, report an engine fault. |
+| `the loop stage does not fit` | Shorten the part labels and texts, or use fewer parts. If the limits are met, report an engine fault. |
 | `the tank stage does not fit` | Shorten the tank labels, the rate texts or the mark texts, or use fewer tanks. If the limits are met, report an engine fault. |
 | `the tally stage does not fit` | Shorten the bin names or count fewer cases. If the limits are met, report an engine fault. |
 | `the timeline stage does not fit` or `the event texts do not fit without overlap` | Shorten the event texts, remove an event or move two close events apart in time. If the limits are met, report an engine fault. |
