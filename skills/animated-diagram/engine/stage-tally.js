@@ -111,24 +111,29 @@
   function durOf(n) { return clamp(n * SLOT_MS + FALL_MS, MIN_DUR, MAX_DUR); }
 
   /* ---------- geometry of the run ---------- */
-  var TIERS = [{ k: 1.75 }, { k: 1.5 }, { k: 1.25 }, { k: 1 }, { k: 1, g: 0.5 }], CAP_LINES = 3, LAB_LINES = 3;
-  function runGeom(M, run, o, scr, ms, area, W, narrow) {
-    var G = { k: scr.k || 1, bad: [], narrow: narrow }, pxN = scr.name, pxT = scr.pill, lhT = lhOf(pxT), n = 2, maxCount = 1, si, i;
+  // 3D, in the engine's isometric projection: the plan axes u and v go to (PX, PY) and (-PX, PY), up is -y. A bin is an open tray on a diamond plinth, a case is a cube.
+  // The cubes of a bin fill it layer by layer, `side` cubes along each axis of a layer, and fall from above the rim. Texts stay flat under the plinths.
+  var PX = 0.7071, PY = 0.4082;
+  var TIERS = [{ c: 56 }, { c: 50 }, { c: 44 }, { c: 38 }, { c: 34 }, { c: 30 }, { c: 26 }, { c: 22 }, { c: 19 }, { c: 16 }, { c: 13 }], CAP_LINES = 3, LAB_LINES = 3; // c: the edge of a cube, from the most generous
+  function runGeom(M, run, o, scr, ms, area, W, narrow, tk) {
+    var G = { bad: [], narrow: narrow }, pxN = scr.name, pxT = scr.pill, lhT = lhOf(pxT), n = 2, maxCount = 1, si;
     for (si = run.from; si <= run.to; si++) {
       var sn = M.steps[si].sn; n = Math.max(n, sn.bins.length);
       sn.bins.forEach(function (b) { var c = sn.cases.filter(function (x) { return x === b.id; }).length; maxCount = Math.max(maxCount, c); });
     }
     G.n = n; G.maxCount = maxCount; G.lhT = lhT; G.pxC = Math.round(pxN * 1.7 * 10) / 10; G.lhC = lhOf(G.pxC);
-    G.c = kk(scr, 20); G.g = Math.max(3, Math.round(G.c * 0.22)); G.pad = Math.max(5, Math.round(G.c * 0.3)); G.bg = sp(scr, narrow ? 14 : 28);
-    var bwMax = Math.floor((W - (n - 1) * G.bg) / n), bwCap = kk(scr, 190);
-    G.cols = clamp(Math.floor((Math.min(bwMax, bwCap) - 2 * G.pad + G.g) / (G.c + G.g)), 2, 6);
-    G.bw = G.cols * (G.c + G.g) - G.g + 2 * G.pad;
-    if (G.bw > bwMax) G.bad.push('the bins are wider than the stage');
-    G.rows = Math.max(1, Math.ceil(maxCount / G.cols));
-    G.total = n * G.bw + (n - 1) * G.bg; G.x0 = area.x0 + (W - G.total) / 2;
-    // y from the top of the drawing (0)
-    G.fallH = 2 * G.c + sp(scr, 8); G.binTop = 2 + G.fallH; G.binH = G.rows * (G.c + G.g) - G.g + 2 * G.pad;
-    G.binBottom = G.binTop + G.binH; G.cntY = G.binBottom + sp(scr, 10) + G.lhC / 2; G.labTop = G.cntY + G.lhC / 2 + sp(scr, 4);
+    var c = tk.c; G.c = c; G.side = clamp(Math.ceil(Math.sqrt(maxCount / 2.5)), 2, 4); G.bg = narrow ? 14 : 28;
+    G.pad = Math.max(3, Math.round(c * 0.15)); G.pm = Math.round(c * 0.4); G.T = clamp(Math.round(c * 0.28), 6, 12);
+    for (;;) { // fewer cubes along a side of a layer (and more layers) until the trays stand side by side in the stage
+      G.cap = G.side * G.side; G.layers = Math.max(1, Math.ceil(maxCount / G.cap)); G.U = G.side * c + 2 * G.pad; G.Up = G.U + 2 * G.pm; G.Ht = G.layers * c + Math.round(c * 0.5);
+      G.bw = 2 * PX * G.Up; G.total = n * G.bw + (n - 1) * G.bg;
+      if (G.total <= W + 0.5 || G.side <= 2) break; G.side--;
+    }
+    G.x0 = area.x0 + (W - G.total) / 2;
+    if (G.total > W + 0.5) G.bad.push('the bins are wider than the stage');
+    // y from the top of the drawing (0): the cubes fall from fallH above the rim of the trays
+    G.fallH = 2 * c + 8; G.binTop = 2 + G.fallH; G.oyBin = G.binTop + G.Ht - 2 * PY * G.pm; G.binBottom = G.oyBin + 2 * PY * G.Up + G.T;
+    G.cntY = G.binBottom + sp(scr, 10) + G.lhC / 2; G.labTop = G.cntY + G.lhC / 2 + sp(scr, 4);
     var labW = G.bw + G.bg - 8, maxLines = 1;
     for (si = run.from; si <= run.to; si++) M.steps[si].sn.bins.forEach(function (b) {
       var ln = wrap(b.label, labW, LAB_LINES, function (t) { return ms(t, pxN, 'name'); });
@@ -138,10 +143,11 @@
     G.labW = labW; G.lhN = lhOf(pxN); G.bottom = G.labTop + maxLines * G.lhN; G.capTop = G.bottom + sp(scr, 12);
     return G;
   }
-  // The place of the k-th case of a bin: columns from the left, rows from the bottom.
+  // The place of the k-th case of a bin: along u, then along v, then up. x, y: the back corner of the foot of the cube; dk: its depth, for the painter's order.
   function slotOf(G, bi, k, oy) {
-    var col = k % G.cols, row = Math.floor(k / G.cols), x0 = G.x0 + bi * (G.bw + G.bg);
-    return { x: x0 + G.pad + col * (G.c + G.g), y: G.binBottom + oy - G.pad - (row + 1) * G.c - row * G.g };
+    var w = k % G.cap, iu = w % G.side, iv = Math.floor(w / G.side), iz = Math.floor(k / G.cap), ox = G.x0 + bi * (G.bw + G.bg) + PX * G.Up;
+    var u0 = G.pm + G.pad + iu * G.c, v0 = G.pm + G.pad + iv * G.c;
+    return { x: ox + PX * (u0 - v0), y: G.oyBin + oy + PY * (u0 + v0) - iz * G.c, dk: iu + iv + iz };
   }
 
   /* ---------- one step on the geometry ---------- */
@@ -149,17 +155,17 @@
     var pxN = scr.name, pxT = scr.pill, lhT = G.lhT, texts = [], dropped = [], boxes = [], lim = { x0: area.x0, x1: area.x1 }, chips = [], bins = [], cnt = Object.create(null);
     var ids = sn.bins.map(function (b) { return b.id; });
     sn.bins.forEach(function (b, bi) {
-      var x0 = G.x0 + bi * (G.bw + G.bg), cx = x0 + G.bw / 2, total = sn.cases.filter(function (c) { return c === b.id; }).length;
-      bins.push({ key: b.id, x0: x0, x1: x0 + G.bw, y0: G.binTop + oy, y1: G.binBottom + oy, tone: b.tone });
-      boxes.push({ x0: x0, x1: x0 + G.bw, y0: G.binTop + oy, y1: G.binBottom + oy, what: 'the bin "' + b.label + '"' });
-      texts.push(Object.assign(pt(ms, 'n:' + b.id, String(total), 'tc', G.pxC, 'monoB', cx, G.cntY + oy, 'middle', lim), { bin: b.id }));
+      var ox = G.x0 + bi * (G.bw + G.bg) + PX * G.Up, total = sn.cases.filter(function (c) { return c === b.id; }).length;
+      bins.push({ key: b.id, ox: ox, oy: G.oyBin + oy, x0: ox - PX * G.Up, x1: ox + PX * G.Up, y0: G.binTop + oy, y1: G.binBottom + oy, tone: b.tone });
+      boxes.push({ x0: ox - PX * G.Up, x1: ox + PX * G.Up, y0: G.binTop + oy, y1: G.binBottom + oy, what: 'the bin "' + b.label + '"' });
+      texts.push(Object.assign(pt(ms, 'n:' + b.id, String(total), 'tc', G.pxC, 'monoB', ox, G.cntY + oy, 'middle', lim), { bin: b.id }));
       var ln = wrap(b.label, G.labW, LAB_LINES, function (t) { return ms(t, pxN, 'name'); }) || [b.label];
-      ln.forEach(function (t, q) { texts.push(pt(ms, 'lab:' + b.id + (ln.length > 1 ? '#' + q : ''), t, 'tb', pxN, 'name', cx, G.labTop + oy + (q + 0.5) * G.lhN, 'middle', lim)); });
+      ln.forEach(function (t, q) { texts.push(pt(ms, 'lab:' + b.id + (ln.length > 1 ? '#' + q : ''), t, 'tb', pxN, 'name', ox, G.labTop + oy + (q + 0.5) * G.lhN, 'middle', lim)); });
     });
     sn.cases.forEach(function (c, i) {
       var bi = ids.indexOf(c), k = cnt[c] = (cnt[c] || 0), s = slotOf(G, bi, k, oy); cnt[c]++;
-      chips.push({ key: 'c' + i, idx: i, bin: c, bi: bi, x: s.x, y: s.y, tone: sn.bins[bi].tone });
-      boxes.push({ x0: s.x, x1: s.x + G.c, y0: s.y, y1: s.y + G.c, what: 'a case in "' + sn.bins[bi].label + '"' });
+      chips.push({ key: 'c' + i, idx: i, bin: c, bi: bi, x: s.x, y: s.y, dk: s.dk, tone: sn.bins[bi].tone });
+      boxes.push({ x0: s.x - PX * G.c, x1: s.x + PX * G.c, y0: s.y - G.c, y1: s.y + 2 * PY * G.c, what: 'a case in "' + sn.bins[bi].label + '"' });
     });
     if (sn.caption) {
       var cl = capOn ? wrap(sn.caption, W, CAP_LINES, function (t) { return ms(t, pxT, 'monoB'); }) : null;
@@ -177,6 +183,8 @@
     L.texts.forEach(function (t) { inside(t.box, '"' + t.text + '"'); });
     L.boxes.forEach(function (b) { inside(b, b.what); });
     inside({ x0: G.x0, x1: G.x0 + G.total, y0: area.y0 + 0, y1: G.binBottom + L.oy }, 'the bins');
+    // every cube lies inside the rim of its tray
+    L.chips.forEach(function (c) { var b = byKey(L.bins, 'key')[c.bin]; if (c.x - PX * G.c < b.x0 - eps || c.x + PX * G.c > b.x1 + eps) out.push('a case is outside its tray'); });
     for (i = 0; i < L.texts.length; i++) {
       for (j = i + 1; j < L.texts.length; j++) if (hit(L.texts[i].box, L.texts[j].box, 0)) out.push('"' + L.texts[i].text + '" overlaps "' + L.texts[j].text + '"');
       L.bins.forEach(function (b) { if (hit(L.texts[i].box, b, 0)) out.push('"' + L.texts[i].text + '" overlaps a bin'); });
@@ -187,26 +195,26 @@
   /* ---------- the run ---------- */
   function layoutRun(M, run, o) {
     var scr0 = esize(o), ms = measureOf(o), narrow = o.screen === 'phone' || o.W < 600, pad = scr0.pad;
-    var area = { x0: pad, x1: o.W - pad, y0: o.top, y1: o.H - o.bottom }, W = area.x1 - area.x0, ti, res, tiers = narrow ? [TIERS[3]] : TIERS;
-    for (ti = Math.min(o.tier || 0, tiers.length - 1); ti < tiers.length; ti++) {
-      res = place(M, run, o, tiers[ti].k === 1 && !tiers[ti].g ? scr0 : scaleK(scr0, tiers[ti]), ms, area, W, narrow, tiers[ti]);
-      if (allFit(res) && !anyDropped(res) || ti === tiers.length - 1) break;
+    var area = { x0: pad, x1: o.W - pad, y0: o.top, y1: o.H - o.bottom }, W = area.x1 - area.x0, ti, res;
+    for (ti = Math.min(o.tier || 0, TIERS.length - 1); ti < TIERS.length; ti++) {
+      res = place(M, run, o, scr0, ms, area, W, narrow, TIERS[ti]);
+      if (allFit(res) && !anyDropped(res) && res.used <= area.y1 - area.y0 + 0.5 || ti === TIERS.length - 1) break;
     }
     return res;
   }
   function allFit(res) { for (var s in res.layouts) if (!res.layouts[s].fits) return false; return true; }
   function anyDropped(res) { for (var s in res.layouts) if (res.layouts[s].dropped.length) return true; return false; }
   function place(M, run, o, scr, ms, area, W, narrow, tk) {
-    var G = runGeom(M, run, o, scr, ms, area, W, narrow), res = { mode: narrow ? 'tall' : 'wide', layouts: {} }, avail = area.y1 - area.y0, hasCap = false, si, capOn, used, dy, oy, capH = 0;
+    var G = runGeom(M, run, o, scr, ms, area, W, narrow, tk), res = { mode: narrow ? 'tall' : 'wide', layouts: {} }, avail = area.y1 - area.y0, hasCap = false, si, capOn, used, dy, oy, capH = 0;
     for (si = run.from; si <= run.to; si++) if (M.steps[si].sn.caption) hasCap = true;
     for (si = run.from; si <= run.to; si++) buildStep(M.steps[si].sn, G, scr, ms, area, W, true, 0, 0).texts.forEach(function (t) { if (t.cls === 'g') capH = Math.max(capH, t.box.y1 - G.capTop); });
     capOn = hasCap && G.bottom + (capH ? G.capTop - G.bottom + capH : 0) + 4 <= avail;
-    used = Math.ceil((capOn ? G.capTop + capH : G.bottom) + 4);
+    used = Math.ceil((capOn ? G.capTop + capH : G.bottom) + 4); res.used = used;
     dy = o.screen === 'phone' ? 0 : Math.max(0, Math.floor((avail - used) * 0.5)); if (!isFinite(dy)) dy = 0;
     oy = area.y0 + dy;
     for (si = run.from; si <= run.to; si++) {
       var sn = M.steps[si].sn, nPrev = si > run.from ? M.steps[si - 1].sn.cases.length : 0, B = buildStep(sn, G, scr, ms, area, W, capOn, oy, nPrev), L = {
-        type: 'tally', step: si, run: run.from, mode: res.mode, size: 'k' + tk.k + (tk.g ? 'c' : ''), bars: [], lines: [], texts: B.texts, dropped: B.dropped, minBar: 0, area: area, W: o.W, H: o.H, scr: o.screen, used: used, need: o.top + used + o.bottom, first: null,
+        type: 'tally', step: si, run: run.from, mode: res.mode, size: 'c' + tk.c, bars: [], lines: [], texts: B.texts, dropped: B.dropped, minBar: 0, area: area, W: o.W, H: o.H, scr: o.screen, used: used, need: o.top + used + o.bottom, first: null,
         G: G, oy: oy, chips: B.chips, bins: B.bins, boxes: B.boxes, n: sn.cases.length, dur: durOf(Math.max(0, sn.cases.length - nPrev)), hasCap: !!sn.caption
       };
       L.problems = problems(L, area); L.fits = !L.problems.length;
@@ -215,7 +223,7 @@
     return res;
   }
   function need(M, run, o, cap) {
-    var last = o.screen === 'phone' || o.W < 600 ? 0 : TIERS.length - 1, t, h, s, r;
+    var last = TIERS.length - 1, t, h, s, r;
     for (t = 0; t <= last; t++) {
       r = layoutRun(M, run, Object.assign({}, o, { H: 1e6, tier: t })); h = 0;
       for (s in r.layouts) h = Math.max(h, r.layouts[s].need);
@@ -235,18 +243,19 @@
         var m = outE(clamp01(t / MOVE_MS)); x = lerp(po[c.key].x, c.x, m); y = lerp(po[c.key].y, c.y, m); counted = true;
       } else {
         var t0 = (c.idx - nPrev) * slot, u = clamp01((t - t0) / FALL_MS);
-        y = lerp(G.binTop + L.oy - G.fallH + 2, c.y, inE(u)); op = t < t0 ? 0 : clamp01((t - t0) / 90); counted = u >= 1;
+        y = lerp(G.binTop + L.oy - G.fallH + 2 + G.c, c.y, inE(u)); op = t < t0 ? 0 : clamp01((t - t0) / 90); counted = u >= 1;
       }
       if (counted) count[c.bin]++;
-      chips.push({ key: c.key, x: x, y: y, tone: c.tone, op: op });
+      chips.push({ key: c.key, x: x, y: y, dk: c.dk, bin: c.bin, tone: c.tone, op: op });
     });
     // cases of the step before that this step no longer has fade away
-    if (prev) prev.chips.forEach(function (c) { if (c.idx >= L.n) chips.push({ key: c.key + '#old', x: c.x, y: c.y, tone: c.tone, op: 1 - clamp01(t / MOVE_MS) }); });
+    if (prev) prev.chips.forEach(function (c) { if (c.idx >= L.n) chips.push({ key: c.key + '#old', x: c.x, y: c.y, dk: c.dk, bin: c.bin, tone: c.tone, op: 1 - clamp01(t / MOVE_MS) }); });
     var texts = L.texts.map(function (x) {
       var text = x.bin !== undefined ? String(count[x.bin]) : x.text;
       return { key: x.key, text: text, cls: x.cls, px: x.px, x: x.x, cy: x.cy, anchor: x.anchor, own: '', op: 1, font: x.font };
     });
-    var d = { op: 1, k: G.k, c: G.c, bins: L.bins.map(function (b) { return { key: b.key, x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1, tone: b.tone }; }), chips: chips };
+    chips.sort(function (p, q) { return p.dk - q.dk; }); // painter's order: a cube behind and below is drawn before one in front and above
+    var d = { op: 1, c: G.c, U: G.U, Up: G.Up, pm: G.pm, T: G.T, Ht: G.Ht, px: PX, py: PY, bins: L.bins.map(function (b) { return { key: b.key, ox: b.ox, oy: b.oy, tone: b.tone }; }), chips: chips };
     return { kind: 'tally', bars: [], lines: [], texts: texts, g: d };
   }
   function frameOf(L) { return L ? frameAtT(L, L.dur + 1e6, null) : EMPTYF; }

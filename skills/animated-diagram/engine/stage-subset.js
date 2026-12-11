@@ -93,7 +93,8 @@
   }
 
   /* ---------- geometry of the run ---------- */
-  var RT = [170, 150, 130, 110, 95, 80, 66], CAP_LINES = 3, MIN_R = 14, MIN_IN = 5, MAX_RATIO = 12; // the biggest outer radius to try, from the most generous
+  var RT = [230, 200, 170, 150, 130, 110, 95, 80, 66], CAP_LINES = 3, MIN_R = 14, MIN_IN = 5, MAX_RATIO = 12; // the biggest outer radius to try, from the most generous
+  var K = 0.5774, PX = 0.7071, PY = 0.4082; // the height of an ellipse over its width: a circle seen at an angle (the isometric ratio is 0.5774)
   function radii(sn, G) {
     var R = Math.max(MIN_R, G.Rmax * Math.sqrt(sn.outer.value / G.vmax)), r = Math.min(R, Math.max(MIN_IN, R * Math.sqrt(sn.inner.value / sn.outer.value)));
     return { R: R, r: r, d: Math.max(0, R - r - 8) };
@@ -110,9 +111,18 @@
     });
     if (isFinite(vmin) && vmax / vmin > Math.pow(MAX_RATIO, 2)) G.bad.push('the outer values of the run differ more than ' + MAX_RATIO * MAX_RATIO + ' times, so a small circle cannot be drawn on the same scale');
     G.blockH = maxLab * lhN + lhT + sp(scr, 6); // a label and its count
-    G.Rmax = Math.floor(Math.min(rCap, W * 0.36));
+    // 3D: each set is a cylinder seen at an angle. The area of its top is the value. The outer slab has the thickness To, the inner one Ti, and the inner one stands on the top of the outer one,
+    // so its top rises Ti above the outer top: the room above (Ti) and below (To) the ellipse is part of the geometry.
+    // The cylinders stand on a diamond plinth: a square of plan side Sp = 2 (Rmax + m) with a left and a right side face of thickness Tp, in the engine's isometric projection
+    // (a plan circle of radius R is an ellipse R wide and K R tall, and the plan square is a diamond PX Sp wide each way and PY Sp tall each way).
+    G.m = clamp(Math.round(rCap * 0.08), 8, 18); G.Rmax = Math.floor(Math.min(rCap, W / (2 * 2 * PX) - G.m));
+    if (G.Rmax < MIN_R) G.bad.push('the plinth is wider than the stage');
+    G.Sp = 2 * (G.Rmax + G.m); G.hw = PX * G.Sp; G.hp = PY * G.Sp; G.Tp = clamp(Math.round(G.Rmax * 0.09), 8, 20);
+    G.K = K; G.To = clamp(Math.round(G.Rmax * 0.12), 8, 22); G.Ti = Math.round(G.To * 0.7); G.Ry = G.Rmax * K;
     G.gap = sp(scr, 10); G.cx = area.x0 + W / 2;
-    G.outerTop = 2; G.cy = G.outerTop + G.blockH + G.gap + G.Rmax; G.innerTop = G.cy + G.Rmax + G.gap; G.bottom = G.innerTop + G.blockH; G.capTop = G.bottom + sp(scr, 12);
+    // cy: the centre of the top of the outer cylinder. The plinth centre lies To below it, the tip of the plinth hp above that.
+    G.above = Math.max(G.Ti + G.Ry, G.hp - G.To);
+    G.outerTop = 2; G.cy = G.outerTop + G.blockH + G.gap + G.above; G.plBottom = G.cy + G.To + G.hp + G.Tp; G.innerTop = G.plBottom + G.gap; G.bottom = G.innerTop + G.blockH; G.capTop = G.bottom + sp(scr, 12);
     return G;
   }
 
@@ -140,10 +150,11 @@
     function inside(b, what) { if (b.x0 < area.x0 - eps || b.x1 > area.x1 + eps || b.y0 < area.y0 - eps || b.y1 > area.y1 + eps) out.push(what + ' is outside the stage'); }
     G.bad.forEach(function (m) { out.push(m); });
     L.texts.forEach(function (t) { inside(t.box, '"' + t.text + '"'); });
-    inside({ x0: G.cx - L.rr.R, x1: G.cx + L.rr.R, y0: G.cy + L.oy - L.rr.R, y1: G.cy + L.oy + L.rr.R }, 'the outer circle');
+    inside({ x0: G.cx - G.hw, x1: G.cx + G.hw, y0: G.cy + L.oy - G.above, y1: G.plBottom + L.oy }, 'the plinth');
+    inside({ x0: G.cx - L.rr.R, x1: G.cx + L.rr.R, y0: G.cy + L.oy - L.rr.R * K - G.Ti, y1: G.cy + L.oy + L.rr.R * K + G.To }, 'the outer circle');
     if (L.rr.r > L.rr.R + 1e-9) out.push('the inner circle is bigger than the outer circle');
     if (L.ix + L.rr.r > G.cx + L.rr.R + 1e-6) out.push('the inner circle leaves the outer circle');
-    var disc = { x0: G.cx - G.Rmax, x1: G.cx + G.Rmax, y0: G.cy + L.oy - G.Rmax, y1: G.cy + L.oy + G.Rmax };
+    var disc = { x0: G.cx - G.hw, x1: G.cx + G.hw, y0: G.cy + L.oy - G.above, y1: G.plBottom + L.oy };
     for (i = 0; i < L.texts.length; i++) {
       for (j = i + 1; j < L.texts.length; j++) if (hit(L.texts[i].box, L.texts[j].box, 0)) out.push('"' + L.texts[i].text + '" overlaps "' + L.texts[j].text + '"');
       if (L.texts[i].cls !== 'g' && hit(L.texts[i].box, disc, 0)) out.push('"' + L.texts[i].text + '" overlaps the circles');
@@ -154,7 +165,7 @@
   /* ---------- the run ---------- */
   function layoutRun(M, run, o) {
     var scr0 = esize(o), ms = measureOf(o), narrow = o.screen === 'phone' || o.W < 600, pad = scr0.pad;
-    var area = { x0: pad, x1: o.W - pad, y0: o.top, y1: o.H - o.bottom }, W = area.x1 - area.x0, ti, res, tiers = narrow ? [110] : RT;
+    var area = { x0: pad, x1: o.W - pad, y0: o.top, y1: o.H - o.bottom }, W = area.x1 - area.x0, ti, res, tiers = narrow ? [120] : RT;
     // the first size whose every step fits wins: the biggest on a large stage, one size per run
     for (ti = Math.min(o.tier || 0, tiers.length - 1); ti < tiers.length; ti++) {
       res = place(M, run, o, scr0, ms, area, W, tiers[ti], narrow, ti);
@@ -195,9 +206,10 @@
   /* ---------- motion ---------- */
   var EMPTYF = { kind: 'subset', bars: [], texts: [], lines: [], g: null };
   // The drawing for given radii. The leader runs from the bottom of the inner circle to its label.
+  // cy is the centre of the base of the inner cylinder, which lies on the outer top. The leader runs from the front edge of the inner base, down over the outer wall, to the label of the inner set.
   function drawAt(L, R, r, d, op) {
     var G = L.G, cy = G.cy + L.oy;
-    return { op: op === undefined ? 1 : op, outer: { cx: G.cx, cy: cy, r: R, tone: L.outer.tone }, inner: { cx: G.cx + d, cy: cy, r: r, tone: L.inner.tone }, leader: { x: G.cx + d, y0: cy + r, y1: G.innerTop + L.oy - 3 } };
+    return { op: op === undefined ? 1 : op, K: K, plinth: { cx: G.cx, cy: cy + G.To, hw: G.hw, hp: G.hp, T: G.Tp }, outer: { cx: G.cx, cy: cy, r: R, h: G.To, tone: L.outer.tone }, inner: { cx: G.cx + d, cy: cy, r: r, h: G.Ti, tone: L.inner.tone }, leader: { x: G.cx + d, y0: cy + r * K, y1: G.innerTop + L.oy - 3 } };
   }
   function frameOf(L) {
     if (!L) return EMPTYF;
