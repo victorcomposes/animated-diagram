@@ -739,7 +739,7 @@ One circle inside another, with labels and counts. The circles resize between st
 <!-- stage tank -->
 ### tank
 
-Stocks and flows. One to three tanks side by side, each with a level, an in pipe above and an out pipe below. The level rises when more flows in than out. A tank can fire at a line or spill over its rim. Use it for any stock that flows in and out: a neuron that integrates input and fires, a queue that backs up, a capacitor that charges, a bank balance, a reservoir.
+Stocks and flows, drawn in 3D. One to three glass cylinders side by side on isometric plinths, each with a level, an in pipe above and an out pipe below. The liquid is a shaded cylinder with a visible surface ellipse, and the pipes are shaded tubes with an elliptical mouth. The labels stay flat above and beside the objects. The level rises when more flows in than out. A tank can fire at a line or spill over its rim. Use it for any stock that flows in and out: a neuron that integrates input and fires, a queue that backs up, a capacitor that charges, a bank balance, a reservoir.
 
 ```json
 {
@@ -764,13 +764,13 @@ Stocks and flows. One to three tanks side by side, each with a level, an in pipe
 - A tank has `label` (required), `min` and `max` (required numbers, `min` below `max`: the empty tank and the rim), `level` (required), `id`, `in`, `out`, `mark`, `reset`, `feeds` and `tone` (`info`, `ok`, `error`, `warn`, `muted`).
 - `level`, `mark` and `reset` are `{"value", "text"}`. `value` is a number and `text` is what the stage shows. The engine formats no number and no unit. `reset` may be a bare number, and then the text is the number.
 - `in` and `out` are `{"rate", "text"}`. `rate` is a number of 0 or more. `text` stands beside the pipe. A rate of 0 draws a dry, thin pipe with no dashes. Leave out `in` or `out` to draw no pipe.
-- `mark` draws a dashed line across the tank at its value, with its text inside the tank. Use it for a threshold. It must lie from `min` to `max`.
+- `mark` draws a dashed ring round the glass at its value, with its text on a tag on the front of the ring. Use it for a threshold. It must lie from `min` to `max`.
 - `fire` is the id of the tank that fires in this step. The tank needs a `reset`. The step shows the level in `level` as the peak, then the tank flashes, a flag appears and the level drops to `reset`. `fireText` is the flag text, 10 characters, default `Fires`. The step ends with the level at `reset`, so the next step starts there.
 - A `level` above `max` spills: the liquid fills to the rim and runs down both sides, and a `Spills` flag shows. Use it for a queue that drops jobs or a tank that overflows.
-- `feeds` names the next tank in the list. The out pipe of the feeding tank then runs under both tanks and enters the fed tank from below. The feeding tank needs an `out`, and its `out` text sits under that pipe. The fed tank may have an `in` of its own.
+- `feeds` names the next tank in the list. The out pipe of the feeding tank then runs under both tanks and enters the fed tank from below. The feeding tank needs an `out`, and its `out` text sits under that pipe. On a wide stage the `out` texts of all tanks share one row. The fed tank may have an `in` of its own.
 - Flow is marching dashes along the pipe, never moving dots. Pipe width and dash speed show the rate on one scale for the whole run, so a rate keeps its width from step to step and 10 is twice as wide as 5. With reduced motion the dashes stand still.
 - A run (consecutive `tank` steps with equal `unit`) shares one geometry and one rate scale. A tank keeps its slot for the whole run. A tank that a step leaves out fades away, and a tank that a step adds fades in. Keep the `id` of a tank equal across the run. The liquid eases to the new level and the pipes ease to their new widths.
-- Limits: 1 to 3 tanks. `label` 24 characters and no word over 10. `level` and `reset` text 10. `in` and `out` text 16 and no word over 10. `mark` text 16 and no word over 9. `fireText` 10. `caption` 90 and no word over 30. `unit` 12. A step with 3 tanks on a phone needs short words: the layout wraps up to 3 lines for a label, 2 for a rate and 2 for a mark.
+- Limits: 1 to 3 tanks. `label` 24 characters and no word over 10. `level` and `reset` text 10. The flag stands beside the label on a wide stage and above it on a phone. `in` and `out` text 16 and no word over 10. `mark` text 16 and no word over 9. `fireText` 10. `caption` 90 and no word over 30. `unit` 12. A step with 3 tanks on a phone needs short words: the layout wraps up to 3 lines for a label, 2 for a rate and 2 for a mark.
 - Examples: `examples/stages-tank-neuron.json` (integrate and fire, with a guess), `stages-tank-queue.json`, `stages-tank-capacitor.json`. `stages-tank-stress.json` holds three tanks in a chain, a spill, a fire and a dry pipe.
 <!-- end stage tank -->
 

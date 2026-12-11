@@ -172,8 +172,9 @@
 
   /* ---------- geometry of the run ---------- */
   // The tank sizes to try, from the most generous. A phone has its own short list: its width, not its height, is the limit.
-  var TIERS = [{ Ht: 290, bw: 260 }, { Ht: 250, bw: 230 }, { Ht: 220, bw: 210 }, { Ht: 190, bw: 190 }, { Ht: 160, bw: 170 }, { Ht: 135, bw: 150 }, { Ht: 115, bw: 140 }, { Ht: 100, bw: 130 }, { Ht: 85, bw: 120 }];
-  var NARROW = [{ Ht: 170, bw: 150 }, { Ht: 150, bw: 150 }, { Ht: 130, bw: 140 }], FLAG_TAIL = 5, FLASH_AT = 0.32, DROP_AT = 0.52;
+  var TIERS = [{ Ht: 250, bw: 190 }, { Ht: 215, bw: 180 }, { Ht: 185, bw: 170 }, { Ht: 160, bw: 160 }, { Ht: 135, bw: 150 }, { Ht: 115, bw: 140 }, { Ht: 100, bw: 130 }, { Ht: 85, bw: 120 }, { Ht: 70, bw: 110 }, { Ht: 55, bw: 100 }, { Ht: 40, bw: 90 }]; // bw is the footprint: the tank and its plinth
+  var NARROW = [{ Ht: 150, bw: 150 }, { Ht: 135, bw: 150 }, { Ht: 115, bw: 140 }, { Ht: 100, bw: 130 }], ISO = 0.5774, PL = 12, PLT = 7, // ISO: the height of an isometric circle over its width. PL: the plinth margin. PLT: its thickness
+     FLAG_TAIL = 5, FLASH_AT = 0.32, DROP_AT = 0.52;
   var WMIN = 5, DRY = 4, SPILL_W = 5, SPILL_X = 9;
   function slotIds(M, run) { var ids = [], si; for (si = run.from; si <= run.to; si++) M.steps[si].sn.tanks.forEach(function (t) { if (ids.indexOf(t.id) < 0) ids.push(t.id); }); return ids; }
   function runGeom(M, run, o, scr, ms, area, W, tk, narrow) {
@@ -191,28 +192,29 @@
       });
     }
     G.hasSpill = hasSpill; G.hasFlag = hasFlag; G.hasIn = hasIn; G.hasOut = hasOut; G.hasChain = hasChain; G.maxRate = maxRate;
-    G.wmax = clamp(Math.round(tk.Ht * 0.115), 12, 26); G.S = G.wmax + 16;
+    G.wmax = clamp(Math.round(tk.Ht * 0.115), 12, 26); G.S = G.wmax + 16; G.capR = Math.ceil((G.wmax + 5) / 2 * ISO) + 1; // the elliptical mouth of a pipe reaches this far past its end
     // horizontal: n tanks spread over the stage, centred as a block
-    var gapMin = narrow ? 12 : 24, Wb = hasSpill ? W - 2 * (SPILL_X + SPILL_W + 1) : W, bw = clamp(Math.floor((Wb - (n - 1) * gapMin) / Math.max(1, n)), 0, tk.bw); // a spill needs room beside the outer tanks
-    if (bw < 56) { G.bad.push('the tanks are too narrow for this stage'); bw = Math.max(bw, 40); }
-    var pitch = n > 1 ? Math.min((Wb - bw) / (n - 1), bw + (narrow ? 90 : 150)) : 0, total = bw + (n - 1) * pitch, x0 = area.x0 + (W - total) / 2;
-    G.bw = bw; G.pitch = pitch; G.cx = ids.map(function (id, i) { return x0 + bw / 2 + i * pitch; });
-    G.colW = n > 1 ? pitch - 4 : Math.min(W, bw + 200);
+    var gapMin = narrow ? 12 : 24, foot, Wb = hasSpill ? W - 2 * (SPILL_X + SPILL_W + 1) : W, foot = clamp(Math.floor((Wb - (n - 1) * gapMin) / Math.max(1, n)), 0, tk.bw); // a spill needs room beside the outer tanks
+    if (foot < 60) { G.bad.push('the tanks are too narrow for this stage'); foot = Math.max(foot, 48); }
+    var pitch = n > 1 ? Math.min((Wb - foot) / (n - 1), foot + (narrow ? 90 : 150)) : 0, total = foot + (n - 1) * pitch, x0 = area.x0 + (W - total) / 2, bw = foot - 2 * (narrow ? 6 : PL);
+    G.foot = foot; G.bw = bw; G.rx = bw / 2; G.ry = f1(G.rx * ISO); G.hw = G.rx + (narrow ? 6 : PL); G.hh = f1(G.hw * ISO); G.bext = Math.ceil(G.hh + PLT); // the tank is a cylinder: bw wide, an ellipse on top and a plinth under it
+    G.pitch = pitch; G.cx = ids.map(function (id, i) { return x0 + foot / 2 + i * pitch; });
+    G.colW = n > 1 ? pitch - 4 : Math.min(W, foot + 200);
     G.off = hasChain ? Math.max(Math.round(bw * 0.25), Math.ceil(G.wmax / 2) + 8) : 0;
     G.maxW = G.cx.map(function (cx) { return Math.floor(Math.min(G.colW, 2 * (cx - area.x0), 2 * (area.x1 - cx))); });
     var minMaxW = G.maxW.length ? Math.min.apply(null, G.maxW) : W;
     // line counts of the wrapped texts, over the whole run
-    var labL = 1, inL = 1, outL = 1, chL = 1, markL = 1, caps = 0;
+    var labW = [], labL = 1, inL = 1, outL = 1, chL = 1, markL = 1, caps = 0;
     for (si = run.from; si <= run.to; si++) M.steps[si].sn.tanks.forEach(function (t) {
       var slot = ids.indexOf(t.id), mw = G.maxW[slot] - 2;
-      var a = wrap(t.label, mw, 3, function (s) { return ms(s, pxN, 'name'); }); if (!a) { G.bad.push('the label "' + t.label + '" does not fit its column'); a = [t.label]; } labL = Math.max(labL, a.length);
+      var a = wrap(t.label, mw, 3, function (s) { return ms(s, pxN, 'name'); }); if (!a) { G.bad.push('the label "' + t.label + '" does not fit its column'); a = [t.label]; } labL = Math.max(labL, a.length); a.forEach(function (q) { labW[slot] = Math.max(labW[slot] || 0, ms(q, pxN, 'name')); });
       [['in', t.in], ['out', t.out]].forEach(function (p) {
         if (!p[1] || !p[1].text) return;
         var l = wrap(p[1].text, mw, 2, function (s) { return ms(s, pxT, 'monoB'); });
         if (!l) { G.bad.push('the text "' + p[1].text + '" does not fit its column'); l = [p[1].text]; }
         if (p[0] === 'in') inL = Math.max(inL, l.length); else if (t.feeds) chL = Math.max(chL, l.length); else outL = Math.max(outL, l.length);
       });
-      if (t.mark && t.mark.text) { var m = wrap(t.mark.text, G.bw - 14, 2, function (s) { return ms(s, pxT, 'monoB'); }); if (!m) { G.bad.push('the mark text "' + t.mark.text + '" does not fit inside its tank'); m = [t.mark.text]; } markL = Math.max(markL, m.length); }
+      if (t.mark && t.mark.text) { var m = wrap(t.mark.text, G.foot - 18, 2, function (s) { return ms(s, pxT, 'monoB'); }); if (!m) { G.bad.push('the mark text "' + t.mark.text + '" does not fit inside its tank'); m = [t.mark.text]; } markL = Math.max(markL, m.length); }
     });
     G.labL = labL; G.inL = hasIn ? inL : 0; G.outL = hasOut ? outL : 0; G.chL = hasChain ? chL : 0; G.markL = markL;
     var anyIn = false, anyOut = false, anyCh = false;
@@ -227,14 +229,17 @@
     // the flag
     G.fph = Math.round(pxT * 1.3) + 8; G.fw = 0;
     fireTexts.forEach(function (t) { G.fw = Math.max(G.fw, ms(t, pxT, 'monoB') + 18); });
+    // the flag stands beside the label on a wide stage, in a row of its own above it when that does not fit
+    G.flagInline = hasFlag && !narrow && G.ids.every(function (id, i) { var lw = labW[i] || 0, right = i + 1 < n ? G.cx[i + 1] - (labW[i + 1] || 0) / 2 - 8 : area.x1; return G.cx[i] + lw / 2 + 8 + G.fw <= right; });
     // vertical offsets, from the top of the drawing (0)
-    var flagRow = hasFlag ? G.fph + FLAG_TAIL + 4 : 0;
-    G.yFlag = 0; G.yLabel = flagRow; G.yRead = G.yLabel + labL * lhN + 2; G.yInText = G.yRead + G.lhR + 6;
+    var flagRow = hasFlag && !G.flagInline ? G.fph + FLAG_TAIL + 4 : 0;
+    G.yFlag = 0; G.yLabel = flagRow; G.yRead = G.yLabel + labL * lhN + (G.flagInline ? 7 : 2); G.yInText = G.yRead + G.lhR + 6;
     G.inH = G.inL ? G.inL * lhT + 4 : 0;
-    G.yPipe = G.yInText + G.inH; G.rim = G.yPipe + (hasIn ? G.S : 10); G.base = G.rim + G.Ht;
-    G.yEnd = G.base + (hasOut || hasChain ? G.S : 8); G.yc = G.base + Math.round(G.wmax / 2) + 8;
+    G.inS = Math.max(hasIn ? G.S : 0, Math.ceil(G.ry) + 8); G.yPipe = G.yInText + G.inH; G.rim = G.yPipe + G.inS; G.base = G.rim + G.Ht;
+    G.yEnd = G.base + G.bext + (hasOut || hasChain ? G.S : 8); G.yc = G.base + G.bext + Math.round(G.wmax / 2) + 6;
     G.chH = G.chL ? G.chL * lhT + 6 : 0; G.outH = G.outL ? G.outL * lhT + 6 : 0;
-    G.yChain = G.yEnd + 2; G.yOut = G.yChain + G.chH; G.bottom = G.yOut + G.outH + 2; G.capTop = G.bottom + 10;
+    G.merged = !narrow; // on a wide stage the text of a chain pipe and of an out pipe share one row
+    G.yChain = G.yEnd + 2; G.yOut = G.merged ? G.yChain : G.yChain + G.chH; G.bottom = G.yChain + (G.merged ? Math.max(G.chH, G.outH) : G.chH + G.outH) + 2; G.capTop = G.bottom + 10;
     G.markHalf = G.markL * lhT + 6;
     return G;
   }
@@ -253,12 +258,14 @@
         endText: fired ? t.reset.text : t.level.text, peakText: t.level.text, flagText: fired ? sn.fireText : spill ? 'Spills' : '', inRate: t.in ? t.in.rate : null, outRate: t.out && !t.feeds ? t.out.rate : null, feedRate: t.out && t.feeds ? t.out.rate : null };
       xs[t.id] = rec; tanks.push(rec);
       // geometry strings of the pipes, one per kind
-      rec.inD = 'M' + f1(cx) + ' ' + f1(G.yPipe + oy) + 'V' + f1(rim);
-      rec.outD = 'M' + f1(outX) + ' ' + f1(base) + 'V' + f1(G.yEnd + oy - 3);
+      function portY(dx) { return base + G.ry * Math.sqrt(Math.max(0, 1 - dx * dx / (G.rx * G.rx))) - 1; } // a pipe leaves the front of the bottom ellipse
+      rec.rx = G.rx; rec.ry = G.ry; rec.hw = G.hw; rec.hh = G.hh; rec.pth = PLT;
+      rec.inD = 'M' + f1(cx) + ' ' + f1(G.yPipe + oy + G.capR) + 'V' + f1(rim); rec.inCap = { x: cx, y: G.yPipe + oy + G.capR, k: 'mouth' };
+      rec.outD = 'M' + f1(outX) + ' ' + f1(portY(G.off)) + 'V' + f1(G.yEnd + oy - 3 - G.capR); rec.outCap = { x: outX, y: G.yEnd + oy - 3 - G.capR, k: 'end' };
       var nx = t.feeds ? ids.indexOf(t.feeds) : -1;
       if (nx >= 0) {
         var fx = G.cx[nx] - G.off, yc = G.yc + oy, rc = Math.max(2, Math.min(12, (fx - outX) / 2 - 1));
-        rec.feedD = 'M' + f1(outX) + ' ' + f1(base) + 'V' + f1(yc - rc) + 'Q' + f1(outX) + ' ' + f1(yc) + ' ' + f1(outX + rc) + ' ' + f1(yc) + 'H' + f1(fx - rc) + 'Q' + f1(fx) + ' ' + f1(yc) + ' ' + f1(fx) + ' ' + f1(yc - rc) + 'V' + f1(base);
+        rec.feedD = 'M' + f1(outX) + ' ' + f1(portY(G.off)) + 'V' + f1(yc - rc) + 'Q' + f1(outX) + ' ' + f1(yc) + ' ' + f1(outX + rc) + ' ' + f1(yc) + 'H' + f1(fx - rc) + 'Q' + f1(fx) + ' ' + f1(yc) + ' ' + f1(fx) + ' ' + f1(yc - rc) + 'V' + f1(base + G.ry * Math.sqrt(Math.max(0, 1 - G.off * G.off / (G.rx * G.rx))) - 1);
         rec.feedX = fx; rec.feedMid = (outX + fx) / 2;
       }
       rec.spillD = [x0, x1].map(function (x, i) { var d = i ? 1 : -1; return 'M' + f1(x - d * 8) + ' ' + f1(rim - 3) + 'Q' + f1(x + d * SPILL_X) + ' ' + f1(rim - 6) + ' ' + f1(x + d * SPILL_X) + ' ' + f1(rim + 10) + 'V' + f1(rim + G.Ht * 0.42); });
@@ -275,18 +282,24 @@
         ol.forEach(function (s, q) { texts.push(pt(ms, 'out:' + t.id + (ol.length > 1 ? '#' + q : ''), s, 'kr', pxT, 'monoB', ox, oy0 + oy + 3 + (q + 0.5) * lhT, 'middle', own, lim)); });
       }
       if (t.mark) {
-        var my = base - rec.markFrac * G.Ht, mt = t.mark.text ? wrap(t.mark.text, bw - 14, 2, function (s) { return ms(s, pxT, 'monoB'); }) || [t.mark.text] : [], mh = mt.length * lhT, ly = base - rec.frac * G.Ht, topA = my - 3 - mh, okA = topA >= rim + 2 && !(ly > topA - 2 && ly < my + 2), okB = my + 3 + mh <= base - 4 && !(ly > my + 1 && ly < my + 3 + mh + 2), top = okA || !okB && topA >= rim + 2 ? topA : my + 3; // above the line, or below it when the surface of the liquid would cross the text
+        var my = base - rec.markFrac * G.Ht, mt = t.mark.text ? wrap(t.mark.text, G.foot - 18, 2, function (s) { return ms(s, pxT, 'monoB'); }) || [t.mark.text] : [], mh = mt.length * lhT, tw = 0, ty;
+        mt.forEach(function (s) { tw = Math.max(tw, ms(s, pxT, 'monoB')); });
+        // the text is a tag on the front of the ring: a pill, so the liquid behind it never crosses the letters. It stays inside the glass.
+        rec.tag = { w: tw + 12, h: mh + 6 }; ty = clamp(my + G.ry, rim + rec.tag.h / 2 + 2, base - rec.tag.h / 2 - 2); var top = ty - mh / 2;
         rec.markY = my; rec.markText = t.mark.text;
         mt.forEach(function (s, q) { texts.push(pt(ms, 'mk:' + t.id + (mt.length > 1 ? '#' + q : ''), s, 'km', pxT, 'monoB', cx, top + (q + 0.5) * lhT, 'middle', own, null)); });
-        if (mt.length && (top < rim + 2 - 0.5 || top + mh > base - 4 + 0.5)) boxes.push({ x0: x0, x1: x1, y0: rim, y1: base, what: 'the mark text of "' + t.label + '" does not fit inside the tank', flat: true });
+        if (mt.length && (rec.tag.h > G.Ht - 4 || rec.tag.w > G.foot - 6)) boxes.push({ x0: x0, x1: x1, y0: rim, y1: base, what: 'the mark text of "' + t.label + '" does not fit inside the tank', flat: true });
       }
       if (rec.flagText) {
-        var fw = Math.max(G.fw, ms(rec.flagText, pxT, 'monoB') + 18), fb = { x0: cx - fw / 2, x1: cx + fw / 2, y0: G.yFlag + oy, y1: G.yFlag + oy + G.fph + FLAG_TAIL };
-        rec.flag = { x: cx, y: G.yFlag + oy, w: fw, h: G.fph, tail: FLAG_TAIL, text: rec.flagText };
-        texts.push(pt(ms, 'fg:' + t.id, rec.flagText, 'kf', pxT, 'monoB', cx, G.yFlag + oy + G.fph / 2, 'middle', own, lim));
+        var fw = Math.max(G.fw, ms(rec.flagText, pxT, 'monoB') + 18), lw = 0, fx = cx, fy = G.yFlag + oy;
+        ln.forEach(function (q) { lw = Math.max(lw, ms(q, pxN, 'name')); });
+        if (G.flagInline) { fx = cx + lw / 2 + 8 + fw / 2; fy = G.yLabel + oy + (lhN - G.fph) / 2; }
+        var fb = { x0: fx - fw / 2, x1: fx + fw / 2, y0: fy, y1: fy + G.fph + FLAG_TAIL };
+        rec.flag = { x: fx, y: fy, w: fw, h: G.fph, tail: FLAG_TAIL, text: rec.flagText };
+        texts.push(pt(ms, 'fg:' + t.id, rec.flagText, 'kf', pxT, 'monoB', fx, fy + G.fph / 2, 'middle', own, lim));
         flags.push(fb);
       }
-      rec.box = { x0: x0 - 3, x1: x1 + 3, y0: rim - 2, y1: base + 3 };
+      rec.box = { x0: cx - G.hw - 2, x1: cx + G.hw + 2, y0: rim - G.ry - 2, y1: base + G.bext + 1 };
     });
     var cl = null;
     if (sn.caption) {
@@ -322,7 +335,7 @@
     for (i = 0; i < L.texts.length; i++) {
       for (j = i + 1; j < L.texts.length; j++) if (hit(L.texts[i].box, L.texts[j].box, 0)) out.push('"' + L.texts[i].text + '" overlaps "' + L.texts[j].text + '"');
       if (L.texts[i].cls === 'kf' || L.texts[i].cls === 'km') {
-        if (L.texts[i].cls === 'km') { var tk = L.tanks.filter(function (q) { return q.id === L.texts[i].own; })[0]; if (tk && (L.texts[i].box.x0 < tk.x0 + 2 || L.texts[i].box.x1 > tk.x1 - 2)) out.push('"' + L.texts[i].text + '" is wider than its tank'); }
+        if (L.texts[i].cls === 'km') { var tk = L.tanks.filter(function (q) { return q.id === L.texts[i].own; })[0]; if (tk && (L.texts[i].box.x0 < tk.box.x0 + 2 || L.texts[i].box.x1 > tk.box.x1 - 2)) out.push('"' + L.texts[i].text + '" is wider than its tank'); }
         continue;
       }
       sol.forEach(function (s) { if (hit(L.texts[i].box, s.box, 0)) out.push('"' + L.texts[i].text + '" overlaps ' + s.what); });
@@ -381,11 +394,11 @@
     var G = L.G, g = { op: op, k: 1, Ht: G.Ht, tanks: [], pipes: [] };
     recs.forEach(function (r) {
       var t = r.t, s = r.st, y = t.base - s.frac * G.Ht;
-      g.tanks.push({ key: t.id, x0: t.x0, x1: t.x1, rim: t.rim, base: t.base, level: y, tone: t.tone, hot: s.hot, flash: s.flash, mark: t.markY !== undefined && s.markOp > 0.01 ? { y: s.markY, op: s.markOp } : null, op: s.op,
+      g.tanks.push({ key: t.id, tag: t.tag && t.markY !== undefined && s.markOp > 0.01 ? { x: t.cx, y: Math.max(t.rim + t.tag.h / 2 + 2, Math.min(t.base - t.tag.h / 2 - 2, s.markY + t.ry)), w: t.tag.w, h: t.tag.h, op: s.markOp } : null, x0: t.x0, x1: t.x1, cx: t.cx, rx: t.rx, ry: t.ry, hw: t.hw, hh: t.hh, pth: t.pth, rim: t.rim, base: t.base, level: y, tone: t.tone, hot: s.hot, flash: s.flash, mark: t.markY !== undefined && s.markOp > 0.01 ? { y: s.markY, op: s.markOp } : null, op: s.op,
         flag: t.flag && s.flagOp > 0.01 ? { x: t.flag.x, y: t.flag.y, w: t.flag.w, h: t.flag.h, tail: t.flag.tail, op: s.flagOp } : null });
-      [['in', t.inD, s.pin], ['out', t.outD, s.pout], ['feed', t.feedD, s.pfeed]].forEach(function (p) {
+      [['in', t.inD, s.pin, t.inCap], ['out', t.outD, s.pout, t.outCap], ['feed', t.feedD, s.pfeed, null]].forEach(function (p) {
         if (!p[1] || !p[2] || p[2].op < 0.01) return;
-        g.pipes.push({ key: p[0] + ':' + t.id, d: p[1], w: wOf(G, p[2].r), dry: !(p[2].r > 0), speed: speedOf(G, p[2].r), op: p[2].op * s.op, tone: t.tone });
+        g.pipes.push({ key: p[0] + ':' + t.id, cap: p[3], d: p[1], w: wOf(G, p[2].r), dry: !(p[2].r > 0), speed: speedOf(G, p[2].r), op: p[2].op * s.op, tone: t.tone });
       });
       if (s.spill > 0.01) t.spillD.forEach(function (d, i) { g.pipes.push({ key: 'sp' + i + ':' + t.id, d: d, w: SPILL_W, dry: false, speed: 70, op: s.spill * s.op, tone: 'error', spill: true }); });
     });

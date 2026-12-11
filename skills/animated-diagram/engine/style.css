@@ -741,27 +741,35 @@ li:not(:last-child) > .st::after { content: ""; position: absolute; left: 19px; 
 [data-style="blueprint"] .ft-sl { font-weight: 600; letter-spacing: .02em; }
 /* end stage subset */
 
-/* stage tank: stocks and flows. A tank with a level, pipes that carry marching dashes, a threshold line and a spike flag. The tone fills the liquid and the dashes, the numbers and the flag text carry the meaning. */
-.f-tank { pointer-events: none; }
+/* stage tank: stocks and flows in 3D. A glass cylinder on an isometric plinth, shaded tubes that carry marching dashes, a ring for the threshold and a spike flag. The light is the light of the board stage (left dark, right light). The tone fills the liquid and the dashes, the numbers and the flag text carry the meaning. */
+.f-tank { pointer-events: none; --b-top: #f4efe7; --b-l: #d9d1c4; --b-r: #e8e1d6; --b-board: #ece6dc; --b-ink: #1d1d1f; }
+[data-theme="dark"] .f-tank { --b-top: #e9e4dc; --b-l: #b9b2a6; --b-r: #cfc8bc; --b-board: #2a2e35; --b-ink: #ece9e3; }
 .tk, .tk-p { --tc: var(--accent); }
 [data-style="paper"] .tk.t-info, [data-style="paper"] .tk-p.t-info { --tc: var(--ac); }
 .tk.t-ok, .tk-p.t-ok { --tc: var(--ok); } .tk.t-error, .tk-p.t-error { --tc: var(--err); } .tk.t-warn, .tk-p.t-warn { --tc: var(--warn); } .tk.t-muted, .tk-p.t-muted { --tc: var(--muted); }
-.tk-v { fill: none; stroke: var(--text); stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; opacity: .92; }
-.tk-v.hot { stroke: var(--b-acc); stroke-width: 3.6; opacity: 1; }
+.tk-plt, .tk-pll, .tk-plr { stroke: var(--b-ink); stroke-width: 1.2; stroke-linejoin: round; }
+.tk-plt { fill: var(--b-board); } .tk-pll { fill: var(--b-l); } .tk-plr { fill: var(--b-r); }
+.tk-gb { fill: color-mix(in srgb, var(--b-r) 38%, transparent); } .tk-gs { stroke: none; opacity: .5; }
+.tk-in { fill: color-mix(in srgb, var(--b-ink) 22%, transparent); }
+.tk-v, .tk-r { fill: none; stroke: var(--text); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; opacity: .95; }
+.tk-v.hot, .tk-r.hot { stroke: var(--b-acc); stroke-width: 3.4; opacity: 1; }
 .tk-gl { fill: none; stroke: var(--b-acc); stroke-width: 13; stroke-linejoin: round; stroke-linecap: round; opacity: 0; }
-[data-style="paper"] .tk-l { fill: color-mix(in srgb, var(--tc) 42%, var(--pill-bg)); }
-[data-style="blueprint"] .tk-l { fill: color-mix(in srgb, var(--tc) 30%, transparent); }
-.tk-s { stroke: var(--tc); stroke-width: 2.6; }
-[data-style="paper"] .tk-s { stroke: var(--ink); stroke-width: 2; }
-.tk-m { stroke: var(--b-acc); stroke-width: 2.4; stroke-dasharray: 7 5; }
+[data-style="paper"] .tk-l { fill: color-mix(in srgb, var(--tc) 46%, var(--pill-bg)); }
+[data-style="blueprint"] .tk-l { fill: color-mix(in srgb, var(--tc) 34%, transparent); }
+.tk-ls { stroke: none; opacity: .75; }
+.tk-s { fill: color-mix(in srgb, var(--tc) 55%, #fff); stroke: var(--tc); stroke-width: 1.6; }
+[data-style="paper"] .tk-s { stroke: var(--ink); stroke-width: 1.4; }
+.tk-m { fill: none; stroke: var(--b-acc); stroke-width: 2.6; stroke-dasharray: 7 5; stroke-linecap: round; }
 .tk-fr, .tk-ft { fill: var(--b-acc-fill); }
-.tk-pw, .tk-pi, .tk-pd { fill: none; stroke-linejoin: round; stroke-linecap: butt; }
-.tk-pw { stroke: var(--text); opacity: .92; } .tk-pi { stroke: var(--pill-bg); }
-[data-style="blueprint"] .tk-pi { stroke: var(--stage); }
-.tk-pd { stroke: color-mix(in srgb, var(--tc) 72%, var(--text)); } .tk-p.dry .tk-pd { display: none; } .tk-p.spill .tk-pw { opacity: .55; }
+.tk-pw, .tk-pb, .tk-ph, .tk-pd { fill: none; stroke-linejoin: round; stroke-linecap: butt; }
+.tk-pw { stroke: var(--text); opacity: .92; } .tk-pb { stroke: var(--b-r); } .tk-ph { stroke: var(--b-top); opacity: .85; }
+[data-style="blueprint"] .tk-pb { stroke: color-mix(in srgb, var(--b-l) 55%, var(--stage)); } [data-style="blueprint"] .tk-ph { opacity: .45; }
+.tk-pd { stroke: color-mix(in srgb, var(--tc) 72%, var(--text)); } .tk-p.dry .tk-pd, .tk-p.dry .tk-ph { display: none; } .tk-p.spill .tk-pw { opacity: .55; }
+.tk-cap { stroke: var(--text); stroke-width: 1.6; fill: var(--b-l); } .tk-cap.mouth { fill: color-mix(in srgb, var(--text) 55%, var(--stage)); }
 .ft-kl { font-family: var(--f-name); fill: var(--head); font-weight: 700; } .ft-kv { fill: var(--head); font-weight: 800; } .ft-kr { fill: var(--text); font-weight: 700; }
 [data-style="blueprint"] .ft-kl { font-weight: 600; letter-spacing: .02em; }
-.ft-km { fill: var(--head); font-weight: 700; paint-order: stroke; stroke: var(--stage); stroke-width: 3.5px; stroke-linejoin: round; }
+.tk-tg { fill: var(--pill-bg); stroke: var(--b-acc); stroke-width: 1.6; rx: 6px; }
+.ft-km { fill: var(--head); font-weight: 700; }
 .ft-kf { fill: #fff; font-weight: 800; }
 /* end stage tank */
 
