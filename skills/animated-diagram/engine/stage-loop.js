@@ -241,6 +241,12 @@
   }
 
   /* ---------- the layout of a run ---------- */
+  // The text under a gauge: one line when it is short, else two, else three narrow lines. The fewest lines that fit a narrow column win.
+  function wrapLeft(text, px, ms) {
+    var tries = [[70, 1], [70, 2], [46, 3]], i, r;
+    for (i = 0; i < tries.length; i++) { r = wrap(text, tries[i][0], tries[i][1], function (t) { return ms(t, px, 'monoB'); }); if (r) return r; }
+    return [text];
+  }
   function bboxOf(pts) { var b = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 }; pts.forEach(function (p) { b.x0 = Math.min(b.x0, p[0]); b.y0 = Math.min(b.y0, p[1]); b.x1 = Math.max(b.x1, p[0]); b.y1 = Math.max(b.y1, p[1]); }); return b; }
   function pad(b, g) { return { x0: b.x0 - g, y0: b.y0 - g, x1: b.x1 + g, y1: b.y1 + g }; }
   // The parts of a run in order. Every step of a run lists the same parts: the geometry comes from the first step, the text sizes from all of them.
@@ -287,7 +293,7 @@
     function hasGauge(k) { for (var s2 = run.from; s2 <= run.to; s2++) if (M.steps[s2].sn.parts[k] && M.steps[s2].sn.parts[k].gauge) return true; return false; }
     function leftLines(k) { // the widest lines of the "left" texts of a part over the run, wrapped to 2 lines
       var w = 0, nl = 0, s2, q, ln;
-      for (s2 = run.from; s2 <= run.to; s2++) { q = M.steps[s2].sn.parts[k]; if (!q || !q.gauge || !q.left) continue; ln = wrap(q.left, 70, 2, function (t) { return ms(t, pxT, 'monoB'); }) || [q.left]; nl = Math.max(nl, ln.length); ln.forEach(function (t) { w = Math.max(w, ms(t, pxT, 'monoB')); }); }
+      for (s2 = run.from; s2 <= run.to; s2++) { q = M.steps[s2].sn.parts[k]; if (!q || !q.gauge || !q.left) continue; ln = wrapLeft(q.left, pxT, ms); nl = Math.max(nl, ln.length); ln.forEach(function (t) { w = Math.max(w, ms(t, pxT, 'monoB')); }); }
       return { w: w, n: nl };
     }
     parts.forEach(function (p, k) {
@@ -301,7 +307,7 @@
         var gx = c.x + cand[i][0], gy = c.y + cand[i][1], g = drawGauge(S, gx, gy, 1, 1, 1), gb = bboxOf(g.pts), bb = pad(gb, 3), cx0 = (gb.x0 + gb.x1) / 2;
         if (!clear(bb, null)) continue;
         [0, 14, 28].forEach(function (lo) { // the text stands right under the gauge; when a neighbour is in the way it steps down a little
-          var lab = ll.n ? { x0: cx0 - lw / 2, x1: cx0 + lw / 2, y0: gb.y1 + 4 + lo, y1: gb.y1 + 4 + lo + lh } : null;
+          var lx = Math.max(ox - Wmax / 2 + 3, Math.min(ox + Wmax / 2 - 3 - lw, cx0 - lw / 2)), lab = ll.n ? { x0: lx, x1: lx + lw, y0: gb.y1 + 4 + lo, y1: gb.y1 + 4 + lo + lh } : null; // under the gauge, kept inside the stage width
           if (!found && (!lab || clear(lab, null))) found = { x: gx, y: gy, bb: bb, lab: lab };
         });
       }
@@ -448,7 +454,7 @@
   function gaugeTexts(sn, G, ms, texts) {
     sn.parts.forEach(function (p, k) {
       var g = G.gauges[k]; if (!g || !g.lab || !p.gauge || !p.left) return;
-      var ln = wrap(p.left, 70, 2, function (t) { return ms(t, G.pxT, 'monoB'); }) || [p.left], cx = (g.lab.x0 + g.lab.x1) / 2;
+      var ln = wrapLeft(p.left, G.pxT, ms), cx = (g.lab.x0 + g.lab.x1) / 2;
       ln.forEach(function (t, q) { texts.push(textObj(ms, 'gl:' + p.id + (ln.length > 1 ? '#' + q : ''), t, 'pd', G.pxT, 'monoB', cx, g.lab.y0 + (q + 0.5) * G.lhT, p.id)); });
     });
   }
