@@ -481,7 +481,7 @@ Change the stage only when the idea changes. Keep bar `id`s the same across a ru
 <!-- stage dig -->
 ### dig
 
-The hole scene: a side view of the ground with one or two spots. Each spot has a pit, a dashed line down to a treasure chest and a label above the ground. One spot may have the digger, a figure at the bottom of its pit, with a thought bubble. Use it for one idea: how deep you dug does not move the treasure. It is for effort or money already spent against what is still to come.
+The hole scene, a 3D cut-away of the ground with one or two spots. The ground is a block of earth: the front face is the cut, with layers of soil on it, and the grass on top and the side of the block show its depth. Each spot has a pit cut into the block (you see its wall and its floor), a dashed line down to a treasure chest and a label above the ground. One spot may have the digger, a 3D figure at the bottom of its pit, with a flat thought bubble. Use it for one idea: how deep you dug does not move the treasure. It is for effort or money already spent against what is still to come.
 
 ```json
 "stage": { "type": "dig", "dugLabel": "dug so far", "thought": "If we buy, the $400k was wasted.", "spots": [
@@ -495,13 +495,14 @@ The hole scene: a side view of the ground with one or two spots. Each spot has a
 - At least one depth must be above 0. A spot with `dug` 0 and no digger shows a cross on the ground.
 - A run (consecutive `dig` steps with equal `unit`) shares one depth scale, so a chest keeps its place and the pit deepens toward it or past it. Keep the `id` of a spot equal across the run. A spot keeps its column or row.
 - Motion: the pit deepens, the digger goes down with it, the dashed line follows, the bubble pops. Give a later step a larger `dug` to show it.
+- The 3D look changes no field. The block takes a little width at the right for its side face, and the texts stay flat on the cut face, so no text lies on the grass or the side face. On a phone a long thought may lie over the side face.
 - Two spots stand side by side on a wide stage and one above the other on a phone, where the stage grows. A text with no room moves to the step panel, and the build prints a note.
 - Limits: 1 to 2 spots. `label` 24 characters. `dugText` and `leftText` 16. `prize` 24. `dugLabel` 16. `thought` 60, with words of 16 or fewer. `unit` 12.
 <!-- end stage dig -->
 <!-- stage panels -->
 ### panels
 
-Story panels: one to four people in a row, each with a figure, a speech bubble above it and a small name under it. One panel is lit. Use it for what people say: a dilemma, a counter-move, a conversation. It shows no numbers and no logic.
+Story panels in 3D: one to four people in a row. Each person is a simple 3D figure on a floor tile, and all the tiles stand on one big isometric floor slab with tile lines. A flat speech bubble stands above each figure and a small name under its tile. There is no card round a panel. One panel is lit: its tile takes the colour of its figure, its bubble has the strong frame and its words are strong. The slab always lies wholly inside the stage with a margin. When one shared slab cannot hold every tile inside the stage (a phone grid, or a wide row of many panels) each panel stands on a smaller slab of its own. Use it for what people say: a dilemma, a counter-move, a conversation. It shows no numbers and no logic.
 
 ```json
 "stage": { "type": "panels", "lit": 2, "panels": [
@@ -564,7 +565,7 @@ A road through time. Use it for a decision with a history: what lies behind you,
 <!-- stage scales -->
 ### scales
 
-A balance. Use it to weigh two sides: pros and cons, a trade-off, which side wins and why. Weights sit on two pans and the beam tips toward the heavier side. You set the tilt in `tips`. The engine never weighs a text.
+A solid balance in 3D. Use it to weigh two sides: pros and cons, a trade-off, which side wins and why. A shaded pillar stands on an isometric floor slab with tile lines. On a stage with room to spare the slab grows up behind the scales and down under them, so no empty band stays below the scene. The beam is a bar with thickness, the pans are shallow dishes and the weights are blocks. Weights sit on the two dishes and the beam tips toward the heavier side. You set the tilt in `tips`. The engine never weighs a text. The text of a weight lies flat on its front face.
 
 ```json
 {
@@ -585,6 +586,7 @@ A balance. Use it to weigh two sides: pros and cons, a trade-off, which side win
 - Steps of one run keep one pan size and one beam. Only the beam angle and the weights change. Give a weight an `id` and it keeps its place when it stays, and slides to the other pan when you move it there. A weight with no `id` is matched by its `text` and its pan.
 - Motion: the beam eases to the new tilt and the pans hang straight. A new weight drops onto its pan. A weight that goes falls away and fades. A step that follows a diagram starts level.
 - Use `hatched` or `outline` for a weight that looks heavy but must not count, such as a sunk cost. The pattern and the dashed edge carry the meaning, not the colour.
+- The 3D look changes no field. Every part has a flat front face and shows a top face and a right face. The depth takes a few pixels at the right of each dish, so a pan keeps that room inside the stage.
 - One composition for every width: the pans sit side by side and a long weight wraps into two lines on a phone. A label wraps into up to 3 lines. On a large stage the drawing and the text grow up to a cap. A caption with no room moves to the step panel.
 
 #### Struck weights and the ghost beam
@@ -609,7 +611,7 @@ Give a weight `"struck": true` to show that a reason is false. A red strike-thro
 <!-- stage pull -->
 ### pull
 
-A number line that shows a guess being pulled toward an anchor. Use it for a value that starts at a given number and moves away from it, but stops too soon: anchoring, a first offer, an opening estimate. Each row has a pin (the anchor) and a dot (the guess). The dot starts on the pin and slides toward the guess, easing out, so it visibly stops short. All rows share one axis, so two guesses can be compared by eye.
+A number line in 3D that shows a guess being pulled toward an anchor. Use it for a value that starts at a given number and moves away from it, but stops too soon: anchoring, a first offer, an opening estimate. On a wide stage the rails stand on an isometric floor slab. Each row is a rail. The anchor is a tall post and the guess is a squat puck that stands on the rail, and a band lies on the rail between them. The puck starts at the post and slides toward the guess, easing out, so it visibly stops short. All rows share one axis, so two guesses can be compared by eye.
 
 ```json
 {
@@ -630,12 +632,13 @@ A number line that shows a guess being pulled toward an anchor. Use it for a val
 - Fields: `type` (`"pull"`), `unit`, `min` and `max` (required numbers, `min` below `max`), `ticks`, `rows` (required), `gap` and `caption`.
 - `unit` is a short word of 12 characters or fewer. Tick labels show it after the number: `"%"` gives `50%`, `"ms"` gives `50 ms`. It also joins consecutive `pull` steps into one run (as in `bars`). The engine formats no other number.
 - `ticks`: up to 7 numbers inside `min` to `max`, in rising order. Without `ticks` the axis shows `min` and `max`.
-- A row has `label` (required), `id`, `anchor` and `guess` (both required). `anchor` and `guess` are marks: `{"value", "text", "tone"}`. `value` is a number from `min` to `max`. `text` is what the stage shows next to the mark, default the number. `tone`: `info`, `ok`, `error`, `warn` or `muted`. The anchor defaults to `warn` and the guess to `info`. The pin is a triangle and the guess a dot, so the meaning never rests on colour.
+- A row has `label` (required), `id`, `anchor` and `guess` (both required). `anchor` and `guess` are marks: `{"value", "text", "tone"}`. `value` is a number from `min` to `max`. `text` is what the stage shows next to the mark, default the number. `tone`: `info`, `ok`, `error`, `warn` or `muted`. The anchor defaults to `warn` and the guess to `info`. The anchor is a tall post and the guess a squat puck, so the meaning never rests on colour.
 - `gap` joins the guesses of two rows with a bracket and its text: `{"from": "low", "to": "high", "text": "20 points"}`. `from` and `to` are row ids (a row without `id` has its `label` as id). They must differ.
 - Limits: 1 to 3 rows. `label` 24 characters and no word over 14. Mark `text` 16. `gap.text` 40 and no word over 16. `caption` 90 and no word over 30. `unit` 12.
-- Layout: a wide stage puts the row labels in a column left of the lanes. A phone puts each label above its lane, and the axis spans the stage width. The anchor text stands above its pin and the guess text under its dot, so the two never meet. A dotted guide runs from each bracketed guess down to the bracket and stops short of any text. A text that would leave the stage is moved inside it. On a large stage the drawing and the text grow up to a cap. A caption with no room moves to the step panel, and the build prints a note.
-- Motion: row 1 plays first. The pin drops in, the dot appears on it, then the dot slides to the guess and slows down. Then row 2, and row 3. Then the guides run down, the bracket draws and its text fades in. A step takes about 1.4 seconds per row and 1 second for the gap. Reduced motion and `?step=N` show the end state. Replay plays it again.
-- Steps of one run (consecutive `pull` steps with equal `unit`): a row that keeps its `id` stays on screen and its pin and dot slide to the new values. A new row plays its entry. A step with another `unit` starts a new run: the old drawing fades away and the new one plays.
+- The floor slab is a big isometric diamond with side walls. It lies wholly inside the stage with a margin. On a wide stage the number line is as wide as the slab allows at its outer rails, so it is shorter than the stage. A phone has no slab, because no diamond that fits a phone can hold the rails: there the rails are thick slabs themselves.
+- Layout: a wide stage puts the row labels in a column left of the lanes. A phone puts each label above its lane, and the axis spans the stage width. The anchor text stands above its post and the guess text under its puck, so the two never meet. A dotted guide runs from each bracketed guess down to the bracket and stops short of any text. A text that would leave the stage is moved inside it. On a large stage the drawing and the text grow up to a cap. A caption with no room moves to the step panel, and the build prints a note.
+- Motion: row 1 plays first. The post drops in, the puck appears on it, then the puck slides to the guess and slows down, and the band stretches behind it. Then row 2, and row 3. Then the guides run down, the bracket draws and its text fades in. A step takes about 1.4 seconds per row and 1 second for the gap. Reduced motion and `?step=N` show the end state. Replay plays it again.
+- Steps of one run (consecutive `pull` steps with equal `unit`): a row that keeps its `id` stays on screen and its post and puck slide to the new values. A new row plays its entry. A step with another `unit` starts a new run: the old drawing fades away and the new one plays.
 - The text alternative reads each row ("Wheel at 10: starts at 10, stops at guess 25.") and the gap.
 <!-- end stage pull -->
 

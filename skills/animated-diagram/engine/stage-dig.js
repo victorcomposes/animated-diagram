@@ -119,7 +119,11 @@
   function geo(M, run, o, scr, area, v, mode, force) {
     var ms = measureOf(o), sl = slotsOf(M, run), n = sl.n, W = area.x1 - area.x0, finite = isFinite(area.y1) && area.y1 < 1e5, si, i, S = [], maxT = 0;
     var g = { v: v, mode: mode, n: n, slots: sl.of, S: S, px: { lb: Math.round(scr.name * v.ts), val: Math.round(scr.pill * v.ts), sec: Math.round(scr.sub * v.ts) } };
-    g.fw = Math.round(v.fh * 0.5); g.pw = g.fw + 22; g.ch = Math.max(20, Math.min(60, Math.round(v.fh * 0.42))); g.cw = Math.round(g.ch * 1.8);
+    // the 3D depth: the block of earth is gd deep (its top face runs up and to the right by gdx, gdy), the pit is cut pd deep into it, the chest is cd deep
+    g.gd = Math.round(v.fh * 0.36) + 6; g.gdx = Math.round(g.gd * 0.866); g.gdy = Math.round(g.gd * 0.5);
+    g.pd = Math.round(g.gd * 0.62); g.pdx = Math.round(g.pd * 0.866); g.pdy = Math.round(g.pd * 0.5); g.sx = Math.round(g.pdx / 2); g.sy = Math.round(g.pdy / 2); // sx, sy: the middle of the depth of the pit, where the digger, the dashed line and the chest stand
+    W -= g.gdx; // the right face of the earth takes this much of the stage width
+    g.fw = Math.round(v.fh * 0.5); g.pw = g.fw + 22; g.ch = Math.max(20, Math.min(60, Math.round(v.fh * 0.42))); g.cw = Math.round(g.ch * 1.8); g.cdx = Math.round(g.ch * 0.42); g.cdy = Math.round(g.ch * 0.24);
     g.lh = Math.round(g.px.lb * 1.3); g.th = Math.round(g.px.sec * 1.4);
     for (i = 0; i < n; i++) S.push({ head: false, dmin: Infinity, ruler: false, th: false, rtw: 0, lfW: 0, pzW: 0, lbW: 0, bw: 0, tot: 0 });
     for (si = run.from; si <= run.to; si++) {
@@ -138,14 +142,14 @@
     S.forEach(function (s, k) {
       var lw = Math.min(s.lbW, colW);
       s.le = Math.max(s.ruler ? g.pw / 2 + 22 + s.rtw : g.pw / 2, lw / 2, g.cw / 2);
-      s.re = Math.max(g.pw / 2, lw / 2, s.lfW + 12, g.cw / 2 + 10 + s.pzW, s.th ? g.pw / 2 + 26 + s.bw : 0);
+      s.re = Math.max(g.pw / 2 + g.pdx, lw / 2, s.lfW + 12 + g.sx, g.sx + g.cw / 2 + g.cdx + 10 + s.pzW, s.th ? g.pw / 2 + 26 + s.bw : 0);
       var cwid = s.le + s.re;
       if (cwid > colW + 0.5 && mode === 'wide' && !force) g.bad = 'a column is too narrow';
-      s.col = mode === 'wide' ? { x0: area.x0 + k * (colW + BLOCK_GAP), x1: area.x0 + k * (colW + BLOCK_GAP) + colW } : { x0: area.x0, x1: area.x1 };
+      s.col = mode === 'wide' ? { x0: area.x0 + k * (colW + BLOCK_GAP), x1: area.x0 + k * (colW + BLOCK_GAP) + colW } : { x0: area.x0, x1: area.x1 - g.gdx };
       s.pc = Math.round(cwid <= colW ? s.col.x0 + (colW - cwid) / 2 + s.le : s.col.x0 + Math.min(s.le, colW * 0.55));
       s.lbLines = Math.ceil(s.lbW / Math.max(1, colW - 4)) > 1 ? 2 : 1;
       s.head = s.dmin < 0.42 * maxT; // the digger stands above the ground in some step (its pit is shallower than the figure), so the room above the ground holds the figure
-      s.hd = s.lbLines * g.lh + 8 + (s.head ? v.fh : 18) + 4; // the label, a gap, the figure standing on the ground
+      s.hd = s.lbLines * g.lh + 8 + Math.max(s.head ? v.fh : 0, g.gdy + 6) + 4; // the label, a gap, the figure standing on the ground or the top face of the earth, whichever is taller
     });
     g.maxT = maxT;
     // vertical: wide - one ground for every column, the depth range fills what is left. tall - a block per slot, the blocks stack on one scale
@@ -165,8 +169,8 @@
     // the ground of each block: wide - one at the top, tall - one under the other
     var dy = o.screen === 'phone' || !finite ? 0 : Math.max(0, Math.floor((avail - g.used) * 0.4)), y = area.y0 + dy;
     g.grounds = [];
-    if (mode === 'wide') { g.grounds.push({ x0: area.x0, x1: area.x1, y: y + g.hd, y1: y + g.used }); S.forEach(function (s) { s.gy = y + g.hd; }); }
-    else S.forEach(function (s) { var h = s.hd + s.tot * g.k + SLACK + tail; s.gy = y + s.hd; g.grounds.push({ x0: area.x0, x1: area.x1, y: s.gy, y1: y + h }); y += h + BLOCK_GAP; });
+    if (mode === 'wide') { g.grounds.push({ x0: area.x0, x1: area.x1 - g.gdx, y: y + g.hd, y1: y + g.used, gdx: g.gdx, gdy: g.gdy }); S.forEach(function (s) { s.gy = y + g.hd; }); }
+    else S.forEach(function (s) { var h = s.hd + s.tot * g.k + SLACK + tail; s.gy = y + s.hd; g.grounds.push({ x0: area.x0, x1: area.x1 - g.gdx, y: s.gy, y1: y + h, gdx: g.gdx, gdy: g.gdy }); y += h + BLOCK_GAP; });
     return g;
   }
 
@@ -182,21 +186,22 @@
     sn.spots.forEach(function (sp) {
       var S = g.S[slot[sp.id]], pc = S.pc, gy = S.gy, xr = pc - g.pw / 2 - 12;
       // the chest sits at the total depth, so it stays still while dug + left stays equal; the minimum pit and gap only move the floor
-      var cTop = gy + Math.max((sp.dug + sp.left) * g.k, (sp.dug > 0 ? PIT_MIN : 0) + (sp.left > 0 ? GAP_MIN : 0));
-      var floor = sp.left > 0 ? Math.min(gy + (sp.dug > 0 ? Math.max(PIT_MIN, sp.dug * g.k) : 0), cTop - GAP_MIN) : cTop, pit = floor - gy, gap = cTop - floor;
-      var s = { id: sp.id, slot: slot[sp.id], pc: pc, pw: g.pw, gy: gy, fw: g.fw, fh: v.fh, cw: g.cw, ch: g.ch, floor: floor, cTop: cTop, d0: floor + 4, d1: gap > 0 ? cTop : floor + 4, fig: sp.digger ? 1 : 0, mark: sp.dug <= 0 && !sp.digger ? 1 : 0, xr: xr, th: 0, bx: 0, by: 0, bw: 0, bh: 0, hx: 0, hy: 0, bl: [] };
+      var cTop = gy + Math.max((sp.dug + sp.left) * g.k, (sp.dug > 0 ? PIT_MIN : 0) + (sp.left > 0 ? GAP_MIN + g.cdy : 0));
+      var floor = sp.left > 0 ? Math.min(gy + (sp.dug > 0 ? Math.max(PIT_MIN, sp.dug * g.k) : 0), cTop - GAP_MIN - g.cdy) : cTop, pit = floor - gy, gap = cTop - floor;
+      var sx = g.sx, sy = g.sy, ax = pc + sx;
+      var s = { id: sp.id, slot: slot[sp.id], pc: pc, pw: g.pw, gy: gy, fw: g.fw, fh: v.fh, cw: g.cw, ch: g.ch, gdx: g.gdx, gdy: g.gdy, pdx: g.pdx, pdy: g.pdy, cdx: g.cdx, cdy: g.cdy, sx: sx, sy: sy, ax: ax, floor: floor, cTop: cTop, d0: floor + 4, d1: gap > 0 ? cTop - g.cdy : floor + 4, fig: sp.digger ? 1 : 0, mark: sp.dug <= 0 && !sp.digger ? 1 : 0, xr: xr, th: 0, bx: 0, by: 0, bw: 0, bh: 0, hx: 0, hy: 0, bl: [] };
       spots.push(s);
-      if (pit > 0) { solids.push({ k: 'pit', id: sp.id, box: { x0: pc - g.pw / 2, x1: pc + g.pw / 2, y0: gy, y1: floor } }); solids.push({ k: 'ruler', id: sp.id, box: { x0: xr - 6, x1: xr + 6, y0: gy, y1: floor } }); }
-      if (sp.digger) solids.push({ k: 'fig', id: sp.id, box: { x0: pc - g.fw / 2, x1: pc + g.fw / 2, y0: floor - v.fh, y1: floor } });
-      if (s.mark) solids.push({ k: 'mark', id: sp.id, box: { x0: pc - 8, x1: pc + 8, y0: gy - 16, y1: gy } });
-      if (gap > 0) solids.push({ k: 'dash', id: sp.id, box: { x0: pc - 2, x1: pc + 2, y0: floor + 4, y1: cTop } });
-      solids.push({ k: 'chest', id: sp.id, box: { x0: pc - g.cw / 2, x1: pc + g.cw / 2, y0: cTop, y1: cTop + g.ch } });
+      if (pit > 0) { solids.push({ k: 'pit', id: sp.id, box: { x0: pc - g.pw / 2, x1: pc + g.pw / 2 + g.pdx, y0: gy - g.pdy, y1: floor } }); solids.push({ k: 'ruler', id: sp.id, box: { x0: xr - 6, x1: xr + 6, y0: gy, y1: floor } }); }
+      if (sp.digger) solids.push({ k: 'fig', id: sp.id, box: { x0: pc + sx - g.fw / 2, x1: pc + sx + g.fw / 2, y0: floor - sy - v.fh, y1: floor - sy } });
+      if (s.mark) solids.push({ k: 'mark', id: sp.id, box: { x0: pc + g.gdx / 2 - 8, x1: pc + g.gdx / 2 + 8, y0: gy - g.gdy / 2 - 8, y1: gy - g.gdy / 2 + 8 } });
+      if (gap > 0) solids.push({ k: 'dash', id: sp.id, box: { x0: ax - 2, x1: ax + 2, y0: floor + 4, y1: cTop - g.cdy } });
+      solids.push({ k: 'chest', id: sp.id, box: { x0: ax - g.cw / 2, x1: ax + g.cw / 2 + g.cdx, y0: cTop - g.cdy, y1: cTop + g.ch } });
     });
     // the label above each spot, the ruler words, the value still to dig, the prize
     sn.spots.forEach(function (sp, i) {
       var S = g.S[slot[sp.id]], s = spots[i], cw = S.col.x1 - S.col.x0, lines = wrap(ms, sp.label, cw - 4, px.lb, 'name', 2) || [sp.label], w = 0;
       lines.forEach(function (l) { w = Math.max(w, ms(l, px.lb, 'name')); });
-      var cx = Math.max(S.col.x0 + w / 2, Math.min(S.col.x1 - w / 2, s.pc)), bot = S.gy - (S.head ? v.fh : 18) - 8, top = bot - lines.length * g.lh, tt = [];
+      var cx = Math.max(S.col.x0 + w / 2, Math.min(S.col.x1 - w / 2, s.pc)), bot = S.gy - Math.max(S.head ? v.fh : 0, g.gdy + 6) - 8, top = bot - lines.length * g.lh, tt = [];
       lines.forEach(function (l, k) { tt.push(T(ms, 'd:' + sp.id + ':lb' + k, l, 'l', px.lb, 'name', cx, top + g.lh * (k + 0.5), 'middle', sp.id)); });
       place(tt, 9, sp);
     });
@@ -211,12 +216,12 @@
       }
       if (sp.leftText && sp.left > 0) {
         // beside the dashed line; when that line is shorter than the text, right of the chest and just above it (the prize is level with the chest)
-        var short = s.d1 - s.d0 < 2 * vh, lx = short ? s.pc + g.cw / 2 + 10 : s.pc + 12, lf = wrap(ms, sp.leftText, S.col.x1 - lx, px.val, 'monoB', 2);
-        if (lf) { var mid = short ? s.cTop - 1 - lf.length * vh / 2 : (s.d0 + s.d1) / 2; place(lf.map(function (l, k) { return T(ms, 'd:' + sp.id + ':lf' + k, l, 'v', px.val, 'monoB', lx, mid + (k - (lf.length - 1) / 2) * vh, 'start', sp.id); }), 4, sp); }
+        var short = s.d1 - s.d0 < 2 * vh, lx = short ? s.ax + g.cw / 2 + g.cdx + 10 : s.ax + 12, lf = wrap(ms, sp.leftText, S.col.x1 - lx, px.val, 'monoB', 2);
+        if (lf) { var mid = short ? s.cTop - g.cdy - 1 - lf.length * vh / 2 : (s.d0 + s.d1) / 2; place(lf.map(function (l, k) { return T(ms, 'd:' + sp.id + ':lf' + k, l, 'v', px.val, 'monoB', lx, mid + (k - (lf.length - 1) / 2) * vh, 'start', sp.id); }), 4, sp); }
         else dropped.push({ kind: 'note', row: sp.label, text: sp.leftText });
       }
       if (sp.prize) {
-        var px0 = s.pc + g.cw / 2 + 10, pz = wrap(ms, sp.prize, S.col.x1 - px0, px.sec, 'mono', 2);
+        var px0 = s.ax + g.cw / 2 + g.cdx + 10, pz = wrap(ms, sp.prize, S.col.x1 - px0, px.sec, 'mono', 2);
         if (pz) place(pz.map(function (l, k) { return T(ms, 'd:' + sp.id + ':pz' + k, l, 'dp', px.sec, 'mono', px0, s.cTop + g.ch / 2 + (k - (pz.length - 1) / 2) * lh, 'start', sp.id); }), 3, sp);
         else dropped.push({ kind: 'note', row: sp.label, text: sp.prize });
       }
@@ -225,16 +230,17 @@
     var di = -1; sn.spots.forEach(function (sp, i) { if (sp.digger) di = i; });
     if (sn.thought && di >= 0) {
       var sp = sn.spots[di], S = g.S[slot[sp.id]], s = spots[di], tp = px.sec, tlh = g.th, bx = s.pc + g.pw / 2 + 26, maxW = Math.min(200 * v.ts, S.col.x1 - bx), lines = maxW > 70 ? wrap(ms, sn.thought, maxW - 20, tp, 'monoB', 5) : null;
+      if (!lines && g.mode === 'tall') { maxW = Math.min(200 * v.ts, S.col.x1 + g.gdx - bx); lines = maxW > 70 ? wrap(ms, sn.thought, maxW - 20, tp, 'monoB', 5) : null; } // on a phone the bubble may lie over the right face of the earth when its words need the room
       if (!lines) dropped.push({ kind: 'note', row: sp.label, text: sn.thought });
       else {
         var bw = 0; lines.forEach(function (l) { bw = Math.max(bw, ms(l, tp, 'monoB') + 20); });
-        var bh = lines.length * tlh + 14, hy = s.floor - v.fh + 0.17 * v.fh, lo = S.gy + 8 + bh / 2, found = false, cands = [lo], y;
+        var bh = lines.length * tlh + 14, hy = s.floor - s.sy - v.fh + 0.17 * v.fh, lo = S.gy + 8 + bh / 2, found = false, cands = [lo], y;
         for (y = lo; y <= Math.max(lo, s.floor - bh / 2 + 6); y += 8) cands.push(y);
         for (var c = 0; c < cands.length && !found; c++) {
           var bb = { x0: bx, x1: bx + bw, y0: cands[c] - bh / 2, y1: cands[c] + bh / 2 };
           if (bb.x1 > area.x1 + 0.5 || bb.y1 > area.y1 + 0.5) continue;
           if (solids.some(function (q) { return hit(bb, q.box); }) || tl.some(function (q) { return hit(bb, q.box); })) continue;
-          found = true; s.th = 1; s.bx = bx; s.by = bb.y0; s.bw = bw; s.bh = bh; s.hx = s.pc + 0.1 * v.fh; s.hy = hy;
+          found = true; s.th = 1; s.bx = bx; s.by = bb.y0; s.bw = bw; s.bh = bh; s.hx = s.ax + 0.1 * v.fh; s.hy = hy;
           solids.push({ k: 'bub', id: sp.id, box: bb });
           lines.forEach(function (l, k) { texts.push(T(ms, 'd:' + sp.id + ':th' + k, l, 'dt', tp, 'monoB', bx + 10, bb.y0 + 7 + tlh * (k + 0.5), 'start', sp.id)); });
         }

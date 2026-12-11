@@ -532,7 +532,7 @@ li:not(:last-child) > .st::after { content: ""; position: absolute; left: 19px; 
 .ft-v { fill: var(--head); font-weight: 700; }
 .ft-n, .ft-c { fill: var(--muted); }
 .ft-s { fill: var(--muted); font-weight: 700; }
-.ft-g { fill: var(--text); font-weight: 700; } /* a group heading: as strong as the row labels */
+.ft-g { fill: var(--text); font-weight: 700; paint-order: stroke; stroke: var(--stage); stroke-width: 4px; stroke-linejoin: round; } /* a group heading: as strong as the row labels. The halo keeps a floor edge from running through a letter */
 .ft-r { fill: var(--text); } /* the two readings of a lens: a hollow dot and plain text, the one on show has a filled dot and a bold --head name. Not links: no underline */
 .ft-ro { fill: var(--head); font-weight: 700; }
 .fz { stroke: var(--text); stroke-width: 1.6; opacity: .8; }
@@ -582,7 +582,22 @@ li:not(:last-child) > .st::after { content: ""; position: absolute; left: 19px; 
 [data-style="blueprint"] .fg { stroke: var(--line); stroke-width: 1.6; }
 .ft-ps { fill: var(--head); font-weight: 700; } /* what the lit person says */
 .ft-pu { fill: color-mix(in srgb, var(--muted) 62%, var(--text)); } /* what an unlit person says: muted text, never faded. Mixed toward --text so it keeps 4.5:1 on the stage in all four pairs */
-.ft-pw { fill: var(--text); font-weight: 700; } /* the name under a figure */
+.ft-pw { fill: var(--text); font-weight: 700; paint-order: stroke; stroke: var(--stage); stroke-width: 4px; stroke-linejoin: round; } /* the name under a figure */
+/* the 3D figures of the panels: a shaded pawn (a cone and a sphere) on an isometric floor tile. The tile of the lit panel takes the colour of its figure. The light is the light of the board stage (top lightest, left darkest). The .fg rules above stay: the path stage draws its walker with them. */
+.f-panels { --b-top: #f4efe7; --b-l: #d9d1c4; --b-r: #e8e1d6; --b-board: #ece6dc; --b-ink: #1d1d1f; --fp-ln: var(--text); }
+[data-theme="dark"] .f-panels { --b-top: #e9e4dc; --b-l: #b9b2a6; --b-r: #cfc8bc; --b-board: #2a2e35; --b-ink: #ece9e3; }
+[data-style="paper"] .f-panels { --fp-ln: var(--ink); } [data-style="blueprint"] .f-panels { --fp-ln: var(--line); }
+.f-panels path, .f-panels ellipse, .f-panels circle { stroke-linejoin: round; }
+.fp-fT, .fp-fL, .fp-fR { stroke: var(--b-ink); stroke-width: 1.2; }
+.fp-fT { fill: var(--b-board); } .fp-fL { fill: var(--b-l); } .fp-fR { fill: var(--b-r); }
+.fp-fG { fill: none; stroke: var(--b-ink); stroke-width: 1; opacity: .14; }
+.fp-r, .fp-rl, .fp-sh { display: none; } /* the cards are gone: the floor slab holds the panels, and the lit panel shows by its tile, its bubble frame and its figure */
+.fp-ft, .fp-fl, .fp-fr { stroke: var(--b-ink); stroke-width: 1.2; }
+.fp-ft { fill: var(--b-board); } .fp-fl { fill: var(--b-l); } .fp-fr { fill: var(--b-r); }
+.fp-flt { fill: color-mix(in srgb, var(--ac) 55%, var(--b-board)); stroke: var(--b-ink); stroke-width: 1.2; opacity: 0; }
+.fp-fb, .fp-fh { stroke: var(--fp-ln); stroke-width: 1.8; }
+.fp-fb { fill: var(--br); } .fp-fh { fill: var(--bt); }
+.fp-fs { stroke: none; } .fp-fsh { fill: #000; opacity: .28; stroke: none; }
 /* end stage panels */
 /* stage line */
 .fl-p { --tc: var(--accent); fill: none; stroke: var(--tc); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
@@ -638,74 +653,94 @@ li:not(:last-child) > .st::after { content: ""; position: absolute; left: 19px; 
 [data-style="paper"] .pl-head { fill: color-mix(in srgb, var(--warn) 55%, var(--stroke)); stroke: color-mix(in srgb, var(--warn) 55%, var(--stroke)); }
 [data-style="paper"] .pp.k-pull .pp-r { stroke: color-mix(in srgb, var(--warn) 55%, var(--stroke)); }
 /* end stage path */
-/* stage dig */
-.fd-earth { fill: var(--panel-2); }
-.fd-gl { stroke: var(--text); stroke-width: 2; }
-[data-style="paper"] .fd-gl { stroke: var(--ink); stroke-width: 2.4; }
-[data-style="blueprint"] .fd-gl { stroke: var(--line); stroke-width: 1.6; }
-.fd-pit { fill: var(--stage); }
-.fd-cv { stroke: var(--stage); stroke-width: 5; }
-.fd-pw, .fd-x { fill: none; stroke-linejoin: round; stroke-linecap: round; }
-[data-style="paper"] .fd-pw, [data-style="paper"] .fd-x { stroke: var(--ink); stroke-width: 2.4; }
-[data-style="blueprint"] .fd-pw, [data-style="blueprint"] .fd-x { stroke: var(--line); stroke-width: 1.8; }
-.fd-x { stroke-width: 3; }
-.fd-rl { fill: none; stroke: var(--muted); stroke-width: 2; }
+/* stage dig: a 3D cut-away of the ground. The front face is the cut, with four layers of soil. The top face (grass) and the right face run up and to the right. A pit is a notch with a left wall, a back wall and a floor. The chest is a box and the digger a shaded pawn. The soil colours are earth tones mixed into the stage panel, so the texts that lie on the cut stay readable in both themes. */
+.f-dig { --fd-ln: var(--text); --c0: color-mix(in srgb, #7a5236 36%, var(--panel-2)); --c1: color-mix(in srgb, #a8794f 28%, var(--panel-2)); --c2: color-mix(in srgb, #b89a6e 26%, var(--panel-2)); --c3: color-mix(in srgb, #8a8f99 28%, var(--panel-2)); }
+[data-style="paper"] .f-dig { --fd-ln: var(--ink); } [data-style="blueprint"] .f-dig { --fd-ln: var(--line); }
+.f-dig path, .f-dig ellipse, .f-dig circle { stroke-linejoin: round; }
+.fd-b0 { fill: var(--c0); } .fd-b1 { fill: var(--c1); } .fd-b2 { fill: var(--c2); } .fd-b3 { fill: var(--c3); }
+.fd-r0 { fill: color-mix(in srgb, var(--c0) 74%, #000); } .fd-r1 { fill: color-mix(in srgb, var(--c1) 74%, #000); } .fd-r2 { fill: color-mix(in srgb, var(--c2) 74%, #000); } .fd-r3 { fill: color-mix(in srgb, var(--c3) 74%, #000); }
+.fd-top { fill: color-mix(in srgb, var(--ok) 34%, var(--panel-2)); }
+.fd-ly { fill: none; stroke: var(--text); stroke-width: 1; opacity: .22; }
+.fd-gl { fill: none; stroke: var(--fd-ln); stroke-width: 2; stroke-linejoin: round; }
+[data-style="paper"] .fd-gl { stroke-width: 2.4; } [data-style="blueprint"] .fd-gl { stroke-width: 1.6; }
+.fd-pb { fill: color-mix(in srgb, var(--c1) 50%, #000); } .fd-pl { fill: color-mix(in srgb, var(--c1) 66%, #000); } .fd-pf { fill: color-mix(in srgb, var(--c1) 80%, #000); }
+.fd-pe { fill: none; stroke: var(--fd-ln); stroke-width: 1.2; opacity: .7; }
+.fd-pw { fill: none; stroke: var(--fd-ln); stroke-width: 2; stroke-linejoin: round; }
+[data-style="paper"] .fd-pw { stroke-width: 2.4; } [data-style="blueprint"] .fd-pw { stroke-width: 1.8; }
+.fd-x { fill: none; stroke: var(--fd-ln); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.fd-rl { fill: none; stroke: var(--text); stroke-width: 2; opacity: .75; }
 .fd-ds { fill: none; stroke: var(--ok); stroke-width: 2.6; stroke-dasharray: 6 5; } /* the part still to dig */
 [data-style="paper"] .fd-ds { stroke: color-mix(in srgb, var(--ok) 55%, var(--stroke)); } /* mixed with --stroke so it keeps 3:1 on the light paper stage */
-.fd-cr { rx: 4px; }
-[data-style="paper"] .fd-cr { fill: color-mix(in srgb, var(--warn) 62%, var(--pill-bg)); stroke: var(--ink); stroke-width: 2.4; }
-[data-style="blueprint"] .fd-cr { fill: color-mix(in srgb, var(--warn) 30%, transparent); stroke: var(--warn); stroke-width: 1.6; }
-.fd-cl { fill: none; stroke-width: 2; }
-[data-style="paper"] .fd-cl { stroke: var(--ink); } [data-style="blueprint"] .fd-cl { stroke: var(--warn); }
+.fd-cr, .fd-ct, .fd-cs { stroke: var(--fd-ln); stroke-width: 2; stroke-linejoin: round; }
+[data-style="paper"] .fd-cr, [data-style="paper"] .fd-ct, [data-style="paper"] .fd-cs { stroke-width: 2.4; } [data-style="blueprint"] .fd-cr, [data-style="blueprint"] .fd-ct, [data-style="blueprint"] .fd-cs { stroke: var(--warn); stroke-width: 1.6; }
+.fd-cr { fill: color-mix(in srgb, var(--warn) 62%, var(--pill-bg)); } .fd-ct { fill: color-mix(in srgb, var(--warn) 40%, #fff); } .fd-cs { fill: color-mix(in srgb, var(--warn) 62%, #000); }
+[data-style="blueprint"] .fd-cr { fill: color-mix(in srgb, var(--warn) 34%, var(--stage)); } [data-style="blueprint"] .fd-ct { fill: color-mix(in srgb, var(--warn) 22%, var(--stage)); } [data-style="blueprint"] .fd-cs { fill: color-mix(in srgb, var(--warn) 22%, #000); }
+.fd-cl { fill: none; stroke-width: 2; stroke: var(--fd-ln); } [data-style="blueprint"] .fd-cl { stroke: var(--warn); }
+.fd-ck { fill: var(--fd-ln); } [data-style="blueprint"] .fd-ck { fill: var(--warn); }
+.fd-fb, .fd-fh { fill: var(--bt); stroke: var(--fd-ln); stroke-width: 1.8; stroke-linejoin: round; }
+.fd-fb { fill: var(--br); }
+.fd-fs { stroke: none; } .fd-fsh { fill: #000; opacity: .28; stroke: none; }
 .fd-bp, .fd-bd { fill: var(--pill-bg); stroke: var(--muted); stroke-width: 1.6; stroke-linejoin: round; }
 .ft-dl, .ft-dp { fill: var(--text); } /* the words beside the ruler and the prize sit on the ground: plain text, not muted */
 .ft-dt { fill: var(--head); font-weight: 700; } /* what the digger thinks */
 /* end stage dig */
-/* stage scales */
-.f-scales { pointer-events: none; }
-.sc { --tc: var(--accent); }
+/* stage scales: a solid balance in 3D. The pillar is a shaded cylinder on an isometric floor slab. The beam, the dishes and the weights are blocks with a flat front face (the text lies on it), a top face and a right face. The light is the light of the board stage (top lightest, front darkest). A weight keeps its tone on the front face, and the top and right faces are lighter and darker mixes of it. */
+.f-scales { pointer-events: none; --b-top: #f4efe7; --b-l: #d9d1c4; --b-r: #e8e1d6; --b-board: #ece6dc; --b-ink: #1d1d1f; }
+[data-theme="dark"] .f-scales { --b-top: #e9e4dc; --b-l: #b9b2a6; --b-r: #cfc8bc; --b-board: #2a2e35; --b-ink: #ece9e3; }
+.f-scales path, .f-scales ellipse, .f-scales circle { stroke-linejoin: round; }
+.sc { --tc: var(--accent); --wf: color-mix(in srgb, var(--tc) 22%, var(--pill-bg)); }
 [data-style="paper"] .sc.t-info { --tc: var(--ac); }
 .sc.t-ok { --tc: var(--ok); } .sc.t-error { --tc: var(--err); } .sc.t-warn { --tc: var(--warn); } .sc.t-muted { --tc: var(--muted); }
-.sc-base { fill: var(--text); rx: 3px; }
-.sc-post, .sc-bm { stroke: var(--text); stroke-linecap: round; }
-.sc-post { stroke-width: 5; }
-.sc-bm { stroke-width: 5; }
-.sc-pv { fill: var(--text); }
+[data-style="blueprint"] .sc { --wf: color-mix(in srgb, var(--tc) 14%, var(--panel-2)); }
+.sc-ft, .sc-fl, .sc-fr, .sc-fe, .sc-post, .sc-br, .sc-bt, .sc-bm, .sc-pv, .sc-pc, .sc-pr2, .sc-pt2, .sc-pi, .sc-pf { stroke: var(--b-ink); stroke-width: 1.2; }
+.sc-ft { fill: var(--b-board); } .sc-fl { fill: var(--b-l); } .sc-fr { fill: var(--b-r); }
+.sc-fe { fill: var(--b-top); }
+.sc-fgr { fill: none; stroke: var(--b-ink); stroke-width: 1; opacity: .16; }
+.sc-post { fill: var(--b-r); } .sc-ps2 { stroke: none; }
+.sc-bm { fill: var(--b-l); } .sc-bt { fill: var(--b-top); } .sc-br { fill: var(--b-r); }
+.sc-pv { fill: var(--b-top); } .sc-pc { fill: var(--b-ink); }
+.sc-pf { fill: var(--b-l); } .sc-pt2 { fill: var(--b-top); } .sc-pr2 { fill: var(--b-r); }
+.sc-pi { fill: color-mix(in srgb, var(--b-l) 70%, var(--b-ink)); stroke-width: .8; }
 .sc-st { fill: none; stroke: var(--text); stroke-width: 1.6; stroke-linejoin: round; opacity: .8; }
-.sc-pr { rx: 3px; }
-.sc-ps { rx: 3px; fill: var(--ink); }
-[data-style="paper"] .sc-pr { fill: var(--pill-bg); stroke: var(--ink); stroke-width: 2.4; }
-[data-style="blueprint"] .sc-pr { fill: var(--panel-2); stroke: var(--text); stroke-width: 1.6; }
-[data-style="blueprint"] .sc-ps, [data-style="blueprint"] .sc-ws { display: none; }
-.sc-wr { rx: 5px; }
-.sc-ws { rx: 5px; fill: var(--ink); }
-[data-style="paper"] .sc-wr { fill: color-mix(in srgb, var(--tc) 22%, var(--pill-bg)); stroke: var(--stroke); stroke-width: 2.2; }
-[data-style="blueprint"] .sc-wr { rx: 2px; fill: color-mix(in srgb, var(--tc) 14%, var(--panel-2)); stroke: var(--tc); stroke-width: 1.4; }
+.sc-st.sc-sb { stroke-width: 1.2; opacity: .35; }
+.sc-wr, .sc-wt, .sc-wd { stroke-linejoin: round; stroke-width: 1.2; }
+.sc-wr { fill: var(--wf); stroke: var(--b-ink); }
+.sc-wt { fill: color-mix(in srgb, var(--wf) 55%, #fff); stroke: var(--b-ink); }
+.sc-wd { fill: color-mix(in srgb, var(--wf) 78%, #000); stroke: var(--b-ink); }
+[data-style="paper"] .sc-wr, [data-style="paper"] .sc-wt, [data-style="paper"] .sc-wd { stroke-width: 1.8; }
+[data-style="blueprint"] .sc-wr, [data-style="blueprint"] .sc-wt, [data-style="blueprint"] .sc-wd { stroke: var(--tc); stroke-width: 1.4; }
 .sc-wh { fill: url(#f-hatch); display: none; }
 .sc.l-hatched .sc-wh { display: block; }
-.sc.l-hatched .sc-wr, .sc.l-outline .sc-wr { fill: var(--panel-2); stroke: var(--muted); stroke-width: 2; stroke-dasharray: 5 4; }
-.sc.l-outline .sc-wr { fill: var(--stage); }
-.sc.l-hatched .sc-ws, .sc.l-outline .sc-ws { display: none; }
-.sc-bk { fill: var(--stage); rx: 5px; }
+.sc.l-hatched .sc-wr, .sc.l-hatched .sc-wt, .sc.l-hatched .sc-wd, .sc.l-outline .sc-wr, .sc.l-outline .sc-wt, .sc.l-outline .sc-wd { stroke: var(--muted); stroke-width: 2; stroke-dasharray: 5 4; }
+.sc.l-hatched .sc-wr, .sc.l-hatched .sc-wt, .sc.l-hatched .sc-wd { fill: var(--panel-2); }
+.sc.l-outline .sc-wr, .sc.l-outline .sc-wt, .sc.l-outline .sc-wd { fill: var(--stage); }
+.sc-bk { fill: var(--stage); }
 .sc-sk { stroke: var(--err); stroke-width: 3.2; stroke-linecap: round; fill: none; }
-.sc-gh { stroke: var(--text); stroke-width: 3; stroke-dasharray: 7 6; stroke-linecap: round; opacity: .5; }
+.sc-gh { fill: none; stroke: var(--text); stroke-width: 2.4; stroke-dasharray: 7 6; stroke-linecap: round; opacity: .5; }
 .ft-gh { fill: var(--text); font-weight: 700; paint-order: stroke; stroke: var(--stage); stroke-width: 4px; stroke-linejoin: round; } /* the words by the ghost beam */
 /* end stage scales */
-/* stage pull */
-.f-pull { pointer-events: none; }
-.pu { --tc: var(--accent); }
+/* stage pull: a number line in 3D. Each lane is a rail with a top face, the anchor is a tall post and the guess a squat puck (shaded cylinders), the trail is a band that lies on the rail. The light is the light of the board stage (top lightest, front darkest). The tone fills the post, the puck and the band. */
+.f-pull { pointer-events: none; --b-top: #f4efe7; --b-l: #d9d1c4; --b-r: #e8e1d6; --b-board: #ece6dc; --b-ink: #1d1d1f; }
+[data-theme="dark"] .f-pull { --b-top: #e9e4dc; --b-l: #b9b2a6; --b-r: #cfc8bc; --b-board: #2a2e35; --b-ink: #ece9e3; }
+.f-pull path, .f-pull ellipse { stroke-linejoin: round; }
+.pu { --tc: var(--accent); --tcf: color-mix(in srgb, var(--tc) 62%, var(--pill-bg)); }
 [data-style="paper"] .pu.t-info { --tc: var(--ac); }
 .pu.t-ok { --tc: var(--ok); } .pu.t-error { --tc: var(--err); } .pu.t-warn { --tc: var(--warn); } .pu.t-muted { --tc: var(--muted); }
+[data-style="blueprint"] .pu { --tcf: color-mix(in srgb, var(--tc) 40%, var(--stage)); }
+.pu-fT, .pu-fL, .pu-fR { stroke: var(--b-ink); stroke-width: 1.2; }
+.pu-fT { fill: var(--b-board); } .pu-fL { fill: var(--b-l); } .pu-fR { fill: var(--b-r); }
+.pu-fG { fill: none; stroke: var(--b-ink); stroke-width: 1; opacity: .14; }
 .pu-gr { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 5; opacity: .4; }
-.pu-ln { fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; opacity: .55; }
-.pu-ax { fill: none; stroke: var(--text); stroke-width: 2; stroke-linecap: round; opacity: .85; }
 .pu-gd { fill: none; stroke: var(--text); stroke-width: 2; stroke-dasharray: 0.1 5; stroke-linecap: round; opacity: .8; }
-.pu-tr { stroke: color-mix(in srgb, var(--tc) 55%, var(--stage)); stroke-width: 5; stroke-linecap: round; }
-.pu-pn, .pu-dt { stroke-linejoin: round; }
-[data-style="paper"] .pu-pn, [data-style="paper"] .pu-dt { fill: color-mix(in srgb, var(--tc) 62%, var(--pill-bg)); stroke: var(--ink); stroke-width: 2.4; }
-[data-style="paper"] .pu-ps, [data-style="paper"] .pu-ds { fill: var(--ink); stroke: var(--ink); stroke-width: 2.4; stroke-linejoin: round; }
-[data-style="blueprint"] .pu-pn, [data-style="blueprint"] .pu-dt { fill: color-mix(in srgb, var(--tc) 35%, transparent); stroke: var(--tc); stroke-width: 1.6; }
-[data-style="blueprint"] .pu-ps, [data-style="blueprint"] .pu-ds { display: none; }
+.pu-rt, .pu-rf, .pu-rc { stroke: var(--b-ink); stroke-width: 1.2; }
+.pu-rt { fill: var(--b-top); } .pu-rf { fill: var(--b-l); } .pu-rc { fill: var(--b-r); }
+.pu-tk { fill: none; stroke: var(--text); stroke-width: 2; stroke-linecap: round; opacity: .85; }
+.pu-pb, .pu-pt, .pu-gb, .pu-gt, .pu-bt, .pu-bf, .pu-bc { stroke: var(--b-ink); stroke-width: 1.6; }
+[data-style="blueprint"] .pu-pb, [data-style="blueprint"] .pu-pt, [data-style="blueprint"] .pu-gb, [data-style="blueprint"] .pu-gt, [data-style="blueprint"] .pu-bt, [data-style="blueprint"] .pu-bf, [data-style="blueprint"] .pu-bc { stroke: var(--tc); stroke-width: 1.5; }
+.pu-pb, .pu-gb, .pu-bf { fill: var(--tcf); }
+.pu-pt, .pu-gt, .pu-bt { fill: color-mix(in srgb, var(--tcf) 50%, #fff); }
+.pu-bc { fill: color-mix(in srgb, var(--tcf) 78%, #000); }
+.pu-sh { stroke: none; }
 .pu-br { fill: none; stroke: var(--head); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 /* the texts of the pull stage sit over the guides and the grid: a halo in the stage colour keeps a line from running through a letter */
 .ft-pa, .ft-pg, .ft-pb, .ft-pt, .ft-pl { paint-order: stroke; stroke: var(--stage); stroke-width: 4px; stroke-linejoin: round; }
