@@ -287,7 +287,7 @@
     function hasGauge(k) { for (var s2 = run.from; s2 <= run.to; s2++) if (M.steps[s2].sn.parts[k] && M.steps[s2].sn.parts[k].gauge) return true; return false; }
     function leftLines(k) { // the widest lines of the "left" texts of a part over the run, wrapped to 2 lines
       var w = 0, nl = 0, s2, q, ln;
-      for (s2 = run.from; s2 <= run.to; s2++) { q = M.steps[s2].sn.parts[k]; if (!q || !q.gauge || !q.left) continue; ln = wrap(q.left, 80, 2, function (t) { return ms(t, pxT, 'monoB'); }) || [q.left]; nl = Math.max(nl, ln.length); ln.forEach(function (t) { w = Math.max(w, ms(t, pxT, 'monoB')); }); }
+      for (s2 = run.from; s2 <= run.to; s2++) { q = M.steps[s2].sn.parts[k]; if (!q || !q.gauge || !q.left) continue; ln = wrap(q.left, 70, 2, function (t) { return ms(t, pxT, 'monoB'); }) || [q.left]; nl = Math.max(nl, ln.length); ln.forEach(function (t) { w = Math.max(w, ms(t, pxT, 'monoB')); }); }
       return { w: w, n: nl };
     }
     parts.forEach(function (p, k) {
@@ -448,7 +448,7 @@
   function gaugeTexts(sn, G, ms, texts) {
     sn.parts.forEach(function (p, k) {
       var g = G.gauges[k]; if (!g || !g.lab || !p.gauge || !p.left) return;
-      var ln = wrap(p.left, 80, 2, function (t) { return ms(t, G.pxT, 'monoB'); }) || [p.left], cx = (g.lab.x0 + g.lab.x1) / 2;
+      var ln = wrap(p.left, 70, 2, function (t) { return ms(t, G.pxT, 'monoB'); }) || [p.left], cx = (g.lab.x0 + g.lab.x1) / 2;
       ln.forEach(function (t, q) { texts.push(textObj(ms, 'gl:' + p.id + (ln.length > 1 ? '#' + q : ''), t, 'pd', G.pxT, 'monoB', cx, g.lab.y0 + (q + 0.5) * G.lhT, p.id)); });
     });
   }
@@ -539,7 +539,7 @@
   }
 
   /* ---------- the run ---------- */
-  var TIERS = [120, 104, 90, 78, 68, 60, 52, 45, 39, 34, 30, 26, 23];
+  var TIERS = [120, 104, 90, 78, 68, 60, 52, 45, 39, 34, 30, 26, 23, 20, 17];
   function layoutRun(M, run, o) {
     var scr = esize(o), ms = measureOf(o), narrow = o.screen === 'phone' || o.W < 600, pad0 = scr.pad;
     var area = { x0: pad0, x1: o.W - pad0, y0: o.top, y1: o.H - o.bottom }, W = area.x1 - area.x0, ti, res;
