@@ -12,7 +12,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const CORE = require(path.join(here, 'engine', 'core.js'));
 const STAGES = require(path.join(here, 'engine', 'stages.js'));
-const files = process.argv.length > 2 ? process.argv.slice(2) : ['stages-bars-stress', 'stages-bars-stress-2', 'stages-mixed', 'stages-bars-worlds', 'stages-bars-lens', 'sunk-cost', 'stages-panels', 'stages-panels-stress', 'stages-line', 'stages-line-stress', 'stages-path', 'stages-path-stress', 'stages-dig', 'stages-dig-stress', 'stages-scales', 'stages-scales-stress', 'stages-pull', 'stages-pull-stress', 'stages-board-two-pointers', 'stages-board-big-o', 'stages-board-linked-list', 'stages-board-bfs', 'stages-board-stress', 'stages-timeline', 'stages-timeline-stress', 'stages-tally', 'stages-tally-stress', 'stages-subset', 'stages-subset-stress', 'stages-scales-struck', 'stages-scales-struck-stress', 'stages-panels-thought', 'stages-panels-thought-stress', 'stages-path-pastmark', 'stages-line-guess', 'stages-line-guess-stress', 'stages-cycle-four-stroke', 'stages-cycle-tcp', 'stages-cycle-heart', 'stages-cycle-stress'].map((f) => path.join(here, 'examples', f + '.json'));
+const files = process.argv.length > 2 ? process.argv.slice(2) : ['stages-bars-stress', 'stages-bars-stress-2', 'stages-mixed', 'stages-bars-worlds', 'stages-bars-lens', 'sunk-cost', 'stages-panels', 'stages-panels-stress', 'stages-line', 'stages-line-stress', 'stages-path', 'stages-path-stress', 'stages-dig', 'stages-dig-stress', 'stages-scales', 'stages-scales-stress', 'stages-pull', 'stages-pull-stress', 'stages-board-two-pointers', 'stages-board-big-o', 'stages-board-linked-list', 'stages-board-bfs', 'stages-board-stress', 'stages-timeline', 'stages-timeline-stress', 'stages-tally', 'stages-tally-stress', 'stages-subset', 'stages-subset-stress', 'stages-scales-struck', 'stages-scales-struck-stress', 'stages-panels-thought', 'stages-panels-thought-stress', 'stages-path-pastmark', 'stages-line-guess', 'stages-line-guess-stress', 'stages-cycle-four-stroke', 'stages-cycle-tcp', 'stages-cycle-heart', 'stages-cycle-stress', 'stages-gears-ratio', 'stages-gears-bike', 'stages-gears-stress'].map((f) => path.join(here, 'examples', f + '.json'));
 
 // style 'paper' or 'blueprint' changes the estimated width a little, so both run
 const GEOMS = [
@@ -1154,6 +1154,81 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
     const tcp = CORE.buildModel(Object.assign({}, JSON.parse(fs.readFileSync(path.join(here, 'examples', 'stages-cycle-tcp.json'), 'utf8')), { style: 'paper' })), rt = STAGES.layoutRun(tcp, STAGES.runOf(tcp, 0), { style: 'paper', W: 1050, H: 640, top: 84, bottom: 12, screen: 'desk' });
     expect('cycle a refused event bounces: the X is not there at the start and is there at the end', STAGES.interp(rt.layouts[1], rt.layouts[2], 0, 0.05).g.refs.every((q) => q.xop === 0 || q.key === 'rf#old') && STAGES.frameOf(rt.layouts[2]).g.refs[0].xop === 1);
     expect('cycle an exit step ends with the exit lit and no pad lit', (() => { const f = STAGES.frameOf(rt.layouts[7]).g; return f.exits[0].lit === 1 && f.exits[0].tipLit === 1 && f.phases.every((p) => p.lit === 0); })());
+  }
+}
+/* ---------- gears stage (stage-gears.js): validation messages, meshing and motion checked from outside ---------- */
+{
+  const gr = (id, teeth, label, o) => Object.assign({ id, teeth, label }, o || {});
+  const T = (o) => Object.assign({ type: 'gears', gears: [gr('a', 10, 'Motor'), gr('b', 40, 'Wheel')] }, o);
+  const brk = (st) => { try { return CORE.validate({ title: 'T', layout: 'lesson', steps: [{ title: 'S', body: 'b', stage: st }] }).join(' | '); } catch (e) { return 'THROW ' + e.message; } };
+  const msgs = [
+    ['gears missing', { gears: undefined }, /missing required field "gears"/], ['one gear', { gears: [gr('a', 10, 'A')] }, /needs 2 or 3 gears that mesh/], ['four gears', { gears: [1, 2, 3, 4].map((n) => gr('g' + n, 10, 'G' + n)) }, /"gears" has 4 gears. The limit is 3/],
+    ['teeth missing', { gears: [{ label: 'A' }, gr('b', 40, 'B')] }, /gear 1: missing required field "teeth"/], ['teeth string', { gears: [gr('a', '10', 'A'), gr('b', 40, 'B')] }, /"teeth" must be a number.*Remove the quotes: "teeth": 10/], ['teeth fraction', { gears: [gr('a', 10.5, 'A'), gr('b', 40, 'B')] }, /whole number of teeth/],
+    ['teeth small', { gears: [gr('a', 7, 'A'), gr('b', 40, 'B')] }, /"teeth" is 7. Use 8 to 60/], ['teeth big', { gears: [gr('a', 61, 'A'), gr('b', 40, 'B')] }, /"teeth" is 61. Use 8 to 60/], ['teeth total', { gears: [gr('a', 60, 'A'), gr('b', 60, 'B'), gr('c', 8, 'C')] }, /128 teeth in all. The limit is 72/],
+    ['label missing', { gears: [{ id: 'a', teeth: 10 }, gr('b', 40, 'B')] }, /gear 1: missing required field "label"/], ['label long', { gears: [gr('a', 10, 'x '.repeat(9)), gr('b', 40, 'B')] }, /"label" is 18 characters, the limit is 16/], ['text long', { gears: [gr('a', 10, 'A', { text: 'x '.repeat(11) }), gr('b', 40, 'B')] }, /"text" is 22 characters, the limit is 20/],
+    ['force long', { gears: [gr('a', 10, 'A', { force: 'x '.repeat(11) }), gr('b', 40, 'B')] }, /"force" is 22 characters, the limit is 20/], ['text word', { gears: [gr('a', 10, 'A', { text: 'x'.repeat(13) }), gr('b', 40, 'B')] }, /the word "x{13}".*limit is 12 per word/], ['duplicate id', { gears: [gr('a', 10, 'A'), gr('a', 40, 'B')] }, /duplicate gear id "a"/], ['id bad', { gears: [gr('1a', 10, 'A'), gr('b', 40, 'B')] }, /"id" must be a short word/],
+    ['hot string', { gears: [gr('a', 10, 'A', { hot: 'true' }), gr('b', 40, 'B')] }, /"hot" must be true or false.*Remove the quotes/], ['turn string', { turn: '2' }, /"turn" must be a number.*Remove the quotes: "turn": 2/], ['turn zero', { turn: 0 }, /"turn" is 0. Use a number above 0/], ['turn huge', { turn: 21 }, /"turn" is 21/],
+    ['type alias', { type: 'cogs' }, /Use "gears"/], ['unknown key', { colour: 'red' }, /unknown field "colour"/], ['key alias', { gears: undefined, cogs: [gr('a', 10, 'A'), gr('b', 40, 'B')] }, /Rename it to "gears"/], ['gear key alias', { gears: [{ id: 'a', teeth: 10, name: 'A' }, gr('b', 40, 'B')] }, /Rename it to "label"/], ['caption long', { caption: 'x '.repeat(46) }, /"caption" is 92 characters/]
+  ];
+  for (const [name, st, re] of msgs) { const e = brk(T(st)); expect('gears message: ' + name, re.test(e), e.slice(0, 260)); }
+  expect('gears valid', brk(T({ unit: 'turn', turn: 0.25, caption: 'ok', gears: [gr('a', 8, 'A', { text: 't', force: 'f', hot: true }), gr('b', 36, 'B'), gr('c', 28, 'C')] })) === '');
+  for (const v of [null, [], 5, 'x', NaN, { gears: null }, { gears: [null, 5, {}] }, { gears: [{ teeth: [], label: {} }, { teeth: NaN, text: 4 }], turn: [] }, { turn: Infinity, gears: 3 }, { unit: 'x'.repeat(5000), caption: 7 }]) {
+    let ok = true; try { CORE.validate({ title: 'T', layout: 'lesson', steps: [{ title: 'S', body: 'b', stage: v === null || typeof v !== 'object' || Array.isArray(v) ? v : Object.assign({ type: 'gears' }, v) }] }); } catch (e) { ok = false; }
+    expect('gears malformed input does not crash: ' + JSON.stringify(v).slice(0, 40), ok);
+  }
+  { const GM = require(path.join(here, 'engine', 'stage-gears.js')), ptsOf = (n, m) => { const d = GM.gearPath(n, m); return [...d.matchAll(/([MLA])([^MLAZ]*)/g)].map((q) => { const v = q[2].trim().split(/[ ,]+/).map(Number); return q[1] === 'A' ? [v[5], v[6]] : [v[0], v[1]]; }); };
+    const inPoly = (p, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { if ((poly[i][1] > p[1]) !== (poly[j][1] > p[1]) && p[0] < ((poly[j][0] - poly[i][0]) * (p[1] - poly[i][1])) / (poly[j][1] - poly[i][1]) + poly[i][0]) c = !c; } return c; };
+    const rot = (pts, a, cx) => pts.map(([x, y]) => [cx + x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)]);
+    // the teeth interlock: at every turn, no point of one gear lies inside the next gear, and their centres are a pitch radius apart. The turn of each gear follows its teeth, the other way round.
+    for (const [a, b, c] of [[10, 40, 0], [8, 60, 52], [12, 48, 24], [44, 28, 0], [44, 12, 0], [60, 60, 0], [8, 8, 8], [9, 17, 13]]) {
+      const ns = [a, b].concat(c ? [c] : []), m = 3, gears = ns.map((N) => ({ teeth: N })); let worst = 0, ratioOk = true;
+      const cx = [0]; for (let i = 1; i < ns.length; i++) cx.push(cx[i - 1] + (ns[i - 1] + ns[i]) * m);
+      for (let q = 0; q < 90; q++) {
+        const al = (q / 90) * 2 * Math.PI * 1.7, th = GM.anglesAt(gears, al), polys = ns.map((N, i) => rot(ptsOf(N, m), th[i], cx[i]));
+        for (let i = 0; i + 1 < ns.length; i++) { polys[i].forEach((p) => { if (inPoly(p, polys[i + 1])) worst++; }); polys[i + 1].forEach((p) => { if (inPoly(p, polys[i])) worst++; }); }
+        const th2 = GM.anglesAt(gears, al + 0.01); for (let i = 1; i < ns.length; i++) if (Math.abs((th2[i] - th[i]) + (th2[i - 1] - th[i - 1]) * ns[i - 1] / ns[i]) > 1e-9) ratioOk = false;
+      }
+      expect('gears the teeth of ' + ns.join('-') + ' interlock at every turn (no point inside the next gear)', worst === 0, worst + ' points inside');
+      expect('gears ' + ns.join('-') + ' turn the other way round and by the ratio of their teeth', ratioOk);
+    }
+    // a tooth of one gear stands in a gap of the next one at the touching point (both are 8-tooth gears, so the gap is half a pitch away)
+    { const gs = [{ teeth: 8 }, { teeth: 8 }], th = GM.anglesAt(gs, 0), p = 2 * Math.PI / 8; expect('gears at the start a tooth of the first points at a gap of the second', Math.abs(((th[1] - Math.PI) % p + p) % p - p / 2) < 1e-9 || Math.abs(((Math.PI - th[1]) % p + p) % p - p / 2) < 1e-9, String(th[1])); }
+  }
+  const geoms = GEOMS.concat([['wide 600', { W: 600, H: 560, top: 84, bottom: 12, screen: 'desk' }], ['phone 320', { W: 320, top: 150, bottom: 12, screen: 'phone', grow: true }]]);
+  for (const f of ['stages-gears-ratio', 'stages-gears-bike', 'stages-gears-stress']) {
+    const data = JSON.parse(fs.readFileSync(path.join(here, 'examples', f + '.json'), 'utf8'));
+    for (const style of ['paper', 'blueprint']) {
+      const M = CORE.buildModel(Object.assign({}, data, { style }));
+      for (const [gn, g] of geoms) {
+        let si = 0;
+        while (si < M.steps.length) {
+          if (!M.steps[si].flat) { si++; continue; }
+          const run = STAGES.runOf(M, si), o = Object.assign({ style }, g); o.H = g.H || STAGES.need(M, run, o, 640);
+          const r = STAGES.layoutRun(M, run, o), F = r.layouts[run.from];
+          for (let s = run.from; s <= run.to; s++) {
+            const L = r.layouts[s], nm = `${f} ${style} ${gn} step ${s + 1}`, fails = [], fr = STAGES.frameOf(L), prev = s > run.from ? r.layouts[s - 1] : null, sn = M.steps[s].sn;
+            if (!L.fits) fails.push('does not fit: ' + L.problems.slice(0, 2).join('; '));
+            if (L.G.m !== F.G.m || L.G.left !== F.G.left) fails.push('the scale changes inside a run');
+            // sizes follow the teeth on one scale, neighbours touch at the pitch circles, the arrows follow the teeth, the turn arrows follow the speed
+            L.gears.forEach((c, k) => {
+              if (Math.abs(c.r - c.N * L.G.m) > 1e-9) fails.push('a gear is not as big as its teeth');
+              if (k && Math.abs(c.S - L.gears[k - 1].S - c.r - L.gears[k - 1].r) > 1e-6) fails.push('two gears do not touch at their pitch circles');
+              if (k && (Math.abs((c.x - L.gears[k - 1].x) / 0.7071 - (c.S - L.gears[k - 1].S)) > 1e-6 || Math.abs((c.y - L.gears[k - 1].y) / 0.4082 - (c.S - L.gears[k - 1].S)) > 1e-6)) fails.push('the row does not run along the isometric axis of the floor');
+              const ar = L.arrows[k], al = ar.u1 - ar.u0, al0 = L.arrows[0].u1 - L.arrows[0].u0; if (Math.abs(al / c.N - al0 / L.gears[0].N) > 1e-6) fails.push('an arrow is not as long as its teeth');
+              if (Math.abs(c.sweep * c.N - L.gears[0].sweep * L.gears[0].N) > 1e-6) fails.push('a turn arrow is off the speed of its gear');
+            });
+            // the end frame stands at the end angle, and the first gear turns by the turn of the step
+            const a1 = fr.g.gears[0].ang, want = (L.a1 * 180) / Math.PI; if (Math.abs(a1 - want) > 1e-6) fails.push('the end frame is not at the end angle');
+            if (Math.abs((L.a1 - L.a0) - 2 * Math.PI * sn.turn) > 1e-9) fails.push('the first gear does not turn by "turn"');
+            let mono = true, last = -Infinity; for (let q = 0; q <= (g.W === 1050 || g.W === 368 ? 40 : 0); q++) { const t = q / 40, a = STAGES.interp(prev, L, t, t), g0 = a.g.gears.filter((x) => !x.ghost)[0]; if (!isFinite(g0.ang) || a.texts.some((x) => !isFinite(x.x) || !(x.op >= 0 && x.op <= 1.0001))) { fails.push('a bad value at t=' + t); break; } if (g0.ang < last - 1e-6) mono = false; last = g0.ang; }
+            if (!mono) fails.push('the first gear turns back during the move');
+            if (L.sn.caption && !L.dropped.length && !L.texts.some((t) => t.cls === 'g')) fails.push('the caption is neither shown nor listed');
+            checked++; if (fails.length) { bad++; console.log('FAIL ' + nm + ': ' + fails.slice(0, 3).join('; ')); }
+          }
+          si = run.to + 1;
+        }
+      }
+    }
   }
 }
 // R1-07 contrast of the flat stage tokens

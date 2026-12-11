@@ -780,6 +780,25 @@ li:not(:last-child) > .st::after { content: ""; position: absolute; left: 19px; 
 .ft-cyv { fill: #fff; font-weight: 700; } .ft-cyl { fill: var(--head); font-weight: 700; }
 /* end stage cycle */
 
+/* stage gears: thick gears on an isometric floor slab, shaded like the cubes of the board stage (top face, a darker side wall, ink outline). A hot gear has a coral rim and a tint on its top; the force arrows and the spokes use the accent (--b-acc, --b-acc-fill). */
+.f-gears { pointer-events: none; --b-top: #f4efe7; --b-l: #d9d1c4; --b-r: #e8e1d6; --b-board: #e0d8ca; --b-ink: #1d1d1f; --gw: #a99f90; }
+[data-theme="dark"] .f-gears { --b-top: #e9e4dc; --b-l: #b9b2a6; --b-r: #cfc8bc; --b-board: #2a2e35; --b-ink: #ece9e3; --gw: #8b857a; }
+.f-gears path, .f-gears polygon, .f-gears line, .f-gears circle { stroke-linejoin: round; }
+.gr-ft { fill: var(--b-board); stroke: var(--b-ink); stroke-width: 1.3; } .gr-fl { fill: var(--b-l); stroke: var(--b-ink); stroke-width: 1.3; } .gr-fr { fill: var(--b-r); stroke: var(--b-ink); stroke-width: 1.3; }
+.gr-w { fill: var(--gw); stroke: none; } .gr-wb { stroke: var(--b-ink); stroke-width: 1.3; vector-effect: non-scaling-stroke; }
+.gr-t { fill: var(--b-top); stroke: var(--b-ink); stroke-width: 1.3; vector-effect: non-scaling-stroke; }
+.gr-th { fill: color-mix(in srgb, var(--b-acc) 26%, var(--b-top)); stroke: var(--b-acc); stroke-width: 3.2; vector-effect: non-scaling-stroke; opacity: 0; }
+.gr-hw { fill: var(--gw); stroke: none; } .gr-hwb { stroke: var(--b-ink); stroke-width: 1.3; vector-effect: non-scaling-stroke; }
+.gr-hb { fill: var(--b-top); stroke: var(--b-ink); stroke-width: 1.3; vector-effect: non-scaling-stroke; } .gr-hc { fill: var(--b-ink); }
+.gr-sp { stroke: var(--b-acc-fill); stroke-width: 3.2; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.gr-ar { fill: none; stroke: var(--b-ink); stroke-width: 3; stroke-linecap: round; vector-effect: non-scaling-stroke; } .gr-ah { fill: var(--b-ink); }
+.gr-ld { stroke: var(--text); stroke-width: 1.6; stroke-dasharray: 2 4; stroke-linecap: round; opacity: .85; }
+.gr-aw { fill: var(--b-acc-fill); stroke: none; } .gr-at { fill: var(--b-acc); stroke: var(--b-ink); stroke-width: 1.3; }
+/* the texts of the gears sit over the leaders: a halo in the stage colour keeps a line from running through a letter */
+.ft-grl, .ft-grs, .ft-grf { paint-order: stroke; stroke: var(--stage); stroke-width: 4px; stroke-linejoin: round; }
+.ft-grl { font-family: var(--f-name); fill: var(--head); font-weight: 700; } [data-style="blueprint"] .ft-grl { font-weight: 600; letter-spacing: .02em; }
+.ft-grs { fill: var(--text); font-weight: 700; } .ft-grf { fill: var(--head); font-weight: 700; }
+/* end stage gears */
 
 /* stage board: an isometric board of cubes. The tokens are the same in both styles, so cubes look alike everywhere. Outlines and pills follow the page style. */
 :root { --b-acc: #e25c42; --b-acc-fill: #cc4529; }

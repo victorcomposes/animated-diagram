@@ -1,0 +1,68 @@
+{
+  "title": "Bicycle gears",
+  "subtitle": "Low gear for hills, high gear for speed",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": [
+    "Gears stage",
+    "Beginner"
+  ],
+  "steps": [
+    {
+      "title": "Low gear: a big rear gear",
+      "tag": "Low gear",
+      "body": "The pedal gear has **44 teeth**. In low gear the chain runs on a big rear gear of **28 teeth**. One pedal turn gives about one and a half wheel turns.",
+      "stage": {
+        "type": "gears",
+        "unit": "pedal turn",
+        "gears": [
+          {
+            "id": "pedal",
+            "teeth": 44,
+            "label": "Pedal gear",
+            "text": "1 turn",
+            "force": "your legs"
+          },
+          {
+            "id": "low",
+            "teeth": 28,
+            "label": "Big rear gear",
+            "text": "about 1.6 turns",
+            "force": "strong push, hill",
+            "hot": true
+          }
+        ],
+        "turn": 1,
+        "caption": "Low gear: slow, but easy on the legs."
+      }
+    },
+    {
+      "title": "High gear: a small rear gear",
+      "tag": "High gear",
+      "body": "The chain moves to a small rear gear of **12 teeth**. One pedal turn now gives nearly four wheel turns. The bike goes faster, and each push is harder.",
+      "stage": {
+        "type": "gears",
+        "unit": "pedal turn",
+        "gears": [
+          {
+            "id": "pedal",
+            "teeth": 44,
+            "label": "Pedal gear",
+            "text": "1 turn",
+            "force": "your legs"
+          },
+          {
+            "id": "high",
+            "teeth": 12,
+            "label": "Small rear gear",
+            "text": "about 3.7 turns",
+            "force": "weak push, fast road",
+            "hot": true
+          }
+        ],
+        "turn": 1,
+        "caption": "High gear: fast, but hard on the legs."
+      }
+    }
+  ]
+}

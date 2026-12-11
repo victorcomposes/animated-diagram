@@ -443,6 +443,7 @@ Mark a series with `"guess": true` to draw it as a guess: a dashed line, whateve
 | a part inside a whole, a part that can never be bigger than the whole | `subset` |
 | a system in one phase at a time, moving round in order: an engine, a heartbeat, a connection | `cycle` |
 | an event the machine does not accept, a state that can be left only by a reset | `cycle` with `refused` or `exits` |
+| what you gain in speed you lose in force: gears, a lever, a gear ratio | `gears` |
 
 Change the stage only when the idea changes. Keep bar `id`s the same across a run so bars move. Use one unit in the bars of one step, and give a step with another unit its own `unit` field. Put numbers in `value` and shown text in `text`.
 
@@ -774,6 +775,37 @@ Phases round a ring, a state machine in 3D. Use it where a system is in one phas
 - Examples: `examples/stages-cycle-four-stroke.json`, `stages-cycle-tcp.json` (a refused event, a guess, an exit), `stages-cycle-heart.json`. `stages-cycle-stress.json` holds 8 phases with long labels and a ring of 4 phases with two exits.
 <!-- end stage cycle -->
 
+<!-- stage gears -->
+### gears
+
+Two or three gears that mesh, in 3D. Use it for the trade of speed against force: a motor driving a wheel, a gear ratio, a bicycle in low and in high gear. The gears are thick and lie on an isometric floor. Their size follows their teeth, their teeth interlock, and in a step they turn together at their true ratio, the second gear the other way round. Under the row an arrow stands for the force of each gear, as long as the teeth of the gear.
+
+```json
+{
+  "title": "Four motor turns, one wheel turn",
+  "body": "The motor spins four times for each turn of the wheel.",
+  "stage": {
+    "type": "gears", "unit": "turn", "turn": 4,
+    "gears": [
+      { "id": "motor", "teeth": 10, "label": "Motor gear", "text": "4 turns, fast", "force": "small push" },
+      { "id": "wheel", "teeth": 40, "label": "Wheel gear", "text": "1 turn, slow", "force": "big push", "hot": true }
+    ],
+    "caption": "Speed goes down four times."
+  }
+}
+```
+
+- Fields: `type` (`"gears"`), `unit`, `gears` (required), `turn` and `caption`.
+- A gear has `teeth` (required, a whole number from 8 to 60), `label` (required), `id` (default the label), `text` (the speed as shown), `force` (the force as shown) and `hot` (true highlights the gear). The engine formats no number, so write the texts yourself.
+- `turn` is how many turns the first gear makes while the step plays (default 1, up to 20). The other gears turn by the ratio of the teeth: a gear with `n` teeth turns `teeth of the first / n` as much, and the neighbour of a gear turns the other way. A step adds to the turns of the step before, so the gears carry on from where they stopped.
+- Size and mesh: the radius of a gear is its teeth times one module for the whole run, so 10 and 40 teeth give 1 to 4. The gears touch at their pitch circles and a tooth of one stands in a gap of the other, at every angle. The teeth of the gears in one stage add up to 72 at most, or they are too small to draw.
+- Arrows: the length of the force arrow of a gear follows its teeth, so the slow gear shows the long arrow. A turn arrow on each gear shows how far it turns next to the fastest gear. Both stay in reduced motion, where the gears do not turn and show the ratio.
+- Limits: 2 or 3 gears. `label` 16 characters and no word over 12. `text` and `force` 20 and no word over 12. `caption` 90 and no word over 30. `unit` 12.
+- A run (consecutive `gears` steps with equal `unit`) shares one module, so a gear keeps its size and its place. A gear matched by `id` and `teeth` stays and slides if its place changes. A new gear (another `id`, for example another rear gear on a bicycle) turns up and the old one fades away. A step with another `unit` starts a new run.
+- Names and speed texts stand in a row above the gears, the force texts in a row under the arrows, one column to a gear, with a dotted line to the gear. They never lie over the floor.
+- Examples: `examples/stages-gears-ratio.json` (with a guess), `stages-gears-bike.json`. `stages-gears-stress.json` holds three gears with 72 teeth, long texts, a quarter turn and five turns.
+<!-- end stage gears -->
+
 ## Icons
 
 `laptop`, `phone`, `desktop`, `server`, `server-rack`, `database`, `router`, `switch`, `firewall`, `cloud`, `dns`, `load-balancer`, `cache`, `queue`, `api-gateway`, `storage`, `cdn`, `container`, `function`, `user`, `browser-window`, `mail`, `lock`, `generic-box`.
@@ -829,6 +861,8 @@ Run `node $SK/build.mjs --icon-sheet icons.html` to see every icon in all four s
 | `"at" is "x", which is not a phase id of this stage` (cycle) | Use a phase `id` from `phases`, as the message lists. Every step lists all its phases. |
 | `"took" leaves the ring, so "via" has no arc` or `an event that has no arrow, so "via"` (cycle) | A step has one of `via`, `took` and `refused`. Remove the others. |
 | `"took" is "x", but the stage has no "exits"` or `not an exit id` (cycle) | List the exit in `exits` of the same step, and use its `id` (`x1` and `x2` when it has none). |
+| `the gears have N teeth in all. The limit is 72` | The teeth would be too small to draw. Use fewer teeth, or two gears. |
+| `"teeth" is 7. Use 8 to 60` (gears) | Give each gear a whole number of teeth from 8 to 60. |
 | `"guess" must be true or false` | Write `"guess": true` without quotes. |
 | `"gap" joins the end of a guessed line and the end of a real line` | Mark the guessed line with `"guess": true` and keep at least one real line without it, or remove `gap`. |
 | `"bubble" is "x", which is not allowed` | Use `"speech"` or `"thought"`. The words go in `says`. |
@@ -848,6 +882,7 @@ Run `node $SK/build.mjs --icon-sheet icons.html` to see every icon in all four s
 | `does not fit its stage. Remove an event or shorten the event texts` | A label finds no free place beside its event. Shorten the event texts, remove an event or move events that stand close in time apart. |
 | `does not fit its stage. Shorten the bin names or count fewer cases` | A bin name needs more room, or the fullest bin is too tall. Shorten the names or count fewer cases. |
 | `does not fit its stage. Shorten the phase labels, the event texts or the detail, or use fewer phases` | A name, an event, an exit or the refused event finds no free place round the ring. Shorten the texts or use fewer phases. The note names the text. |
+| `does not fit its stage. Shorten the gear names and texts, or use fewer teeth` | A name or a text of the gears needs more room than a column has. Shorten it, or use fewer teeth. |
 | `lists the phase notes in the step panel, because the ring has no room` | Nothing: the page works. To show the notes on the ring, shorten them or use fewer phases. |
 | `does not fit its stage. Shorten the labels or bring the outer values of the run closer` | A label needs more room, or the outer values of the run differ too much to draw on one scale. |
 | `is only N px long, so its arrow is hard to see` | Put the two nodes 3 rows or 3 columns apart. |
@@ -874,6 +909,7 @@ Each FAIL line names the frame, such as `390x844-dark step03-p1`, and the text i
 | `the tally stage does not fit` | Shorten the bin names or count fewer cases. If the limits are met, report an engine fault. |
 | `the timeline stage does not fit` or `the event texts do not fit without overlap` | Shorten the event texts, remove an event or move two close events apart in time. If the limits are met, report an engine fault. |
 | `the cycle stage does not fit` | Shorten the phase labels, the event texts or the detail, or use fewer phases. If the limits are met, report an engine fault. |
+| `the gears stage does not fit` | Shorten the gear names and texts, or use fewer teeth. If the limits are met, report an engine fault. |
 | `this is an engine fault` | Report it with the JSON file. |
 
 ## Notes
