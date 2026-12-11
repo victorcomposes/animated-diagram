@@ -371,7 +371,7 @@ Give each row a `group` to draw the same choice in two situations that differ in
 <!-- stage line -->
 ### line
 
-A chart that draws itself over time. Use it for a value that changes over time, where the learner should watch the shape arrive.
+A chart that draws itself over time. Use it for a value that changes over time, where the learner should watch the shape arrive. The chart stands on a raised 3D panel, and each line and dot casts a shadow of depth on it. The scale stays flat, so a value reads true: the panel adds depth at the edges and never tilts the plot.
 
 ```json
 {

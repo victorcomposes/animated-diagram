@@ -583,6 +583,7 @@ li:not(:last-child) > .st::after { content: ""; position: absolute; left: 19px; 
 .fl-pn .pn-t { fill: color-mix(in srgb, var(--panel-2) 70%, var(--stage)); stroke: var(--edge); stroke-width: 1.2; }
 .fl-pn .pn-r { fill: color-mix(in srgb, var(--text) 38%, var(--stage)); } .fl-pn .pn-b { fill: color-mix(in srgb, var(--text) 24%, var(--stage)); }
 .fl-p.fl-sh { stroke: color-mix(in srgb, var(--text) 40%, var(--stage)); opacity: .55; fill: none; }
+.fl-ds { fill: color-mix(in srgb, var(--text) 40%, var(--stage)); opacity: .55; stroke: none; } .fl-gs { fill: none; stroke: color-mix(in srgb, var(--text) 40%, var(--stage)); stroke-width: 2.6; stroke-linecap: round; opacity: .55; }
 .fl-cu { fill: none; stroke: var(--b-acc); stroke-width: 2.4; } .fl-cs { fill: none; stroke: color-mix(in srgb, var(--b-acc) 45%, var(--stage)); stroke-width: 2.4; opacity: .6; } .fl-ch { fill: var(--b-acc); }
 .fl-gp { fill: none; stroke: var(--b-acc); stroke-width: 2.6; stroke-linecap: round; } /* the bracket of the gap between a guess and what happened: the coral accent of the board stage */
 /* end stage line */

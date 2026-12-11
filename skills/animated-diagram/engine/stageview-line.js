@@ -6,8 +6,8 @@
   root.AD_STAGEVIEW_LINE = function (env, svg, before) {
     var SV = env.SV, f2 = env.f2, DASH = ['', '10 6', '1 7', '14 5 3 5'];
     function layer(cls) { var g = SV('g', { class: cls }, svg); svg.insertBefore(g, before); return g; }
-    var gPan = layer('fl-panels'), gAx = layer('fl-axes'), gMk = layer('fl-marks'), gShade = layer('fl-shade'), gPath = layer('fl-paths'), gDot = layer('fl-dots'), gGap = layer('fl-gap'), gapEl = SV('path', { class: 'fl-gp' }, gGap), gCur = layer('fl-cursor'), curShadow = SV('path', { class: 'fl-cs' }, gCur), curEl = SV('path', { class: 'fl-cu' }, gCur), curHead = SV('path', { class: 'fl-ch' }, gCur);
-    var els = { panels: Object.create(null), shadows: Object.create(null), axes: Object.create(null), marks: Object.create(null), paths: Object.create(null), swatches: Object.create(null), dots: Object.create(null) }, last = [];
+    var gPan = layer('fl-panels'), gAx = layer('fl-axes'), gMk = layer('fl-marks'), gShade = layer('fl-shade'), gPath = layer('fl-paths'), gDot = layer('fl-dots'), gGap = layer('fl-gap'), gapSh = SV('path', { class: 'fl-gs' }, gGap), gapEl = SV('path', { class: 'fl-gp' }, gGap), gCur = layer('fl-cursor'), curShadow = SV('path', { class: 'fl-cs' }, gCur), curEl = SV('path', { class: 'fl-cu' }, gCur), curHead = SV('path', { class: 'fl-ch' }, gCur);
+    var els = { panels: Object.create(null), shadows: Object.create(null), axes: Object.create(null), marks: Object.create(null), paths: Object.create(null), swatches: Object.create(null), dots: Object.create(null), dshadows: Object.create(null) }, last = [];
     function sync(map, items, key, make, set) {
       var used = Object.create(null); // no prototype: a key may hold an author's id such as "constructor"
       items.forEach(function (it) { var e = map[it[key]]; if (!e) e = map[it[key]] = make(it); set(e, it); used[it[key]] = 1; });
@@ -35,6 +35,8 @@
       sync(els.shadows, dp ? line.paths : [], 'id', function () { return SV('path', null, gShade); }, function (e, p) {
         cls(e, 'fl-p fl-sh d' + ((p.dash !== undefined ? p.dash : p.idx) % DASH.length)); e.setAttribute('d', p.d); e.setAttribute('transform', 'translate(' + dp * 0.6 + ' ' + dp * 0.8 + ')');
       });
+      // a dot casts the same shadow of depth as its line
+      sync(els.dshadows, dp ? line.dots : [], 'id', function () { return SV('circle', { class: 'fl-ds' }, gShade); }, function (e, d) { e.setAttribute('cx', f2(d.x + dp * 0.6)); e.setAttribute('cy', f2(d.y + dp * 0.8)); e.setAttribute('r', d.r); });
       var cu = line.cursor;
       if (cu) {
         var d1 = '';
@@ -54,9 +56,10 @@
       var gp = line.gap;
       if (gp) {
         var dx = gp.x1 - gp.x0, dy = gp.y1 - gp.y0, l = Math.hypot(dx, dy) || 1, nx = -dy / l * gp.tick, ny = dx / l * gp.tick;
-        gapEl.style.display = ''; gapEl.style.opacity = gp.op;
-        gapEl.setAttribute('d', 'M' + f2(gp.x0 + nx) + ' ' + f2(gp.y0 + ny) + 'L' + f2(gp.x0 - nx) + ' ' + f2(gp.y0 - ny) + 'M' + f2(gp.x0) + ' ' + f2(gp.y0) + 'L' + f2(gp.x1) + ' ' + f2(gp.y1) + 'M' + f2(gp.x1 + nx) + ' ' + f2(gp.y1 + ny) + 'L' + f2(gp.x1 - nx) + ' ' + f2(gp.y1 - ny));
-      } else gapEl.style.display = 'none';
+        gapEl.style.display = ''; gapEl.style.opacity = gp.op; gapSh.style.display = dp ? '' : 'none'; gapSh.style.opacity = gp.op; gapSh.setAttribute('transform', 'translate(' + dp * 0.6 + ' ' + dp * 0.8 + ')');
+        var gd = 'M' + f2(gp.x0 + nx) + ' ' + f2(gp.y0 + ny) + 'L' + f2(gp.x0 - nx) + ' ' + f2(gp.y0 - ny) + 'M' + f2(gp.x0) + ' ' + f2(gp.y0) + 'L' + f2(gp.x1) + ' ' + f2(gp.y1) + 'M' + f2(gp.x1 + nx) + ' ' + f2(gp.y1 + ny) + 'L' + f2(gp.x1 - nx) + ' ' + f2(gp.y1 - ny);
+        gapEl.setAttribute('d', gd); gapSh.setAttribute('d', gd);
+      } else { gapEl.style.display = 'none'; gapSh.style.display = 'none'; }
       last = line.dots;
     }
     return {
