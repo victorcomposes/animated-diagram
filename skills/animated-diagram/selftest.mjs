@@ -1136,6 +1136,7 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
     expect('scope describe: lanes, square wave and cursor', d.includes('2 stacked lanes') && d.includes('(lane Voltage)') && d.includes('(a square wave)') && d.includes('A cursor at 2: edge.'), d); }
   // geometry, from outside
   const geoms = GEOMS.concat([['phone 320', { W: 320, top: 150, bottom: 12, screen: 'phone', grow: true }]]);
+  let zeroLines = 0, zeroLabels = 0;
   for (const f of ['stages-line-scope-action-potential', 'stages-line-scope-clock', 'stages-line-scope-stress']) {
     const data = JSON.parse(fs.readFileSync(path.join(here, 'examples', f + '.json'), 'utf8'));
     for (const style of ['paper', 'blueprint']) {
@@ -1155,6 +1156,12 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
             if (info.some((l, i) => l.bt !== F.laneInfo[i].bt || l.bb !== F.laneInfo[i].bb)) fails.push('the lanes move inside a run');
             // one x axis: the same x gives the same pixel in every lane, and every trace stays inside its panel
             L.paths.forEach((p) => { const l = info.find((q) => q.id === p.lane); p.pts.forEach((q) => { if (q[1] < l.bt - 1e-6 || q[1] > l.bb + 1e-6) fails.push('a trace leaves its panel'); }); if (p.step) for (let i = 1; i < p.pts.length; i++) if (p.pts[i][0] !== p.pts[i - 1][0] && p.pts[i][1] !== p.pts[i - 1][1]) fails.push('a square wave has a slanted segment'); });
+            // the zero line is faint and spans its whole panel (it never stops at the cursor), and its small "0" stands inside the panel
+            fr.line.axes.filter((a) => /^zero:/.test(a.key)).forEach((a) => {
+              const id = a.key.slice(5), pn = L.panels.find((p) => p.key === 'pn:' + id), zt = fr.texts.find((t) => t.key === 'zero:' + id); zeroLines++;
+              if (!pn || a.x0 > pn.x0 + 5 || a.x1 < pn.x1 - 1e-6) fails.push('the zero line does not span its panel');
+              if (zt) { zeroLabels++; if (!pn || zt.text !== '0' || zt.box.x0 < pn.x0 || zt.box.x1 > pn.x1 || zt.box.y0 < pn.y0 || zt.box.y1 > pn.y1) fails.push('the "0" of the zero line is not inside its panel'); }
+            });
             // the cursor runs through every panel, ends under the last one and its text stands under it
             if (sn.cursor) {
               const cu = fr.line.cursor, ct = fr.texts.find((t) => t.key === 'cursor');
@@ -1175,6 +1182,7 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
       }
     }
   }
+  expect('scope lanes: the zero lines are drawn and most carry a "0"', zeroLines > 0 && zeroLabels >= zeroLines / 2, zeroLabels + ' labels for ' + zeroLines + ' zero lines');
 }
 /* ---------- loop stage (stage-loop.js): validation messages, geometry and motion checked from outside ---------- */
 {

@@ -428,6 +428,21 @@
         if (from < px1) runs.push([from, px1]);
         runs.forEach(function (r, ri) { levels.push({ key: 'lv:' + key + ':' + ri, lane: l.id, x0: r[0], x1: r[1], y: y, tone: lv.tone }); });
       });
+      // The zero line is faint and spans the panel, with a small "0" at its left end, so it reads as the axis and never as a second level. The "0" goes above the line, else below it, wherever nothing stands.
+      lanes.forEach(function (l) {
+        if (!(l.lo < 0 && l.hi > 0) || sn.levels.some(function (lv) { return lv.lane === l.id && lv.y === 0; })) return;
+        var y0z = l.Y(0), zw = ms('0', scr.sub, 'mono'), zsegs = [];
+        paths.forEach(function (q) { if (q.lane !== l.id) return; for (var i = 1; i < q.pts.length; i++) zsegs.push([q.pts[i - 1][0], q.pts[i - 1][1], q.pts[i][0], q.pts[i][1]]); });
+        levels.forEach(function (o) { if (o.lane === l.id) zsegs.push([o.x0, o.y, o.x1, o.y]); });
+        if (sn.cursor) { var czx = sn.cursor.x !== null ? X(sn.cursor.x) : ux; zsegs.push([czx, l.bt, czx, l.bb]); }
+        var zfound = null;
+        [-1, 1].forEach(function (sd) {
+          if (zfound) return;
+          var top = sd < 0 ? y0z - 2 - lvH : y0z + 2, b = { x0: pX0 + 5, x1: pX0 + 5 + zw, y0: top, y1: top + lvH };
+          if (b.y0 >= l.bt + 1 && b.y1 <= l.bb - 1 && !zsegs.some(function (sg) { return segBox(sg, b); }) && !dots.some(function (d) { return d.x + d.r > b.x0 - 2 && d.x - d.r < b.x1 + 2 && d.y + d.r > b.y0 - 2 && d.y - d.r < b.y1 + 2; }) && !texts.some(function (t) { var b3 = t.box; return b.x0 < b3.x1 + 4 && b3.x0 < b.x1 + 4 && b.y0 < b3.y1 + 2 && b3.y0 < b.y1 + 2; })) zfound = b;
+        });
+        if (zfound) texts.push(T(ms, 'zero:' + l.id, '0', 'n', scr.sub, 'mono', zfound.x0, (zfound.y0 + zfound.y1) / 2, 'start', '', 'static'));
+      });
       if (sn.x) texts.push(T(ms, 'xl', sn.x, 'n', scr.sub, 'mono', px0, tb + 10 + tkH + mh / 2, 'start', '', 'static'));
       sn.marks.forEach(function (m) { var r = mr.at[m.at]; texts.push(T(ms, 'm:' + m.at, m.text, 'g', scr.sub, 'monoB', r.cx, tb + 10 + tkH + r.row * (mh + 2) + mh / 2, 'middle', '', 'mark', X(m.at))); });
       sn.ticks.forEach(function (v) { axes.push({ key: 'tk:' + v, x0: X(v), x1: X(v), y0: tb, y1: tb + 5 }); texts.push(T(ms, 'tk:' + v, String(+Number(v).toPrecision(8)), 'n', scr.sub, 'mono', X(v), tb + 8 + mh / 2, 'middle', '', 'static')); });
@@ -621,7 +636,7 @@
       texts: L.all.filter(function (t) { return (t.kind !== 'mark' && t.kind !== 'gap') || t.at <= u + eps; }).concat(cursorText(L, u)),
       line: {
         paths: paths, swatches: L.swatches, panels: L.panels || [], depth: L.depth || (L.mode === 'lanes' ? SLAB : 0), ribbon: L.ribbon || 0, cursor: cursorAt(L, u),
-        axes: L.axes.map(function (a) { return /^zero/.test(a.key) ? { key: a.key, x0: a.x0, x1: clamp(L.tickX1 === null || L.tickX1 === undefined ? u : Math.max(u, L.tickX1), a.x0, a.x1), y0: a.y0, y1: a.y1 } : a; }), // the zero line reaches every tick, so no number floats past its end // the zero line grows with the lines: nothing stands right of the front
+        axes: L.axes.map(function (a) { return /^zero/.test(a.key) && L.mode !== 'lanes' ? { key: a.key, x0: a.x0, x1: clamp(L.tickX1 === null || L.tickX1 === undefined ? u : Math.max(u, L.tickX1), a.x0, a.x1), y0: a.y0, y1: a.y1 } : a; }), // the zero line reaches every tick, so no number floats past its end // the zero line grows with the lines: nothing stands right of the front
         dots: L.dotsAll.filter(function (d) { return d.at <= u + eps; }),
         marks: L.marks.filter(function (m) { return m.at <= u + eps; }),
         levels: L.levels || [],

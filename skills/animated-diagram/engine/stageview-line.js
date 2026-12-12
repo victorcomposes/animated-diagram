@@ -25,7 +25,7 @@
         t[1].setAttribute('d', 'M' + f2(p.x1) + ' ' + f2(p.y0) + 'L' + f2(p.x1 + d) + ' ' + f2(p.y0 + d) + 'V' + f2(p.y1 + d) + 'L' + f2(p.x1) + ' ' + f2(p.y1) + 'Z');
         t[2].setAttribute('d', 'M' + f2(p.x0) + ' ' + f2(p.y0) + 'H' + f2(p.x1) + 'V' + f2(p.y1) + 'H' + f2(p.x0) + 'Z');
       });
-      sync(els.axes, line.axes, 'key', function () { return SV('line', { class: 'fl-ax' }, gAx); }, function (e, a) { seg(e, a.x0, a.y0, a.x1, a.y1); });
+      sync(els.axes, line.axes, 'key', function () { return SV('line', { class: 'fl-ax' }, gAx); }, function (e, a) { cls(e, /^zero:/.test(a.key) ? 'fl-ax fl-zl' : 'fl-ax'); seg(e, a.x0, a.y0, a.x1, a.y1); });
       sync(els.marks, line.marks, 'key', function () { return SV('line', { class: 'fl-mk' }, gMk); }, function (e, m) { seg(e, m.x, m.y0, m.x, m.y1); });
       sync(els.levels, line.levels || [], 'key', function () { return SV('line', null, gLv); }, function (e, v) { cls(e, 'fl-lv t-' + v.tone + ' tone-blue'); seg(e, v.x0, v.y, v.x1, v.y); });
       sync(els.paths, line.paths, 'id', function () { return SV('path', null, gPath); }, function (e, p) {

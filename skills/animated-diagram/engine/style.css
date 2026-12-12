@@ -608,6 +608,7 @@ li:not(:last-child) > .st::after { content: ""; position: absolute; left: 19px; 
 .fl-p.d1 { stroke-dasharray: 10 6; stroke-linecap: butt; } .fl-p.d2 { stroke-dasharray: 0.1 7; } .fl-p.d3 { stroke-dasharray: 14 5 3 5; stroke-linecap: butt; }
 .fl-ax { stroke: var(--text); stroke-width: 1.6; opacity: .8; }
 [data-style="paper"] .fl-ax { stroke-width: 2; }
+.fl-ax.fl-zl, [data-style="paper"] .fl-ax.fl-zl { stroke: var(--muted); stroke-width: 1; opacity: .45; }
 .fl-lv { --tc: var(--accent); stroke: var(--tc); stroke-width: 2; stroke-dasharray: 7 5; opacity: .95; } [data-style="paper"] .fl-lv.t-info { --tc: var(--ac); } .fl-lv.t-ok { --tc: var(--ok); } .fl-lv.t-error { --tc: var(--err); } .fl-lv.t-warn { --tc: var(--warn); } .fl-lv.t-muted { --tc: var(--muted); }
 .fl-mk { stroke: var(--muted); stroke-width: 1.6; stroke-dasharray: 4 5; }
 [data-style="paper"] .fl-dot .fb-r { stroke-width: 2; }
