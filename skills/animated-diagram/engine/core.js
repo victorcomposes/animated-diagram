@@ -1893,7 +1893,7 @@
     var v = variant(m, si, o, {});
     if (si < 0) return { mode: 'step', views: [solveWhole(m, si, o, m.nodes.filter(function (n) { return n.appear <= 0; }).map(function (n) { return n.id; }), m.steps[0].involved)], byBeat: {} };
     // a step frames its active neighbourhood close up: drop the neighbours when they make everything small
-    if (pb.length && v.s < scr.sNice && st.involved.length < v.frame.length) {
+    if (pb.length && !st.focusSpec && v.s < scr.sNice && st.involved.length < v.frame.length) { // never past an author's "focus"
       var vn = variant(m, si, o, { frameOverride: st.involved });
       if (vn.fits && !vn.lost && vn.s > v.s * 1.15) v = vn;
     }
@@ -1925,14 +1925,33 @@
     });
     // one view for the whole step still wins when it is at least as good as the worst beat view
     if (!better(worst, v) && v.s >= scr.sComfort - 1e-6) return { mode: 'step', views: [v], byBeat: {} };
-    return { mode: 'beats', views: views, byBeat: byBeat, byHop: byHop, first: views[0] };
+    return { mode: 'beats', views: views, byBeat: byBeat, byHop: byHop, first: views[0], rest: restView(m, si, o, scr) };
+  }
+  // The nodes a step must show at rest: the ones its author framed with "focus", else the ones its packets, labels and status touch. Neighbours only give context.
+  function mustShow(m, si) { var st = m.steps[si], ids = st.focusSpec && st.focusSpec.length || !st.involved.length ? st.frame : st.involved; return ids.filter(function (id) { return m.nodeById[id].appear <= si; }); }
+  // The resting view of a step that plays beat by beat: when the last packet lands the camera pulls back to the whole step,
+  // so no node it must show stays off screen. It may zoom below the comfort zoom. It takes the first view that loses no label, else the one that loses the fewest.
+  // The last tier (icons under a quarter of their size) is for a step that no other tier shows whole. Null when no view shows every node it must show.
+  function restView(m, si, o, scr) {
+    var ids = mustShow(m, si), dense = o.screen === 'phone', best = null;
+    var tiers = [{}, { sMin: scr.sMin * 0.75 }, { sMin: scr.sMin * 0.75, dense: dense }, { sMin: scr.sMin * 0.5, lowZoom: true, dense: dense }];
+    for (var i = 0; i < tiers.length && !(best && i === 3); i++) {
+      var tries = [tiers[i], Object.assign({ frameOverride: ids }, tiers[i])]; // the step frame with its neighbours first, then only the nodes it must show
+      for (var j = 0; j < tries.length; j++) {
+        var r = variant(m, si, o, tries[j]);
+        if (!r.fits || !ids.every(function (id) { return r.nodeState[id] === 'frame' || r.nodeState[id] === 'ctx'; })) continue;
+        if (!r.lost) return r;
+        if (better(r, best)) best = r;
+      }
+    }
+    return best;
   }
 
   return {
     K: K, CELL: CELL, HEAD_GAP: HEAD_GAP, enterAt: enterAt, PLATE: PLATE, PLATE_T: PLATE_T, HW: HW, LIMITS: LIMITS, SCREENS: SCREENS,
     LAYOUTS: LAYOUTS, STYLES: STYLES, THEMES: THEMES, TONES: TONES, COLORS: COLORS, STATES: STATES, LTONES: LTONES, CALLOUTS: CALLOUTS,
     project: project, estW: estW, hiddenNote: hiddenNote, hiddenInStep: hiddenInStep, scaleScreen: scaleScreen, textScale: textScale, validate: validate, buildModel: buildModel, layoutIssues: layoutIssues, overlapIssues: overlapIssues,
-    routeAll: routeAll, tagTrack: tagTrack, solveWhole: solveWhole, markScale: markScale, suggestLayout: suggestLayout, posText: posText, crossingHint: crossingHint, solveView: solveView, solveStep: solveStep,
+    routeAll: routeAll, tagTrack: tagTrack, solveWhole: solveWhole, markScale: markScale, suggestLayout: suggestLayout, posText: posText, crossingHint: crossingHint, solveView: solveView, solveStep: solveStep, mustShow: mustShow,
     faceWorld: faceWorld, bodyWorld: bodyWorld, polyBounds: polyBounds, ptInPoly: ptInPoly, polyHitsBox: polyHitsBox, pointAt: pointAt, itemDims: itemDims, tagDetail: tagDetail,
     toPairs: toPairs, suggest: suggest, shortTitle: shortTitle, inter: inter, boxHit: boxHit, wrapWords: wrapWords
   };

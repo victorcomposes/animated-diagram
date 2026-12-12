@@ -389,7 +389,7 @@
     var k = si < 0 ? -1 : si;
     if (!LAY[k]) {
       LAY[k] = C.solveStep(M, k, solveOpts());
-      LAY[k].views.forEach(function (v) { v.items.forEach(function (it) { it.view = v; }); });
+      LAY[k].views.concat(LAY[k].rest || []).forEach(function (v) { v.items.forEach(function (it) { it.view = v; }); });
       // a label counts as lost only when no view of the step shows it; the wording matches the build notes
       C.hiddenInStep(LAY[k]).forEach(function (it) { var n = C.hiddenNote(it, k, screenKind()); if (n && n.action && !hiddenSeen[n.text]) { hiddenSeen[n.text] = 1; issues.push(n.text); } });
     }
@@ -405,6 +405,8 @@
     if (beatIdx != null) for (var b = st.beatStart; b <= beatIdx && b < st.beatEnd; b++) if (L.byBeat[b]) best = L.byBeat[b];
     return best;
   }
+  // The view a step rests in: once its last beat is done, a beat-by-beat step pulls back to show every node of the step.
+  function restViewFor(si, lastBeat, done) { var L = layoutFor(si); return done && L.rest ? L.rest : viewFor(si, lastBeat); }
   // On narrow screens the stage is as tall as the tallest step needs, so it is never mostly empty.
   function sizeStage() {
     NARROW = stageEl.clientWidth < 600;
@@ -997,7 +999,7 @@
     var lastBeat = null; if (st >= 0) for (var b = M.steps[st].beatStart; b < Math.min(c, M.steps[st].beatEnd); b++) lastBeat = b;
     var shown = st >= 0 ? st : (panelStep != null && panelStep >= 0 ? panelStep : 0); // the step the stage is heading for: a flat step draws no diagram view
     if (HAS_FLAT && M.steps[shown].flat) { showFlat(st); return; }
-    snapTo(st < 0 ? layoutFor(-1).views[0] : S.finished ? endView() : viewFor(st, lastBeat));
+    snapTo(st < 0 ? layoutFor(-1).views[0] : S.finished ? endView() : restViewFor(st, lastBeat, c >= M.steps[st].beatEnd));
     if (HAS_FLAT) hideFlat();
   }
 
@@ -1247,6 +1249,8 @@
     }
     if (b.packets.length) await Promise.all(b.packets.map(runPacket));
     S.cursor = k + 1; S.fly = -1;
+    var rest = k + 1 >= M.steps[b.step].beatEnd ? layoutFor(b.step).rest : null;
+    if (rest && rest !== curV) await tweenTo(rest, 650, false).done; // the last packet landed: pull the camera back to the whole step
     if (k + 1 >= M.steps[b.step].beatEnd) startAmbient(b.step);
     if (S.cursor >= M.beats.length && isNet) { S.finished = true; renderPanel(S.active, true); renderSideState(S.active, true); await tweenTo(endView(), 1100, false).done; }
     updateButtons();
@@ -1468,7 +1472,7 @@
     var st = S.active; if (st < 0) return;
     if (HAS_FLAT && M.steps[st].flat) { showFlat(st); return; }
     var b = null; for (var k = M.steps[st].beatStart; k < Math.min(S.cursor + 1, M.steps[st].beatEnd); k++) if (M.beats[k].packets.length) b = k;
-    var V = S.finished ? endView() : viewFor(st, b);
+    var V = S.finished ? endView() : restViewFor(st, b, S.cursor >= M.steps[st].beatEnd);
     showView(V, false); snapNames(); setCam(V.cam);
     liveDots.forEach(function (d) { if (d.pk) { d.trackView = null; refreshTag(d); } });
   }

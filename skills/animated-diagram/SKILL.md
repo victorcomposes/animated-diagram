@@ -94,7 +94,7 @@ Common shapes, in `col` and `row`:
 The engine handles the rest:
 
 - The camera frames the nodes of each step and fills most of the stage. Text grows with the zoom and never drops below a readable size.
-- On a narrow phone the camera frames fewer nodes. It frames the packet ends first, and may follow one packet at a time.
+- On a narrow phone the camera frames fewer nodes. It frames the packet ends first, and may follow one packet at a time. When the last packet lands, the camera pulls back to show every node the step touches, or every node of its `focus`.
 - A long `path` that does not fit a phone is followed hop by hop.
 - The overview and, on a network page, the wrap-up show the whole system while it stays readable. Otherwise they frame the core nodes, and pills at the stage edge name the others.
 - Every name sits below its own node. Every text box avoids other text, icons, arrowheads, badges and any link that carries a packet.

@@ -1463,6 +1463,36 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
     }
   }
 }
+// R1-08 a diagram step rests on a view that shows every node it must show. On a phone a step that plays packet by packet used to rest
+// on the view of its last packet, so a four-node step showed two nodes (the LSM-tree lesson, step 3). Every non-stage example and a
+// fixture of that lesson run on phone stages of 478, 368 and 320 px: after the last beat each node of the step stands whole in the stage.
+{
+  const kinds = { write: { label: 'Write', color: 'purple' }, flush: { label: 'Flush', color: 'blue' } };
+  const nodes = [['app', 'Store process', 'server', 0, 0], ['wal', 'Write-ahead log', 'storage', 0, 3], ['mem', 'Memtable', 'cache', 2, 0], ['sst1', 'SSTable 1', 'storage', 4, 3]].map(([id, label, icon, col, row]) => ({ id, label, icon, col, row }));
+  const links = [['app', 'wal'], ['app', 'mem'], ['mem', 'sst1']].map(([from, to]) => ({ from, to }));
+  const pk = (from, to, label) => ({ from, to, kind: 'write', label });
+  const steps = [
+    { title: 'Log, then memtable', body: 'b', show: ['app', 'wal', 'mem'], packets: [pk('app', 'wal', 'log it'), pk('app', 'mem', 'insert it')] },
+    { title: 'Flush', body: 'b', show: ['sst1'], packets: [{ from: 'mem', to: 'sst1', kind: 'flush', label: 'in order' }], labels: [{ at: 'sst1', text: 'sorted, immutable', tone: 'ok', icon: 'lock' }] },
+    { title: 'Overwrite, delete', body: 'b', packets: [pk('app', 'wal', 'log 2 records'), pk('app', 'mem', 'sku-30 = 0'), pk('app', 'mem', 'sku-12 gone')], labels: [{ at: 'sst1', text: 'still sku-30 = 7', tone: 'warn', icon: 'alert' }] }
+  ];
+  const fixture = { title: 'LSM', layout: 'lesson', style: 'paper', kinds, nodes, links, steps };
+  const files = ['cache-hit', 'stages-mixed', 'stages-path', 'stages-scales', 'webhook-retry'].map((f) => [f, JSON.parse(fs.readFileSync(path.join(here, 'examples', f + '.json'), 'utf8'))]);
+  const cases = [['lsm fixture', fixture, [368, 478]]].concat(files.map(([f, d]) => [f, d, [368, 320, 478]]));
+  let rests = 0;
+  for (const [name, data, widths] of cases) for (const style of ['paper', 'blueprint']) {
+    const M = CORE.buildModel(Object.assign({}, data, { style })), routes = CORE.routeAll(M);
+    for (const W of widths) for (const H of [517, 600]) for (let si = 0; si < M.steps.length; si++) {
+      if (M.steps[si].flat) continue;
+      const L = CORE.solveStep(M, si, { W, H, top: 160, bottom: 55, screen: 'phone', routes });
+      const v = L.mode === 'beats' ? L.rest || L.views[L.views.length - 1] : L.views[0];
+      if (L.mode === 'beats' && L.rest) rests++;
+      const off = CORE.mustShow(M, si).filter((id) => v.nodeState[id] !== 'frame' && v.nodeState[id] !== 'ctx');
+      expect(`R1-08 ${name} ${style} ${W}x${H} step ${si + 1} rests with every node of the step on the stage`, !off.length, 'off the stage: ' + off.join(', '));
+    }
+  }
+  expect('R1-08 the beat-by-beat steps get a resting view', rests > 0, 'no step had one');
+}
 // R1-07 contrast of the flat stage tokens
 {
   const { checkTokens } = await import('./tokens.mjs'), t = checkTokens();
