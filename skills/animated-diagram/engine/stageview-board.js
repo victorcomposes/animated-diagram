@@ -11,12 +11,12 @@
       '<marker id="b-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="b-mk" d="M0 0L10 5L0 10z"/></marker>' +
       '<marker id="b-arr3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="b-mk3" d="M0 0L10 5L0 10z"/></marker>' +
       '<marker id="b-arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="b-mk2" d="M0 0L10 5L0 10z"/></marker>';
-    var gBase = SV('g', { class: 'b-base' }, g), gBands = SV('g', { class: 'b-bands' }, g), gCubes = SV('g', { class: 'b-cubes' }, g), gStat = SV('g', { class: 'b-stat' }, g), gLate = SV('g', { class: 'b-late' }, g), gSlide = SV('g', { class: 'b-slide' }, g), gRun = SV('g', { class: 'b-run' }, g), gIdx = SV('g', { class: 'b-idxs' }, g);
-    var cubes = Object.create(null), sigBase = '', sigBands = '', sigStat = '', sigLate = '', sigSlide = '', sigIdx = '', runEl = SV('circle', { class: 'b-runner', r: 6.5 }, gRun); // no prototype: an author's cube id may be "constructor"
+    var gBase = SV('g', { class: 'b-base' }, g), gBands = SV('g', { class: 'b-bands' }, g), gBandsL = SV('g', { class: 'b-bandsl' }, g), gCubes = SV('g', { class: 'b-cubes' }, g), gStat = SV('g', { class: 'b-stat' }, g), gArr = SV('g', { class: 'b-arrs' }, g), gLate = SV('g', { class: 'b-late' }, g), gSlide = SV('g', { class: 'b-slide' }, g), gRun = SV('g', { class: 'b-run' }, g), gIdx = SV('g', { class: 'b-idxs' }, g);
+    var cubes = Object.create(null), sigBase = '', sigBands = '', sigBandsL = '', sigArr = '', sigStat = '', sigLate = '', sigSlide = '', sigIdx = '', runEl = SV('circle', { class: 'b-runner', r: 6.5 }, gRun); // no prototype: an author's cube id may be "constructor"
     function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
     function line(l, cls, marker) { return '<line class="' + cls + '"' + (marker ? ' marker-end="url(#' + (cls.indexOf('b-ink2') > 0 ? 'b-arr3' : 'b-arr') + ')"' : '') + ' x1="' + f2(l.x1) + '" y1="' + f2(l.y1) + '" x2="' + f2(l.x2) + '" y2="' + f2(l.y2) + '"/>'; }
     function rect(r, cls, rx) { return '<rect class="' + cls + '" x="' + f2(r.x0) + '" y="' + f2(r.y0) + '" width="' + f2(r.x1 - r.x0) + '" height="' + f2(r.y1 - r.y0) + '" rx="' + rx + '"/>'; }
-    var LINE_CLS = { arr: 'b-ln b-arr', ink: 'b-ln b-ink2', acc2: 'b-ln b-acc2', ink1: 'b-ln b-ink1', dash: 'b-ln b-dash' };
+    var LINE_CLS = { arr: 'b-ln b-arr', ink: 'b-ln b-ink2', acc2: 'b-ln b-acc2', ink1: 'b-ln b-ink1', dash: 'b-ln b-dash', walk: 'b-ln b-walk' };
     function edge(e) {
       var cls = 'b-edge' + (e.hot ? ' hot' : '') + (e.cold ? ' cold' : ''), mk = e.head ? ' marker-end="url(#' + (e.hot ? 'b-arr' : 'b-arr2') + ')"' : '';
       return '<line class="' + cls + '"' + mk + ' x1="' + f2(e.x1) + '" y1="' + f2(e.y1) + '" x2="' + f2(e.x2) + '" y2="' + f2(e.y2) + '"/>';
@@ -38,21 +38,26 @@
       }
       gBase.style.opacity = d.baseOp;
       // bands: hatched strips on the floor, with the late layer
-      var sbn = JSON.stringify(d.bands);
-      if (sbn !== sigBands) { sigBands = sbn; gBands.innerHTML = d.bands.map(function (b) { return '<path class="b-band' + (b.hot ? ' hot' : '') + '" d="' + b.d + '"/>'; }).join(''); }
+      function bandEl(b) { return '<path class="b-band' + (b.hot ? ' hot' : '') + '" d="' + b.d + '"/>'; }
+      var bLate = d.bands.filter(function (b) { return !b.live; }), bLive = d.bands.filter(function (b) { return b.live; }), sbn = JSON.stringify(bLate), sbl = JSON.stringify(bLive.map(function (b) { return [b.d, b.hot]; }));
+      if (sbn !== sigBands) { sigBands = sbn; gBands.innerHTML = bLate.map(bandEl).join(''); }
       gBands.style.opacity = d.lateOp;
+      if (sbl !== sigBandsL) { sigBandsL = sbl; gBandsL.innerHTML = bLive.map(bandEl).join(''); } // a band that slides from the step before stays on screen all through the step
       // the numbers along a board front and the words printed on it, over the pointer lines
       var si = JSON.stringify(d.idx);
       if (si !== sigIdx) { sigIdx = si; gIdx.innerHTML = d.idx.map(function (n) {
           // a word is one text per letter, laid along the face, so that no box of a text is wider than its letter
           var cs = n.text.split(''), adv = n.font * 0.6 + n.ls;
-          return cs.map(function (ch, i) { var a = (i - (cs.length - 1) / 2) * adv; return '<text class="' + n.cls + '" transform="matrix(.866 .5 0 1 ' + f2(n.x + a * 0.866) + ' ' + f2(n.y + a * 0.5) + ')" y="' + f2(n.font * 0.33) + '" text-anchor="middle" font-size="' + n.font + '">' + esc(ch) + '</text>'; }).join('');
+          return cs.map(function (ch, i) { var a = (i - (cs.length - 1) / 2) * adv; return '<text class="' + n.cls + (n.hot ? ' hot' : '') + '" transform="matrix(.866 .5 0 1 ' + f2(n.x + a * 0.866) + ' ' + f2(n.y + a * 0.5) + ')" y="' + f2(n.font * 0.33) + '" text-anchor="middle" font-size="' + n.font + '">' + esc(ch) + '</text>'; }).join('');
         }).join(''); }
       gIdx.style.opacity = d.baseOp * d.idxOp;
       // pills that stay from step to step (the weights of the edges of a graph)
       var ss = JSON.stringify(d.stat);
       if (ss !== sigStat) { sigStat = ss; gStat.innerHTML = d.stat.map(function (q) { return rect(q, 'b-pill', 9); }).join(''); }
       gStat.style.opacity = d.baseOp;
+      // the arrows that are the same as in the step before: they stay on screen, and a walked one turns dashed coral
+      var sar = JSON.stringify(d.arr || []);
+      if (sar !== sigArr) { sigArr = sar; gArr.innerHTML = (d.arr || []).map(function (q) { return line(q, LINE_CLS[q.cls] || 'b-ln', q.head); }).join(''); }
       // the late layer: arrows, leaders, pills and badges
       var l = d.late, sl = JSON.stringify(l);
       if (sl !== sigLate) {

@@ -15,15 +15,15 @@
   var KEYS = {
     board: ['type', 'unit', 'boards', 'cubes', 'edges', 'arrows', 'flows', 'null', 'pointers', 'labels', 'bands', 'groups', 'callout', 'badges', 'marks', 'tag', 'goal', 'sweep', 'runner'],
     boardrunner: ['path', 'light'],
-    boardplate: ['id', 'from', 'to', 'index', 'label', 'note', 'text', 'thick', 'slots', 'rim', 'well'],
+    boardplate: ['id', 'from', 'to', 'index', 'hotIndex', 'label', 'note', 'text', 'thick', 'slots', 'rim', 'well'],
     boardcube: ['id', 'x', 'y', 'z', 'value', 'state', 'size', 'height', 'shape', 'move', 'order'],
     boardedge: ['from', 'to', 'hot', 'cold', 'arrow', 'weight'],
-    boardarrow: ['from', 'to', 'back', 'quiet'],
+    boardarrow: ['from', 'to', 'back', 'quiet', 'walked'],
     boardindex: ['count', 'from'],
     boardflow: ['from', 'to'],
     boardptr: ['at', 'text', 'quiet'],
     boardlabel: ['at', 'text', 'side', 'hot'],
-    boardband: ['from', 'to', 'y', 'text', 'hot'],
+    boardband: ['id', 'from', 'to', 'y', 'text', 'hot', 'order', 'via'],
     boardgroup: ['of', 'label', 'height'],
     boardslots: ['at', 'cols', 'rows', 'step', 'size', 'hot'],
     boardcall: ['at', 'text', 'hot']
@@ -31,14 +31,14 @@
   var ALIAS = {
     board: { kind: 'type', units: 'unit', board: 'boards', plates: 'boards', slabs: 'boards', blocks: 'cubes', cells: 'cubes', items: 'cubes', nodes: 'cubes', links: 'edges', lines: 'edges', connections: 'edges', pointer: 'pointers', markers: 'pointers', pins: 'pointers', callouts: 'callout', note: 'callout', speech: 'callout', distances: 'badges', dist: 'badges', badge: 'badges', guesses: 'marks', estimates: 'marks', nul: 'null', nil: 'null', target: 'goal', objective: 'goal', question: 'goal', tags: 'labels', pills: 'labels', ranges: 'bands', windows: 'bands', highlights: 'bands', boxes: 'groups', group: 'groups', flow: 'flows', moves: 'flows', dot: 'runner', walker: 'runner', traveller: 'runner' },
     boardrunner: { route: 'path', cubes: 'path', points: 'path', through: 'path', lit: 'light', highlight: 'light' },
-    boardplate: { name: 'label', title: 'label', count: 'note', caption: 'note', sub: 'note', numbers: 'index', indexes: 'index', start: 'from', end: 'to', corner: 'from', key: 'id', words: 'text', print: 'text', height: 'thick', thickness: 'thick', buckets: 'slots', cells: 'slots', tray: 'rim', hole: 'well' },
+    boardplate: { name: 'label', title: 'label', count: 'note', caption: 'note', sub: 'note', numbers: 'index', indexes: 'index', litIndex: 'hotIndex', indexHot: 'hotIndex', start: 'from', end: 'to', corner: 'from', key: 'id', words: 'text', print: 'text', height: 'thick', thickness: 'thick', buckets: 'slots', cells: 'slots', tray: 'rim', hole: 'well' },
     boardcube: { k: 'id', key: 'id', name: 'id', v: 'value', text: 'value', label: 'value', number: 'value', st: 'state', status: 'state', look: 'state', s: 'size', width: 'size', h: 'height', level: 'z', layer: 'z', stack: 'z', kind: 'shape', type: 'shape', motion: 'move', how: 'move', step: 'order', delay: 'order', seq: 'order' },
     boardedge: { a: 'from', source: 'from', start: 'from', b: 'to', target: 'to', end: 'to', highlight: 'hot', active: 'hot', lit: 'hot', on: 'hot', dim: 'cold', faded: 'cold', directed: 'arrow', head: 'arrow', cost: 'weight', w: 'weight', length: 'weight' },
-    boardarrow: { a: 'from', source: 'from', start: 'from', b: 'to', target: 'to', end: 'to', prev: 'back', backward: 'back' },
+    boardarrow: { a: 'from', source: 'from', start: 'from', b: 'to', target: 'to', end: 'to', prev: 'back', backward: 'back', visited: 'walked', followed: 'walked' },
     boardflow: { a: 'from', source: 'from', start: 'from', b: 'to', target: 'to', end: 'to' },
     boardptr: { cube: 'at', on: 'at', target: 'at', node: 'at', label: 'text', name: 'text' },
     boardlabel: { cube: 'at', on: 'at', target: 'at', point: 'at', label: 'text', name: 'text', direction: 'side', where: 'side', accent: 'hot', highlight: 'hot' },
-    boardband: { start: 'from', end: 'to', row: 'y', label: 'text', name: 'text', accent: 'hot', highlight: 'hot' },
+    boardband: { key: 'id', start: 'from', end: 'to', row: 'y', label: 'text', name: 'text', accent: 'hot', highlight: 'hot', delay: 'order', stops: 'via', path: 'via' },
     boardgroup: { cubes: 'of', members: 'of', ids: 'of', title: 'label', name: 'label', text: 'label', levels: 'height', top: 'height' },
     boardslots: { start: 'at', corner: 'at', columns: 'cols', count: 'cols', pitch: 'step', gap: 'step', lit: 'hot', highlight: 'hot' },
     boardcall: { cube: 'at', on: 'at', target: 'at', label: 'text', name: 'text', accent: 'hot', highlight: 'hot' }
@@ -136,6 +136,11 @@
           if (ix.from !== undefined && (!num(ix.from) || ix.from % 1 || String(ix.from).length > LIM.ilabel || (num(ix.count) && String(ix.from + ix.count - 1).length > LIM.ilabel))) err(iw + ': "from" must be a whole number whose labels have ' + LIM.ilabel + ' characters or fewer (the first number, default 0), got ' + (num(ix.from) ? ix.from : h.typeName(ix.from)) + '.');
         } else err(iw + ' must be a number, {"count": 7, "from": 100} or a list of labels, got ' + h.typeName(ix) + '.');
       }
+      if (b.hotIndex !== undefined) { // the numbers along the front that are lit: positions counted from 0, not the printed labels
+        var nIx = Array.isArray(b.index) ? b.index.length : h.isObj(b.index) ? b.index.count : b.index;
+        if (!Array.isArray(b.hotIndex) || b.hotIndex.some(function (v) { return !num(v) || v % 1 || v < 0 || (num(nIx) && v >= nIx); })) err(bw + ': "hotIndex" must be a list of positions like [3], counted from 0 along the numbered cells' + (num(nIx) ? ' (0 to ' + (nIx - 1) + ')' : '') + ', got ' + (Array.isArray(b.hotIndex) ? JSON.stringify(b.hotIndex).slice(0, 30) : h.typeName(b.hotIndex)) + '.');
+        else if (!num(nIx)) err(bw + ': has "hotIndex" but no "index". The lit numbers stand on the numbered cells.');
+      }
       text(b, 'label', bw, LIM.label, 'Name the board, or remove the field.');
       text(b, 'note', bw, LIM.note, 'Write the count, or remove the field.');
       text(b, 'text', bw, LIM.text, 'Write the words printed on the front, or remove the field.');
@@ -173,7 +178,7 @@
           if (e.weight !== undefined && typeof e.weight !== 'string' && !num(e.weight)) err(ew + ': "weight" must be a short text or a number, got ' + h.typeName(e.weight) + '.');
           else if (e.weight !== undefined && String(e.weight).length > LIM.weight) err(ew + ': "weight" is ' + String(e.weight).length + ' characters, the limit is ' + LIM.weight + '. Shorten it.');
           if (e.hot && e.cold) err(ew + ': an edge cannot be both "hot" and "cold".');
-        } else { bool(e, 'back', ew); bool(e, 'quiet', ew); }
+        } else { bool(e, 'back', ew); bool(e, 'quiet', ew); bool(e, 'walked', ew); }
       });
     });
     // flows: a flat arrow on the floor from one board to another
@@ -216,7 +221,7 @@
       bool(p, 'hot', pw);
     });
     // bands: a hatched strip on the floor in front of consecutive cells of a row
-    var bnl = listOf(st.bands, sw, 'bands', LIM.bands, '[{"from": 0, "to": 3, "text": "left half"}]');
+    var bnl = listOf(st.bands, sw, 'bands', LIM.bands, '[{"from": 0, "to": 3, "text": "left half"}]'), bandIds = Object.create(null);
     (bnl || []).forEach(function (p, i) {
       var pw = sw + ', band ' + (i + 1);
       if (!h.isObj(p)) { err(pw + ' must be an object like {"from": 0, "to": 3}, got ' + h.typeName(p) + '.'); return; }
@@ -229,6 +234,13 @@
       range(p, 'y', pw, -LIM.coord, LIM.coord, 'the row of the cubes, default 0');
       text(p, 'text', pw, LIM.text, 'Write the words, or remove the field.');
       bool(p, 'hot', pw);
+      if (p.id !== undefined) { if (typeof p.id !== 'string' || !ID_RE.test(p.id) || p.id.length > LIM.id) err(pw + ': "id" must be a short word of letters, digits, "-" or "_" that starts with a letter, got ' + JSON.stringify(p.id) + '.'); else if (bandIds[p.id]) err(pw + ': duplicate id "' + p.id + '".'); else bandIds[p.id] = 1; }
+      whole(p, 'order', pw, 0, LIM.order, 'which move of the step this band makes: 0 first, 1 after it');
+      if (p.via !== undefined) {
+        if (!Array.isArray(p.via) || p.via.length < 1 || p.via.length > LIM.order || p.via.some(function (v) { return !Array.isArray(v) || v.length !== 2 || !num(v[0]) || !num(v[1]) || v[1] < v[0] || Math.abs(v[0]) > LIM.coord || Math.abs(v[1]) > LIM.coord; })) err(pw + ': "via" must be 1 to ' + LIM.order + ' places the band passes on the way, each [from, to] like [[1, 4]], got ' + (Array.isArray(p.via) ? JSON.stringify(p.via).slice(0, 30) : h.typeName(p.via)) + '.');
+      }
+      if ((p.order !== undefined || p.via !== undefined) && p.id === undefined) err(pw + ': a band that moves needs an "id", the same in the step before, so the band can slide.');
+      if (num(p.order) && Array.isArray(p.via) && p.order + p.via.length > LIM.order) err(pw + ': "order" ' + p.order + ' and ' + p.via.length + ' "via" place' + (p.via.length === 1 ? '' : 's') + ' need turn ' + (p.order + p.via.length) + '. The limit is ' + LIM.order + '.');
     });
     // groups: a dashed box round some cubes
     var gl = listOf(st.groups, sw, 'groups', LIM.groups, '[{"of": ["c0", "c1"], "label": "Stack (LIFO)"}]');
@@ -305,16 +317,16 @@
     return {
       boards: (st.boards || []).map(function (b, i) {
         var f = pt(b.from), t = pt(b.to), sl = b.slots;
-        return { id: b.id || 'b' + (i + 1), x0: f[0], y0: f[1], x1: t[0], y1: t[1], index: idxOf(b.index), label: b.label || '', note: b.note || '', text: b.text || '', thick: b.thick || 0.35, rim: b.rim || 0, well: b.well ? [Number(b.well[0]), Number(b.well[1]), Number(b.well[2] || 1.2)] : null, slots: sl ? { at: pt(sl.at), cols: sl.cols, rows: sl.rows || 1, step: sl.step ? pt(sl.step) : [1, 1], size: sl.size || 0.88, hot: (sl.hot || []).slice() } : null };
+        return { id: b.id || 'b' + (i + 1), x0: f[0], y0: f[1], x1: t[0], y1: t[1], index: idxOf(b.index), hotIndex: (b.hotIndex || []).slice(), label: b.label || '', note: b.note || '', text: b.text || '', thick: b.thick || 0.35, rim: b.rim || 0, well: b.well ? [Number(b.well[0]), Number(b.well[1]), Number(b.well[2] || 1.2)] : null, slots: sl ? { at: pt(sl.at), cols: sl.cols, rows: sl.rows || 1, step: sl.step ? pt(sl.step) : [1, 1], size: sl.size || 0.88, hot: (sl.hot || []).slice() } : null };
       }),
       cubes: (st.cubes || []).map(function (c) { return { id: c.id, x: c.x, y: c.y, z: c.z || 0, value: c.value === undefined ? '' : String(c.value), state: c.state || 'plain', s: c.size || 0.8, h: c.height || 0.8, shape: c.shape || 'cube', move: c.move || 'slide', order: c.order || 0 }; }),
       edges: (st.edges || []).map(function (e) { return { from: e.from, to: e.to, hot: !!e.hot, cold: !!e.cold, arrow: !!e.arrow, weight: e.weight === undefined ? '' : String(e.weight) }; }),
-      arrows: (st.arrows || []).map(function (e) { return { from: e.from, to: e.to, back: !!e.back, quiet: !!e.quiet }; }),
+      arrows: (st.arrows || []).map(function (e) { return { from: e.from, to: e.to, back: !!e.back, quiet: !!e.quiet, walked: !!e.walked }; }),
       flows: (st.flows || []).map(function (e) { return { from: e.from, to: e.to }; }),
       nul: st['null'] || '',
       pointers: (st.pointers || []).map(function (p) { return { at: p.at, text: p.text, quiet: !!p.quiet }; }),
       labels: (st.labels || []).map(function (p) { return { at: Array.isArray(p.at) ? [Number(p.at[0]), Number(p.at[1]), Number(p.at[2] || 0)] : p.at, text: p.text, side: p.side || 'top', hot: !!p.hot }; }),
-      bands: (st.bands || []).map(function (p) { return { from: p.from, to: p.to, y: p.y || 0, text: p.text || '', hot: !!p.hot }; }),
+      bands: (st.bands || []).map(function (p) { return { id: p.id || '', from: p.from, to: p.to, y: p.y || 0, text: p.text || '', hot: !!p.hot, order: p.order || 0, via: (p.via || []).map(function (v) { return [Number(v[0]), Number(v[1])]; }) }; }),
       groups: (st.groups || []).map(function (p) { return { of: p.of.slice(), label: p.label || '', height: p.height || 0 }; }),
       callout: st.callout ? { at: Array.isArray(st.callout.at) ? [Number(st.callout.at[0]), Number(st.callout.at[1]), Number(st.callout.at[2] || 0)] : st.callout.at, text: st.callout.text, hot: !!st.callout.hot } : null,
       badges: badges,
@@ -334,6 +346,7 @@
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function clamp01(v) { return clamp(v, 0, 1); }
   function lerp(a, b, p) { return a + (b - a) * p; }
+  function lerpG(a, b, p) { return a.map(function (v, i) { return lerp(v, b[i], p); }); }
   function valueBox(c) { var hw = c.vf * 0.27 * c.v.length + 1, hh = c.vf * 0.4 + hw * 0.5; return { x0: c.x + c.vx - hw, x1: c.x + c.vx + hw, y0: c.y + c.vy - hh, y1: c.y + c.vy + hh }; } // where the value of a cube is drawn, about: the text is 0.62 em a character, skewed to 0.866 and sheared along the face
   function f1(v) { return Math.round(v * 10) / 10; }
   function byKey(list, k) { var m = Object.create(null); list.forEach(function (x) { m[x[k]] = x; }); return m; }
@@ -380,9 +393,19 @@
     var cubeBy = Object.create(null); sn.cubes.forEach(function (c) { cubeBy[c.id] = c; });
     var G = Object.create(null); // per cube: where it stands, how big it is, where its top is
     var phone = k.screen === 'phone', VFLOOR = phone ? 9 : 11.5; // a value is never drawn under 9 px on a phone (the check's floor) or 11.5 px on a desk
-    var pile = phone && sn.cubes.some(function (c) { return c.z > 0; }), LV = LEVEL;
-    if (pile) { var pw0 = 0; sn.cubes.forEach(function (c) { if (c.value !== '') pw0 = Math.max(pw0, ms(c.value, 9, 'monoB')); }); LV = Math.min(2, Math.max(1.12, (9 * 1.45 + 0.5 * pw0 * SQ + 1) / u)); } // on a phone the cubes of a pile stand further apart, so that the values of two cubes never touch
-    sn.cubes.forEach(function (c) { var d = dimsOf(c), zz = c.z * LV, hh = phone && c.value !== '' ? Math.max(c.h, pile ? LV - 0.1 : 0, Math.min(1.6, (VFLOOR + 1.3) / u)) : c.h; G[c.id] = { d: d, gx: c.x + 0.1 - (c.sw ? (c.sw - c.s) / 2 : 0), gy: c.y + 0.1, zz: zz, top: zz + hh, s: c.s, h: hh }; }); // on a phone a small cube grows taller until its face holds its value
+    function hhOf(c, lv, pile) { return phone && c.value !== '' ? Math.max(c.h, pile ? lv - 0.1 : 0, Math.min(1.6, (VFLOOR + 1.3) / u)) : c.h; } // on a phone a small cube grows taller until its face holds its value
+    function vfOf(c, d, hh) { var vf = c.value.length > 2 ? 15 * sc : 21 * sc; if (c.value !== '') vf = Math.min(vf, (d.vw * u * SQ - 1) / (0.62 * SQ * c.value.length), hh * u - 2); return Math.round(Math.max(vf, VFLOOR) * 10) / 10; } // a value shrinks to fit its face, not below the floor
+    var pile = sn.cubes.some(function (c) { return c.z > 0; }) && (phone || sn.cubes.some(function (c) { return c.value !== ''; })), LV = LEVEL;
+    if (pile) { // the cubes of a pile stand far enough apart that the values of two cubes never touch: a value is as high as its font and half its width (the text is skewed along the face), plus a pixel or two
+      var lvLow = phone ? 1.12 : LEVEL;
+      for (var lit = 0; lit < 3; lit++) {
+        var lneed = 0, cols = Object.create(null); // per column of the pile, the valued cubes from the bottom: two that stand over each other need levels as far apart as their two values are high
+        sn.cubes.forEach(function (c) { if (c.value === '') return; var vf0 = vfOf(c, dimsOf(c), hhOf(c, LV, true)), ck = c.x.toFixed(2) + ',' + c.y.toFixed(2); (cols[ck] = cols[ck] || []).push({ z: c.z, h: 1.3 * vf0 + 0.5 * ms(c.value, vf0, 'monoB') }); });
+        Object.keys(cols).forEach(function (ck) { var l = cols[ck].sort(function (p, q) { return p.z - q.z; }); for (var li = 1; li < l.length; li++) if (l[li].z > l[li - 1].z) lneed = Math.max(lneed, ((l[li].h + l[li - 1].h) / 2 + 2) / (l[li].z - l[li - 1].z)); });
+        var nlv = Math.min(2, Math.max(lvLow, lneed / u)); if (Math.abs(nlv - LV) < 0.001) { LV = nlv; break; } LV = nlv;
+      }
+    }
+    sn.cubes.forEach(function (c) { var d = dimsOf(c), zz = c.z * LV, hh = hhOf(c, LV, pile); G[c.id] = { d: d, gx: c.x + 0.1 - (c.sw ? (c.sw - c.s) / 2 : 0), gy: c.y + 0.1, zz: zz, top: zz + hh, s: c.s, h: hh }; });
     var allObs = [], hexBox = Object.create(null); // allObs: boxes a late pill must keep clear of, filled as pills are placed
     var pkn = Object.create(null); function pkOf(base) { pkn[base] = (pkn[base] || 0) + 1; return base + '~' + pkn[base]; } // a pointer or a label is known from step to step by its text and kind (and its number among equals), so that it may slide
     function topC(id, fx, fy) { var g = G[id]; return pt(g.gx + g.d.sx * fx, g.gy + g.s * fy, g.top); } // a point on the top face of a cube
@@ -409,17 +432,19 @@
       B.boards.push(item);
       B.boardPolys.push(fr, rt, tp);
       grow(fr.concat(rt, tp));
+      var first = Math.round(b.x0) + 0; // the numbers count from the first cell of this board, not from x = 0
       for (var i = 0; i < b.index.length; i++) { // the numbers on the front of the board
-        var q = pt(i + 0.5, b.y1, -th / 2);
-        B.idx.push({ x: q[0], y: q[1], text: b.index[i], font: pxi, cls: 'b-idx', ls: 0, bid: b.id });
+        var q = pt(first + i + 0.5, b.y1, -th / 2);
+        B.idx.push({ x: q[0], y: q[1], text: b.index[i], font: pxi, cls: 'b-idx', ls: 0, bid: b.id, hot: b.hotIndex.indexOf(i) >= 0 });
         var iw2 = pxi * Math.max(0.45, 0.31 * b.index[i].length); // half the width of the label
         if (i === 0 && b.index.some(function (t) { return ms(t, pxi, 'monoB') > u - 3; })) B.misfits.push('the numbers on the front of the board ' + b.id + ' are wider than a cell and run together'); // the text runs along the edge, one cell is u long
         extAdd(B.ext, q[0] - iw2, q[1] - pxi * 0.5); extAdd(B.ext, q[0] + iw2, q[1] + pxi * 0.9);
         allObs.push({ x0: q[0] - iw2, x1: q[0] + iw2, y0: q[1] - pxi * 0.5, y1: q[1] + pxi * 0.9, key: 'idx:' + b.id + ':' + i }); // a tag on the board front keeps clear of the numbers
       }
       if (b.text) { // words printed on the front face
-        var fs = Math.round(clamp(th * u * 0.56, 9, 17) * 10) / 10, ls = fs * 0.14, qc = pt((b.x0 + b.x1) / 2, b.y1, -th / 2), tw = ms(b.text, fs, 'monoB') + ls * b.text.length, room = (b.x1 - b.x0) * u * SQ;
-        if (tw * SQ > room - 6 && phone) return; // on a phone the words on a slab give way when they do not fit (the step text still names them)
+        var fs = Math.round(clamp(th * u * 0.56, VFLOOR > 9 ? 11 : 9, 17) * 10) / 10, ls = fs * 0.14, qc = pt((b.x0 + b.x1) / 2, b.y1, -th / 2), tw = ms(b.text, fs, 'monoB') + ls * b.text.length, room = (b.x1 - b.x0) * u * SQ, thin = th * u < fs * 0.9; // the words are never under the floor (11 px on a desk, 9 on a phone), so the front must be tall enough to carry them
+        if ((tw * SQ > room - 6 || thin) && phone) return; // on a phone the words on a slab give way when they do not fit (the step text still names them)
+        if (thin) B.misfits.push('the text "' + b.text + '" does not fit the front of the board ' + b.id + ': the front is ' + Math.round(th * u) + ' px tall and the words need ' + Math.round(fs * 0.9) + ' px. Give the board a larger "thick"');
         B.idx.push({ x: qc[0], y: qc[1], text: b.text, font: fs, cls: 'b-btx', ls: Math.round(ls * 10) / 10 });
         if (tw * SQ > room - 6) B.misfits.push('the text "' + b.text + '" does not fit the front of the board ' + b.id);
         allObs.push({ x0: qc[0] - tw * SQ / 2 - 2, x1: qc[0] + tw * SQ / 2 + 2, y0: qc[1] - tw * 0.25 - fs * 0.7, y1: qc[1] + tw * 0.25 + fs * 0.7, key: 'btx:' + b.id }); // a tag keeps clear of the words
@@ -443,13 +468,10 @@
       var fl = [L(v0, s, 0), L(v1, s, 0), L(v1, s, h), L(v0, s, h)], fr = [L(sx, 0, 0), L(sx, s, 0), L(sx, s, h), L(sx, 0, h)], ft = [L(v0, 0, h), L(v1, 0, h), L(v1, s, h), L(v0, s, h)];
       var hx = [L(0, s, 0), L(sx, s, 0), L(sx, 0, 0), L(sx, 0, h), L(0, 0, h), L(0, s, h)], hex = hx.map(function (q) { return [a[0] + q[0], a[1] + q[1]]; });
       var ps = d.parts.map(function (p) { return { l: path([L(p.x0, s, 0), L(p.x1, s, 0), L(p.x1, s, h), L(p.x0, s, h)]), t: path([L(p.x0, 0, h), L(p.x1, 0, h), L(p.x1, s, h), L(p.x0, s, h)]), dot: L((p.x0 + p.x1) / 2, s * p.dy, h) }; });
-      var fp = L(v0 + d.vw * 0.5, s, h * 0.5), vf = c.value.length > 2 ? 15 * sc : 21 * sc;
-      var vfloor = VFLOOR, faceW = d.vw * u * SQ;
-      if (c.value !== '') vf = Math.min(vf, (faceW - 1) / (0.62 * SQ * c.value.length), (h * u - 2)); // shrinks to fit its face, not below the floor
-      vf = Math.round(Math.max(vf, vfloor) * 10) / 10;
+      var fp = L(v0 + d.vw * 0.5, s, h * 0.5), faceW = d.vw * u * SQ, vf = vfOf(c, d, h), vwt = c.value !== '' ? Math.max(0, ms(c.value, vf, 'monoB') - 1.5) : 0; // the measure rounds up and adds a pixel: the text itself is about 1.5 px narrower
       var onB = g.zz < 0.01 && sn.boards.some(function (b) { var mx = g.gx + sx / 2, my = g.gy + s / 2; return mx >= b.x0 && mx <= b.x1 && my >= b.y0 && my <= b.y1; }), ring = ''; // a cube that stands on a board gets a thin ring on the slab round its foot, which shows while the cube is hot or found
       if (onB) { var fm = Math.max(0.05, 2.5 / u), fr2 = 0.12, fx0 = -fm, fx1 = sx + fm, fy0 = -fm, fy1 = s + fm, fpts = []; [[fx0 + fr2, fy0 + fr2, 180, 270], [fx1 - fr2, fy0 + fr2, 270, 360], [fx1 - fr2, fy1 - fr2, 0, 90], [fx0 + fr2, fy1 - fr2, 90, 180]].forEach(function (q) { for (var fi = 0; fi <= 3; fi++) { var fa = (q[2] + (q[3] - q[2]) * fi / 3) * Math.PI / 180; fpts.push(L(q[0] + fr2 * Math.cos(fa), q[1] + fr2 * Math.sin(fa), 0)); } }); ring = path(fpts); }
-      var item = { key: c.id, ft: ring, x: a[0], y: a[1], dp: g.gx + g.gy + (sx + s) / 2 + g.zz * 0.02, g: [g.gx, g.gy], op: 1, state: c.state, mv: c.move, ord: c.order, stk: g.zz > 0.01, nd: c.shape !== 'cube', faces: { l: path(fl), r: path(fr), t: path(ft) }, ps: ps, sd: path(hx), v: c.value, vx: fp[0], vy: fp[1], vf: vf };
+      var item = { key: c.id, ft: ring, x: a[0], y: a[1], dp: g.gx + g.gy + (sx + s) / 2 + g.zz * 0.02, g: [g.gx, g.gy], op: 1, state: c.state, mv: c.move, ord: c.order, stk: g.zz > 0.01, nd: c.shape !== 'cube', faces: { l: path(fl), r: path(fr), t: path(ft) }, ps: ps, sd: path(hx), v: c.value, vx: fp[0], vy: fp[1], vf: vf, vb: c.value !== '' ? { hw: vwt * SQ / 2, hh: (1.3 * vf + 0.5 * vwt) / 2 } : null };
       if (c.value !== '' && (ms(c.value, vf, 'monoB') * SQ > faceW + 0.5 || vf > h * u - 1)) B.misfits.push('the value "' + c.value + '" does not fit its cube "' + c.id + '"');
       B.cubes.push(item); B.hexes[c.id] = hex; hexBox[c.id] = polyBox(hex); B.maxOrder = Math.max(B.maxOrder, c.order);
       grow(hex);
@@ -463,7 +485,7 @@
     if (sn.sweep) { var rk = B.cubes.map(function (c, i) { return i; }).sort(function (p, q) { var a = sn.cubes[p], b = sn.cubes[q]; return a.x - b.x || a.y - b.y || a.z - b.z; }); rk.forEach(function (ci, r) { B.cubes[ci].rk = r; }); var nsw = Math.max(rk.length, slotN, 1); B.sweepSpan = (nsw - 1) * sweepStep(nsw); B.sweepStep = sweepStep(nsw); }
     // runner: a small dot that hops along the stops in turn. The hop time is the same for every stop (150 to 360 ms, so that a long tour stays under about 5 s).
     if (sn.runner) {
-      var rpts = sn.runner.path.map(function (v) { if (Array.isArray(v)) return pt(v[0], v[1], v[2]); var rg = G[v]; return topC(v, (rg.d.v0 + rg.d.vw / 2) / rg.d.sx, 0.5); }), hops = rpts.length - 1, hs = clamp(Math.floor(4400 / hops), 150, 360), at = Object.create(null);
+      var rpts = sn.runner.path.map(function (v) { if (Array.isArray(v)) return pt(v[0], v[1], v[2]); var rg = G[v]; return topC(v, (rg.d.v0 + rg.d.vw * (rg.d.parts.length ? 0.32 : 0.5)) / rg.d.sx, 0.5); }), hops = rpts.length - 1, hs = clamp(Math.floor(4400 / hops), 150, 360), at = Object.create(null);
       sn.runner.path.forEach(function (v, i) { if (typeof v === 'string' && at[v] === undefined) at[v] = RUN_ENTER + i * hs; }); // the first time the dot reaches each cube
       rpts.forEach(function (q) { extAdd(B.ext, q[0], q[1] - RUN_ARC); extAdd(B.ext, q[0], q[1]); });
       B.runner = { pts: rpts, hs: hs, at: at, light: sn.runner.light }; B.runSpan = RUN_ENTER + hops * hs + RUN_HOLD + RUN_FADE;
@@ -514,13 +536,17 @@
         p1 = par ? dotOf(e.from, pi) : pt(A.gx + A.d.sx, A.gy + A.s * fy, A.top);
         p2 = e.back ? pt(Bq.gx + Bq.d.sx - 0.02, Bq.gy + Bq.s * fy, Bq.top) : pt(Bq.gx, Bq.gy + Bq.s * fy, Bq.top);
       }
-      B.lines.push({ x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1], cls: e.quiet ? 'ink' : 'arr', head: true });
+      var wlk = e.walked, wat; // walked: the line turns dashed coral. A lit runner walks it when the dot reaches the end of the arrow.
+      if (!wlk && B.runner && B.runner.light) sn.runner.path.forEach(function (v, ri) { if (!wlk && ri > 0 && sn.runner.path[ri - 1] === e.from && v === e.to) { wlk = true; wat = RUN_ENTER + ri * B.runner.hs; } });
+      B.lines.push({ x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1], cls: wlk ? 'walk' : e.quiet ? 'ink' : 'arr', head: true, ak: e.from + '>' + e.to + (e.back ? '<' : ''), c0: e.quiet ? 'ink' : 'arr', walk: !!wlk, wat: wat });
       extAdd(B.ext, p1[0], p1[1]); extAdd(B.ext, p2[0], p2[1]);
     });
     // bands: a hatched strip on the floor in front of the cells of a row
     sn.bands.forEach(function (bd, i) {
       var y0 = bd.y + 0.97, y1 = bd.y + 1.25, x0 = bd.from + 0.1, x1 = bd.to + 0.9, sp = poly([[x0, y0, 0], [x1, y0, 0], [x1, y1, 0], [x0, y1, 0]]);
-      B.bands.push({ key: 'bnd:' + i, d: path(sp), hot: bd.hot }); grow(sp);
+      B.bands.push({ key: 'bnd:' + i, id: bd.id, d: path(sp), hot: bd.hot, g: [x0, x1, y0, y1], ord: bd.order, via: bd.via.map(function (v) { return [v[0] + 0.1, v[1] + 0.9]; }) }); grow(sp);
+      bd.via.forEach(function (v) { grow(poly([[v[0] + 0.1, y0, 0], [v[1] + 0.9, y1, 0]])); }); // the places it passes on the way
+      if (bd.id && (bd.order || bd.via.length)) B.maxOrder = Math.max(B.maxOrder, bd.order + bd.via.length); // a band that moves takes its turns, like a cube
       if (bd.text) {
         var an = pt((x0 + x1) / 2, y1, 0), tc = pt((x0 + x1) / 2, y1 + 0.95, -0.35), bw = ms(bd.text, px, 'monoB') + padX * 2, cy = tc[1];
         for (var s5 = 0; s5 < 80; s5++) { if (free({ x0: tc[0] - bw / 2, x1: tc[0] + bw / 2, y0: cy - pillH / 2, y1: cy + pillH / 2 })) break; cy += 6; }
@@ -732,8 +758,10 @@
       for (j = i + 1; j < boxes.length; j++) if (hit(boxes[i], boxes[j], 0)) out.push('"' + textOf(L, boxes[i].key) + '" overlaps "' + textOf(L, boxes[j].key) + '"');
       for (var id in L.hexes) if (C.polyHitsBox(L.hexes[id], boxes[i], 0) && !(boxes[i].own && (id === boxes[i].own || dpOf[id] < dpOf[boxes[i].own] - 0.001) && L.late.badges.indexOf(boxes[i]) >= 0)) out.push('"' + textOf(L, boxes[i].key) + '" covers the cube "' + id + '"'); // a badge may stand on its own cube or on the foot of a cube behind it
     }
+    var vbx = L.cubes.filter(function (c) { return c.vb; }).map(function (c) { return { c: c, x0: c.x + c.vx - c.vb.hw, x1: c.x + c.vx + c.vb.hw, y0: c.y + c.vy - c.vb.hh, y1: c.y + c.vy + c.vb.hh }; });
+    for (i = 0; i < vbx.length; i++) for (j = i + 1; j < vbx.length; j++) if (hit(vbx[i], vbx[j], -1)) out.push('the values "' + vbx[i].c.v + '" and "' + vbx[j].c.v + '" overlap');
     L.late.badges.forEach(function (p) { L.cubes.forEach(function (c) { if (c.v !== '' && p.x0 < c.x + c.vx && c.x + c.vx < p.x1 && p.y0 < c.y + c.vy && c.y + c.vy < p.y1) out.push('"' + textOf(L, p.key) + '" covers the middle of the value of the cube "' + c.key + '"'); }); });
-    for (i = 0; i < L.texts.length; i++) for (j = i + 1; j < L.texts.length; j++) if (hit(L.texts[i].box, L.texts[j].box, 0)) out.push('"' + L.texts[i].text + '" overlaps "' + L.texts[j].text + '"');
+    for (i = 0; i < L.texts.length; i++) for (j = i + 1; j < L.texts.length; j++) if (hit(L.texts[i].box, L.texts[j].box, -0.5)) out.push('"' + L.texts[i].text + '" overlaps "' + L.texts[j].text + '"'); // the two lines of a pill touch: half a pixel of overlap is rounding, not a fault
     var seen = Object.create(null); return out.filter(function (m) { if (seen[m]) return false; seen[m] = 1; return true; });
   }
   function textOf(L, key) { for (var i = 0; i < L.texts.length; i++) if (L.texts[i].key === key) return L.texts[i].text; return key; }
@@ -743,13 +771,13 @@
   // One cube as the view draws it. The same list of fields for a rest frame and a frame in motion, so the end of a move equals the rest frame.
   function cubeOut(n, x, y, op, state, lift) {
     var sd = (n.stk ? 4 : 0) + lift, so = Math.max(n.stk ? 0.85 : 0, Math.min(0.5, lift / 20));
-    return { key: n.key, ft: n.ft, x: x, y: y, dp: n.dp, op: op, state: state, nd: n.nd, faces: n.faces, ps: n.ps, sd: n.sd, sy: sd, so: so, v: n.v, vx: n.vx, vy: n.vy, vf: n.vf };
+    return { key: n.key, ft: n.ft, x: x, y: y, dp: n.dp, op: op, state: state, nd: n.nd, faces: n.faces, ps: n.ps, sd: n.sd, sy: sd, so: so, v: n.v, vx: n.vx, vy: n.vy, vf: n.vf, vb: n.vb };
   }
   function gOf(L, over) {
     var g = {
       op: 1, baseOp: 1, lateOp: 1, idxOp: 1, boards: L.boards, idx: L.idx, edges: L.edges, flows: L.flows, bands: L.bands, stat: L.stat.pills,
       cubes: L.cubes.map(function (c) { return cubeOut(c, c.x, c.y, c.op, c.state, 0); }),
-      late: { lines: L.late.lines, dots: L.late.dots, pills: L.late.pills, badges: L.late.badges }
+      late: { lines: L.late.lines, dots: L.late.dots, pills: L.late.pills, badges: L.late.badges }, arr: []
     };
     return Object.assign(g, over || {});
   }
@@ -763,6 +791,19 @@
     if (t >= endAt) { var f = clamp01((t - endAt - RUN_HOLD) / RUN_FADE); return f >= 1 ? null : { x: P[n - 1][0], y: P[n - 1][1], r: r * (1 - 0.6 * f), op: 1 - f }; }
     var k = Math.min(n - 2, Math.floor((t - RUN_ENTER) / hs)), m = easeIO(clamp01(((t - RUN_ENTER - k * hs) / hs - 0.28) / 0.72));
     return { x: lerp(P[k][0], P[k + 1][0], m), y: lerp(P[k][1], P[k + 1][1], m) - RUN_ARC * clamp(sc, 0.8, 1.2) * Math.sin(Math.PI * m), r: r, op: 1 };
+  }
+  // The floor path of a band, from its cells [x0, x1, y0, y1] on the drawing of a layout (the same points as the build uses)
+  function bandD(G, g) { function P(x, y) { var p = Pj(G.u, x, y, 0); return [G.ox + p[0], G.oy + p[1]]; } return path([P(g[0], g[2]), P(g[1], g[2]), P(g[1], g[3]), P(g[0], g[3])]); }
+  // An arrow that is the same in the step before stays on screen (a walked one turns dashed coral when the dot reaches it). One that is new fades in with the late layer.
+  function keepArrows(a, b, g, t) {
+    var la = Object.create(null), keep = [], gone = Object.create(null);
+    a.late.lines.forEach(function (l) { if (l.ak) la[l.ak] = l; });
+    b.late.lines.forEach(function (l) {
+      var o = l.ak && la[l.ak];
+      if (!o || Math.abs(o.x1 - l.x1) + Math.abs(o.y1 - l.y1) + Math.abs(o.x2 - l.x2) + Math.abs(o.y2 - l.y2) > 1) return;
+      gone[l.ak] = 1; keep.push(Object.assign({}, l, { cls: l.walk ? (l.wat === undefined || t >= l.wat ? 'walk' : o.cls) : l.c0 }));
+    });
+    g.arr = keep; g.late = Object.assign({}, g.late, { lines: g.late.lines.filter(function (l) { return !(l.ak && gone[l.ak]); }) });
   }
   function sortCubes(cs) { return cs.sort(function (a, b) { return a.dp - b.dp || a.y - b.y || a.x - b.x; }); }
   function textsOf(L, op, sop) { return L.texts.map(function (t) { return { pk: t.pk, key: t.key, text: t.text, cls: t.cls, px: t.px, x: t.x, cy: t.cy, anchor: t.anchor, own: t.own, op: t.stat ? sop : op, font: t.font }; }); }
@@ -803,10 +844,17 @@
     var ab = a ? byKey(a.boards, 'key') : Object.create(null), boards = !b.sweepStep ? b.boards : b.boards.map(function (x) { // a sweep lights the lit cells of a board one after another, in the order of "hot"
       return Object.assign({}, x, { slots: x.slots.map(function (s, i) { var o = ab[x.key]; return s.rk < 0 || raw * total >= s.rk * b.sweepStep ? s : Object.assign({}, s, { hot: !!(o && o.slots[i] && o.slots[i].hot) }); }) });
     });
-    var g = gOf(b, { boards: boards, cubes: sortCubes(cubes), lateOp: lateOp, baseOp: a ? 1 : clamp01(raw / 0.3), idxOp: 1 - 0.88 * clamp01(fly / (0.5 * u)) }); // the numbers and words on a board front dim while a cube flies over them
+    var bo = a ? byKey(a.bands.filter(function (x) { return x.id; }), 'id') : Object.create(null);
+    var bandsNow = b.bands.map(function (x) { // a band with an id that was there in the step before slides to its new place, in its turn, by way of the places of "via"
+      var o = x.id && bo[x.id]; if (!o) return x;
+      var stops = [o.g].concat(x.via.map(function (v) { return [v[0], v[1], x.g[2], x.g[3]]; }), [x.g]), pos = o.g;
+      for (var k = 0; k + 1 < stops.length; k++) { var lq = ex ? easeIO(clamp01((raw * total - (x.ord + k) * SLOT) / MOVE)) : p; if (lq > 0) pos = lerpG(stops[k], stops[k + 1], lq); }
+      return Object.assign({}, x, { g: pos, d: bandD(b.G, pos), live: true });
+    });
+    var g = gOf(b, { boards: boards, cubes: sortCubes(cubes), bands: bandsNow, lateOp: lateOp, baseOp: a ? 1 : clamp01(raw / 0.3), idxOp: 1 - 0.88 * clamp01(fly / (0.5 * u)) }); // the numbers and words on a board front dim while a cube flies over them
     g.runner = b.runner ? runnerAt(b.runner, raw * total, b.G ? b.G.sc : 1) : null;
     var texts = textsOf(b, lateOp, a ? 1 : clamp01(raw / 0.3));
-    if (a && a.late && b.late) slideTags(a, b, g, texts, ease(0), 1 - clamp01(raw * total / (MOVE * 0.35)));
+    if (a && a.late && b.late) { slideTags(a, b, g, texts, ease(0), 1 - clamp01(raw * total / (MOVE * 0.35))); keepArrows(a, b, g, raw * total); }
     return { kind: 'board', bars: [], lines: [], texts: texts, g: g };
   }
   // A pointer tag or a label that keeps its text and kind from the step before slides from its old place to its new one (it is drawn in the "slide" layer, at full strength).
@@ -835,7 +883,7 @@
   /* ---------- text alternative ---------- */
   function describe(sn) {
     var out = ['Isometric board of ' + sn.cubes.length + ' cube' + (sn.cubes.length === 1 ? '' : 's') + '.'];
-    sn.boards.forEach(function (b) { if (b.label) out.push('Stack ' + b.label + (b.note ? ': ' + b.note : '') + '.'); else if (b.text) out.push('Board ' + b.text + '.'); });
+    sn.boards.forEach(function (b) { if (b.label) out.push('Stack ' + b.label + (b.note ? ': ' + b.note : '') + '.'); else if (b.text) out.push('Board ' + b.text + '.'); if (b.hotIndex.length) out.push('Numbers lit: ' + b.hotIndex.map(function (i) { return b.index[i]; }).join(', ') + '.'); });
     var by = Object.create(null); sn.cubes.forEach(function (c) { by[c.id] = c; });
     function name(c) { return c.value !== '' ? 'the cube ' + c.value : 'cube ' + c.id; }
     var withValue = sn.cubes.filter(function (c) { return c.value !== ''; });
@@ -845,12 +893,12 @@
       if (hot) out.push(hot + ' of them are highlighted.');
     }
     if (sn.edges.length) out.push('Edges: ' + sn.edges.map(function (e) { return e.from + (e.arrow ? ' to ' : ' - ') + e.to + (e.weight !== '' ? ' (' + e.weight + ')' : '') + (e.hot ? ' (highlighted)' : ''); }).join(', ') + '.');
-    if (sn.arrows.length) out.push('Pointers between cubes: ' + sn.arrows.map(function (e) { return name(by[e.from]) + ' points ' + (e.back ? 'back ' : '') + 'to ' + name(by[e.to]); }).join(', ') + '.');
+    if (sn.arrows.length) out.push('Pointers between cubes: ' + sn.arrows.map(function (e) { return name(by[e.from]) + ' points ' + (e.back ? 'back ' : '') + 'to ' + name(by[e.to]) + (e.walked ? ' (walked)' : ''); }).join(', ') + '.');
     if (sn.nul) out.push(name(by[sn.nul]) + ' points to null.');
     sn.pointers.forEach(function (p) { out.push('Tag "' + p.text + '" is on ' + name(by[p.at]) + '.'); });
     sn.labels.forEach(function (p) { out.push('Label "' + p.text.replace(/\n/g, ' ') + '"' + (typeof p.at === 'string' ? ' on ' + name(by[p.at]) : '') + '.'); });
     sn.groups.forEach(function (p) { out.push('A box round ' + p.of.length + ' cube' + (p.of.length === 1 ? '' : 's') + (p.label ? ': ' + p.label : '') + '.'); });
-    sn.bands.forEach(function (p) { out.push('Range from cell ' + p.from + ' to cell ' + p.to + (p.text ? ': ' + p.text : '') + '.'); });
+    sn.bands.forEach(function (p) { out.push('Range from cell ' + p.from + ' to cell ' + p.to + (p.text ? ': ' + p.text : '') + (p.via.length ? ' (slides by way of ' + p.via.map(function (v) { return v[0] + ' to ' + v[1]; }).join(', ') + ')' : '') + '.'); });
     if (sn.callout) out.push('Callout' + (typeof sn.callout.at === 'string' ? ' on ' + name(by[sn.callout.at]) : '') + ': ' + sn.callout.text + '.');
     [['Badges', false], ['Marks', true]].forEach(function (d) { var l = sn.badges.filter(function (b) { return b.quiet === d[1]; }); if (l.length) out.push(d[0] + ': ' + l.map(function (b) { return b.at + ' ' + b.text; }).join(', ') + '.'); });
     if (sn.tag) out.push(sn.tag + '.');

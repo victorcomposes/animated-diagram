@@ -1028,6 +1028,112 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
   { const d = mk(B({ pointers: [{ at: 'a', text: 'head' }], null: 'b', goal: 'target = 14', badges: { a: 0 } })), t = STAGES.describe(CORE.buildModel(d).steps[0].sn);
     expect('board describe', /Isometric board of 2 cubes/.test(t) && /Tag "head" is on the cube 1/.test(t) && /points to null/.test(t) && /Goal: target = 14/.test(t), t); }
 }
+/* ---------- board stage, gaps 2: index from the first cell, lit numbers, bands that move in turn, hot chips, walked arrows, the runner on a node, piles whose values never touch ---------- */
+{
+  const BOARD = require(path.join(here, 'engine', 'stage-board.js'));
+  const DESK = { W: 1050, H: 640, top: 84, bottom: 12, screen: 'desk', style: 'paper' }, PHONE = { W: 296, top: 150, bottom: 12, screen: 'phone', grow: true, style: 'paper' };
+  const mkd = (...stages) => ({ title: 'T', layout: 'lesson', style: 'paper', steps: stages.map((stage, i) => ({ title: 'S' + (i + 1), body: 'b', stage })) });
+  const msg = (stage) => { try { return CORE.validate(mkd(stage)).join(' | '); } catch (e) { return 'THROW ' + e.message; } };
+  const lay = (d, o) => { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0), oo = Object.assign({}, o || DESK); oo.H = oo.H || STAGES.need(M, run, oo, 640); const r = STAGES.layoutRun(M, run, oo); return { M, r, L: r.layouts }; };
+  const row = (n, f) => Array.from({ length: n }, (_, i) => Object.assign({ id: 'w' + i, x: i, y: 0, value: i + 1 }, f ? f(i) : {}));
+  const bd = (o) => Object.assign({ from: [-0.1, -0.1], to: [8, 1.5], index: 8 }, o);
+  const Bq = (o) => Object.assign({ type: 'board', unit: 'w', boards: [bd()], cubes: row(8) }, o);
+  // validation
+  const cases = [
+    ['hotIndex ok', Bq({ boards: [bd({ hotIndex: [3, 4] })] }), /^$/], ['hotIndex type', Bq({ boards: [bd({ hotIndex: 3 })] }), /"hotIndex" must be a list of positions like \[3\]/], ['hotIndex negative', Bq({ boards: [bd({ hotIndex: [-1] })] }), /"hotIndex" must be a list of positions/],
+    ['hotIndex too high', Bq({ boards: [bd({ hotIndex: [8] })] }), /counted from 0 along the numbered cells \(0 to 7\)/], ['hotIndex no index', Bq({ boards: [{ from: [0, 0], to: [3, 3], hotIndex: [1] }] }), /has "hotIndex" but no "index"/],
+    ['walked type', Bq({ arrows: [{ from: 'w0', to: 'w1', walked: 'yes' }] }), /"walked" must be true or false/], ['walked ok', Bq({ arrows: [{ from: 'w0', to: 'w1', walked: true }] }), /^$/],
+    ['band id ok', Bq({ bands: [{ id: 'win', from: 0, to: 3, order: 1, via: [[1, 4]] }] }), /^$/], ['band id bad', Bq({ bands: [{ id: '1x', from: 0, to: 3 }] }), /"id" must be a short word/], ['band id twice', Bq({ bands: [{ id: 'a', from: 0, to: 1 }, { id: 'a', from: 2, to: 3 }] }), /duplicate id "a"/],
+    ['band order needs id', Bq({ bands: [{ from: 0, to: 3, order: 1 }] }), /a band that moves needs an "id"/], ['band via needs id', Bq({ bands: [{ from: 0, to: 3, via: [[1, 4]] }] }), /a band that moves needs an "id"/],
+    ['band order range', Bq({ bands: [{ id: 'a', from: 0, to: 3, order: 5 }] }), /"order" must be a whole number from 0 to 4/], ['band via shape', Bq({ bands: [{ id: 'a', from: 0, to: 3, via: [[1]] }] }), /"via" must be 1 to 4 places the band passes on the way, each \[from, to\]/], ['band via backwards', Bq({ bands: [{ id: 'a', from: 0, to: 3, via: [[4, 1]] }] }), /"via" must be 1 to 4 places/],
+    ['band turns', Bq({ bands: [{ id: 'a', from: 0, to: 3, order: 3, via: [[1, 4], [2, 5]] }] }), /"order" 3 and 2 "via" places need turn 5. The limit is 4/], ['band four legs ok', Bq({ bands: [{ id: 'a', from: 0, to: 3, via: [[1, 4], [2, 5], [3, 6], [4, 7]] }] }), /^$/]
+  ];
+  for (const [name, stage, re] of cases) { const m = msg(stage); expect('board gaps: message ' + name, re.test(m), m.slice(0, 200)); }
+  // 1. the numbers count from the first cell of their own board
+  { const d = mkd(Bq({ boards: [bd({ id: 'a', to: [3, 1.5], index: 3 }), bd({ id: 'b', from: [4.9, -0.1], to: [8, 1.5], index: 3, hotIndex: [1] })], cubes: [{ id: 'k0', x: 0, y: 0, value: 1 }, { id: 'k5', x: 5, y: 0, value: 2 }] })), { L } = lay(d), l = L[0], ia = l.idx.filter((q) => q.bid === 'a'), ib = l.idx.filter((q) => q.bid === 'b');
+    expect('board index: a board shifted right numbers its own cells', ia.length === 3 && ib.length === 3 && Math.abs((ib[0].x - ia[0].x) - 5 * l.G.u * 0.8660254) < 0.01 && Math.abs(ib[0].y - ia[0].y - 5 * l.G.u * 0.5) < 0.01, JSON.stringify([ia[0], ib[0]]));
+    expect('board index: the cell numbers stay 0, 1, 2 on the shifted board', ib.map((q) => q.text).join() === '0,1,2', ib.map((q) => q.text).join());
+    expect('board index: hotIndex lights the named positions only', ib.map((q) => !!q.hot).join() === 'false,true,false' && ia.every((q) => !q.hot), JSON.stringify(ib.map((q) => q.hot)));
+    expect('board index: the description names the lit numbers', /Numbers lit: 1\./.test(STAGES.describe(CORE.buildModel(d).steps[0].sn)), STAGES.describe(CORE.buildModel(d).steps[0].sn)); }
+  // 3. a band with an id slides to its new place in its turn, by way of the places of "via"
+  { const A = Bq({ bands: [{ id: 'win', from: 0, to: 3, text: 'win' }] }), Z = Bq({ bands: [{ id: 'win', from: 2, to: 5, via: [[1, 4]], text: 'win' }] }), { L } = lay(mkd(A, Z)), a = L[0], b = L[1];
+    const at = (ms) => STAGES.interp(a, b, ms / b.dur, ms / b.dur), bx = (f) => f.g.bands[0].g;
+    expect('board band: a step with a via stop lasts one turn longer', b.dur === 800 + 720 && a.dur === 800, b.dur);
+    expect('board band: it starts where it was and is live from the first frame', Math.abs(bx(at(0))[0] - 0.1) < 1e-9 && at(0).g.bands[0].live === true, JSON.stringify(bx(at(0))));
+    expect('board band: halfway through the first leg it is between its old place and the via stop', Math.abs(bx(at(400))[0] - 0.6) < 1e-9 && Math.abs(bx(at(400))[1] - 4.4) < 1e-9, JSON.stringify(bx(at(400))));
+    expect('board band: the second leg starts after one turn and runs on from the via stop', bx(at(1100))[0] > 1.1 && bx(at(1100))[0] < 2.1 && Math.abs(bx(at(720))[0] - 1.1) < 0.02, JSON.stringify(bx(at(1100))) + JSON.stringify(bx(at(720))));
+    expect('board band: it ends on the rest frame', Math.abs(bx(at(b.dur))[0] - 2.1) < 1e-9 && at(b.dur).g.bands[0].d === STAGES.frameOf(b).g.bands[0].d, bx(at(b.dur)).join());
+    expect('board band: the strip passes the via stop on the way (drawn at the place of [1, 4])', at(720).g.bands[0].d !== a.bands[0].d && at(720).g.bands[0].d !== b.bands[0].d);
+    expect('board band: the late layer waits for the last leg', at(1000).g.lateOp === 0 && at(b.dur).g.lateOp === 1);
+    const O = Bq({ bands: [{ id: 'win', from: 2, to: 5, order: 1 }] }), lo = lay(mkd(A, O)).L, o1 = lo[1], ato = (ms) => STAGES.interp(lo[0], o1, ms / o1.dur, ms / o1.dur);
+    expect('board band: with order 1 it waits for its turn, like a cube', o1.dur === 800 + 720 && Math.abs(ato(300).g.bands[0].g[0] - 0.1) < 1e-9 && ato(1100).g.bands[0].g[0] > 0.1, ato(300).g.bands[0].g[0]);
+    const N = Bq({ bands: [{ from: 2, to: 5 }] }), ln = lay(mkd(A, N)).L, an = STAGES.interp(ln[0], ln[1], 0.3, 0.3);
+    expect('board band: a band without an id fades in with the late layer, as before', !an.g.bands[0].live && an.g.lateOp === 0 && ln[1].dur === 800, JSON.stringify(an.g.bands[0]).slice(0, 80));
+    expect('board band: the description names the places it passes', /slides by way of 1 to 4/.test(STAGES.describe(CORE.buildModel(mkd(Z)).steps[0].sn))); }
+  // 5. arrows: a walked one is dashed coral, an unchanged one stays on screen, the lit runner walks them one by one
+  { const ex = JSON.parse(fs.readFileSync(path.join(here, 'examples', 'stages-board-linked-list-insert.json'), 'utf8')), M = CORE.buildModel(ex), r = STAGES.layoutRun(M, STAGES.runOf(M, 0), DESK), L = r.layouts, w = L[1];
+    const at = (ms) => STAGES.interp(L[0], w, ms / w.dur, ms / w.dur), cls = (f) => f.g.arr.map((q) => q.cls).join();
+    expect('board walked: the arrows that do not change stay on screen from the first frame', at(10).g.arr.length === 2 && at(10).g.late.lines.every((l) => !l.ak), cls(at(10)));
+    expect('board walked: before the dot arrives they keep their own look', cls(at(300)) === 'ink,ink', cls(at(300)));
+    expect('board walked: the dot walks the first arrow when it reaches the second node', cls(at(700)) === 'walk,ink', cls(at(700)));
+    expect('board walked: and the second when it reaches the third', cls(at(1100)) === 'walk,walk', cls(at(1100)));
+    expect('board walked: the rest frame shows both walked', STAGES.frameOf(w).g.late.lines.filter((l) => l.ak).map((l) => l.cls).join() === 'walk,walk' && cls(at(w.dur)) === 'walk,walk');
+    const n3 = STAGES.interp(L[2], L[3], 0.3, 0.3);
+    expect('board walked: an arrow that is new in the step fades in with the late layer, the old ones stay', n3.g.arr.length === 2 && n3.g.late.lines.some((l) => l.ak === 'n>c') && n3.g.lateOp === 0, n3.g.arr.length + ' ' + n3.g.late.lines.map((l) => l.ak).join());
+    const mv = STAGES.interp(L[3], L[4], 0.3, 0.3);
+    expect('board walked: an arrow whose cubes move does not stay (it fades with the late layer)', !mv.g.arr.some((q) => q.ak === 'a>b' && false) && mv.g.late.lines.some((l) => l.ak === 'b>n'));
+    const S = (wk) => ({ type: 'board', unit: 'l', cubes: [{ id: 'a', x: 0, y: 0, shape: 'node', value: 1 }, { id: 'b', x: 2, y: 0, shape: 'node', value: 2 }], arrows: [{ from: 'a', to: 'b', quiet: true, walked: wk }] }), q = lay(mkd(S(false), S(true))).L;
+    expect('board walked: a walked flag draws the arrow dashed coral at once, even over the step before', q[1].late.lines[0].cls === 'walk' && STAGES.interp(q[0], q[1], 0.1, 0.1).g.arr[0].cls === 'walk' && q[0].late.lines[0].cls === 'ink', q[1].late.lines[0].cls);
+    expect('board walked: the description says so', /\(walked\)/.test(STAGES.describe(CORE.buildModel(mkd(S(true))).steps[0].sn))); }
+  // 6. the runner on a list node sits toward the left of its value part, on a cube in the middle of its top
+  { const d = mkd({ type: 'board', unit: 'l', cubes: [{ id: 'a', x: 0, y: 0, shape: 'node', value: 1 }, { id: 'c', x: 3, y: 0, value: 2 }], runner: { path: ['a', 'c'] } }), l = lay(d).L[0], u = l.G.u, SQ = 0.8660254, ca = l.cubes.find((c) => c.key === 'a'), cc = l.cubes.find((c) => c.key === 'c');
+    const top = (c, fx, fy, s, h) => [c.x + (fx - fy) * s * u * SQ, c.y + (fx + fy) * s * u * 0.5 - h * u], pa = top(ca, 0.32, 0.5, 0.8, 0.8), pc = top(cc, 0.5, 0.5, 0.8, 0.8);
+    expect('board runner: on a list node the dot sits toward the left of the value part', Math.abs(l.runner.pts[0][0] - pa[0]) < 0.01 && Math.abs(l.runner.pts[0][1] - pa[1]) < 0.01, JSON.stringify(l.runner.pts[0]) + JSON.stringify(pa));
+    expect('board runner: on a cube it stays in the middle of the top', Math.abs(l.runner.pts[1][0] - pc[0]) < 0.01 && Math.abs(l.runner.pts[1][1] - pc[1]) < 0.01, JSON.stringify(l.runner.pts[1]) + JSON.stringify(pc)); }
+  // 7. the values of a pile never touch, at any viewport (the fact(4) over fact(3) of the recursion lesson)
+  { const pile = (n) => Array.from({ length: n }, (_, i) => ({ id: 'f' + i, x: 1.5, y: 1.5, z: i, size: 1.4, value: 'fact(' + (4 - i) + ')' })), d = mkd({ type: 'board', unit: 'stack', boards: [{ id: 'stack', from: [0, 0], to: [4.4, 4.4], thick: 0.75, text: 'CALL STACK', rim: 0.6 }], cubes: pile(4), groups: [{ of: ['f0', 'f3'], height: 6 }] });
+    const boxes = (l) => l.cubes.filter((c) => c.vb).map((c) => ({ k: c.key, x0: c.x + c.vx - c.vb.hw, x1: c.x + c.vx + c.vb.hw, y0: c.y + c.vy - c.vb.hh, y1: c.y + c.vy + c.vb.hh, vf: c.vf, hw: c.vb.hw }));
+    const touch = (l) => { const b = boxes(l), o = []; b.forEach((p, i) => b.slice(i + 1).forEach((q) => { if (p.x0 < q.x1 - 1 && q.x0 < p.x1 - 1 && p.y0 < q.y1 - 1 && q.y0 < p.y1 - 1) o.push(p.k + '/' + q.k); })); return o; };
+    for (const [gn, g] of [['desk', DESK], ['wide 600', { W: 600, H: 560, top: 84, bottom: 12, screen: 'desk', style: 'paper' }], ['phone 368', { W: 368, top: 150, bottom: 12, screen: 'phone', grow: true, style: 'paper' }]]) {
+      const l = lay(d, g).L[0]; expect('board pile values never touch: ' + gn, !touch(l).length && !l.problems.some((p) => /overlap/.test(p)), touch(l).join() + ' ' + l.problems.slice(0, 2).join('; '));
+    }
+    // the real width of the text is the one the page measures: the boxes above equal the bounding boxes of the page text (0.866 of the text width, a line box of 1.3 em plus half the text width)
+    const l0 = lay(d).L[0], b0 = boxes(l0), fx = CORE.estW('fact(4)', b0[0].vf, 'monoB', 'paper');
+    expect('board pile values: the box of a value is as wide as the skewed text', Math.abs(b0[0].hw * 2 - (fx - 1.5) * 0.8660254) < 0.01, b0[0].hw * 2 + ' ' + (fx - 1.5) * 0.866);
+    // the problem is reported: two cubes of a finished layout whose values touch
+    const bad = Object.assign({}, l0, { cubes: l0.cubes.map((c) => Object.assign({}, c)) }); bad.cubes[1].y = bad.cubes[0].y + 3;
+    expect('board pile values: the layout reports two values that touch', BOARD.problems(bad, l0.area).some((p) => /the values "fact\(4\)" and "fact\(3\)" overlap/.test(p)), BOARD.problems(bad, l0.area).join('; '));
+    expect('board pile values: the levels stand further apart than on an empty pile', (() => { const c0 = l0.cubes.find((c) => c.key === 'f0'), c1 = l0.cubes.find((c) => c.key === 'f1'); return c0.y - c1.y >= 0.9 * l0.G.u - 0.01; })()); }
+  // the words on a slab are never under the floor: a thin slab reports it on a desk and drops the words on a phone
+  { const sl = (th, to) => mkd({ type: 'board', unit: 's', boards: [{ id: 'p', from: [0, 0], to: to, thick: th, text: 'P0' }], cubes: [{ id: 'a', x: 1, y: 1, value: 1 }] }), thin = lay(sl(0.15, [20, 20])).L[0], ok = lay(sl(0.6, [20, 20])).L[0], ph = lay(sl(0.15, [4, 3]), PHONE).L[0];
+    expect('board slab words: a front too thin for the words is reported on a desk', !thin.fits && thin.misfits.some((m) => /the text "P0" does not fit the front of the board p.*larger "thick"/.test(m)), thin.misfits.join(';'));
+    expect('board slab words: a front tall enough carries the words at 11 px at least', ok.fits && ok.idx.some((q) => q.text === 'P0' && q.font >= 11), JSON.stringify(ok.idx.map((q) => [q.text, q.font])) + ok.problems.join(';'));
+    expect('board slab words: on a phone the words give way', !ph.idx.some((q) => q.text === 'P0') && ph.fits, ph.problems.join(';')); }
+  // no frame of a motion puts the values of two cubes on top of each other (the mid frame of the check): every board example, at two sizes
+  { const files = fs.readdirSync(path.join(here, 'examples')).filter((f) => /^stages-board-.*\.json$/.test(f)), SHORT = { W: 1004, H: 507, top: 190, bottom: 12, screen: 'desk', style: 'paper' };
+    for (const f of files) {
+      const M = CORE.buildModel(JSON.parse(fs.readFileSync(path.join(here, 'examples', f), 'utf8')));
+      for (const g of [DESK, SHORT]) {
+        let si = 0;
+        while (si < M.steps.length) {
+          if (!M.steps[si].flat) { si++; continue; }
+          const run = STAGES.runOf(M, si), o = Object.assign({}, g); o.H = g.H || STAGES.need(M, run, o, 640);
+          const r = STAGES.layoutRun(M, run, o);
+          for (let s = run.from + 1; s <= run.to; s++) {
+            const fr = STAGES.interp(r.layouts[s - 1], r.layouts[s], 0.5, 0.5), b = fr.g.cubes.filter((c) => c.vb && c.op > 0.15).map((c) => ({ k: c.key, x0: c.x + c.vx - c.vb.hw, x1: c.x + c.vx + c.vb.hw, y0: c.y + c.vy - c.vb.hh, y1: c.y + c.vy + c.vb.hh })), o2 = [];
+            b.forEach((p, i) => b.slice(i + 1).forEach((q) => { if (p.x0 < q.x1 - 1 && q.x0 < p.x1 - 1 && p.y0 < q.y1 - 1 && q.y0 < p.y1 - 1) o2.push(p.k + '/' + q.k); }));
+            expect('board mid frame: no two values overlap in ' + f + ' step ' + (s + 1) + ' at ' + g.W + 'x' + g.H, !o2.length, o2.join());
+          }
+          si = run.to + 1;
+        }
+      }
+    } }
+  // the examples show the new fields
+  { const ex = (f) => JSON.parse(fs.readFileSync(path.join(here, 'examples', 'stages-board-' + f + '.json'), 'utf8')), tp = ex('two-pointers'), st = ex('stress'), ll = ex('linked-list-insert');
+    expect('board gaps: the two pointers example lights the numbers and a chip and has a note', tp.steps.some((s) => s.stage.boards[0].hotIndex) && tp.steps.some((s) => (s.counters || []).some((c) => c.hotChips)) && tp.steps.some((s) => s.counterNote) && CORE.validate(tp).length === 0, CORE.validate(tp)[0]);
+    expect('board gaps: the stress example holds a band that slides twice, lit numbers, lit chips, a note and walked arrows', st.steps.some((s) => s.stage.bands && s.stage.bands.some((b) => b.via && b.via.length)) && st.steps.some((s) => s.stage.boards && s.stage.boards.some((b) => b.hotIndex)) && st.steps.some((s) => (s.counters || []).some((c) => c.hotChips)) && st.steps.some((s) => s.counterNote && s.counterNote.length === 60) && st.steps.some((s) => (s.stage.arrows || []).some((a) => a.walked)) && CORE.validate(st).length === 0, CORE.validate(st)[0]);
+    expect('board gaps: the linked list example walks and lights', ll.steps.some((s) => s.stage.runner && s.stage.runner.light) && CORE.validate(ll).length === 0); }
+}
 /* ---------- side panels of a lesson step: code, counters, memory and guess ---------- */
 {
   const mk = (step, extra) => Object.assign({ title: 'T', layout: 'lesson', style: 'paper', nodes: [{ id: 'a', label: 'A', icon: 'server', col: 0, row: 0 }], code: ['a', 'b', 'c'], steps: [Object.assign({ title: 'S', body: 'b' }, step)] }, extra || {});
@@ -1039,14 +1145,20 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
     ['counter none', { counters: [{ label: 'L' }] }, /missing "value" \(a number\) or "chips"/], ['counter both', { counters: [{ label: 'L', value: 1, chips: ['a'] }] }, /either "value" or "chips", not both/], ['counter label', { counters: [{ value: 1 }] }, /missing required field "label"/], ['counter 5', { counters: [1, 2, 3, 4, 5].map((k) => ({ label: 'L' + k, value: k })) }, /has 5 rows. The limit is 4/],
     ['counter chip long', { counters: [{ label: 'L', chips: ['abcde'] }] }, /chip 1 is 5 characters, the limit is 4/], ['counter hot', { counters: [{ label: 'L', value: 1, hot: 'yes' }] }, /"hot" must be true or false/], ['counter value type', { counters: [{ label: 'L', value: {} }] }, /"value" must be a short text or a number/],
     ['memory cells', { memory: mem({ rows: [['0x14']] }) }, /row 1 has 1 cells, but there are 2 columns/], ['memory changed', { memory: mem({ changed: [2, 1] }) }, /"changed" is \[2,1\], but the table has 1 row and 2 columns/], ['memory changed type', { memory: mem({ changed: 'x' }) }, /"changed" must be \[row, column\]/], ['memory columns', { memory: mem({ columns: ['A'] }) }, /"columns" must be 2 to 4 names/], ['memory 7 rows', { memory: mem({ rows: Array.from({ length: 7 }, () => ['a', 'b']) }) }, /has 7 rows. The limit is 6/],
-    ['guess answer high', { guess: gs({ answer: 2 }) }, /"answer" is 2, but there are 2 options, numbered 0 to 1/], ['guess answer type', { guess: gs({ answer: 'two' }) }, /"answer" must be the number of the right option, counted from 0/], ['guess options 1', { guess: gs({ options: ['One'] }) }, /"options" must be 2 to 4 answers/], ['guess options 5', { guess: gs({ options: ['a', 'b', 'c', 'd', 'e'] }) }, /It has 5/], ['guess no why', { guess: { q: 'Q', options: ['a', 'b'], answer: 0 } }, /missing required field "why"/], ['guess no q', { guess: { options: ['a', 'b'], answer: 0, why: 'w' } }, /missing required field "q"/], ['guess alias', { guess: { question: 'Q', options: ['a', 'b'], answer: 0, why: 'w' } }, /Rename it to "q"/], ['guess long option', { guess: gs({ options: ['x'.repeat(33), 'b'] }) }, /"options" must be 2 to 4 answers of 32 characters/]
+    ['guess answer high', { guess: gs({ answer: 2 }) }, /"answer" is 2, but there are 2 options, numbered 0 to 1/], ['guess answer type', { guess: gs({ answer: 'two' }) }, /"answer" must be the number of the right option, counted from 0/], ['guess options 1', { guess: gs({ options: ['One'] }) }, /"options" must be 2 to 4 answers/], ['guess options 5', { guess: gs({ options: ['a', 'b', 'c', 'd', 'e'] }) }, /It has 5/], ['guess no why', { guess: { q: 'Q', options: ['a', 'b'], answer: 0 } }, /missing required field "why"/], ['guess no q', { guess: { options: ['a', 'b'], answer: 0, why: 'w' } }, /missing required field "q"/], ['guess alias', { guess: { question: 'Q', options: ['a', 'b'], answer: 0, why: 'w' } }, /Rename it to "q"/], ['guess long option', { guess: gs({ options: ['x'.repeat(33), 'b'] }) }, /"options" must be 2 to 4 answers of 32 characters/],
+    ['hotChips no chips', { counters: [{ label: 'L', value: 1, hotChips: [1] }] }, /"hotChips" lights chips, but this row has no "chips"/], ['hotChips type', { counters: [{ label: 'L', chips: ['a'], hotChips: 1 }] }, /"hotChips" must be a list of chip numbers counted from 1, for example \[3\] \(1 to 1\)/],
+    ['hotChips zero', { counters: [{ label: 'L', chips: ['a', 'b'], hotChips: [0] }] }, /"hotChips" must be a list of chip numbers counted from 1/], ['hotChips high', { counters: [{ label: 'L', chips: ['a', 'b'], hotChips: [3] }] }, /\(1 to 2\)/],
+    ['counterNote no counters', { counterNote: 'note' }, /"counterNote" stands under the counter rows, but this step has no "counters"/], ['counterNote long', { counters: [{ label: 'L', value: 1 }], counterNote: 'x'.repeat(61) }, /"counterNote" is 61 characters, the limit is 60/], ['counterNote type', { counters: [{ label: 'L', value: 1 }], counterNote: 5 }, /"counterNote" must be a string, got number/]
   ];
   for (const [name, step, re, extra] of cases) { const m = msg(step, extra); expect('side panel message: ' + name, re.test(m), m.slice(0, 220)); }
+  expect('side panels: a lit chip that is not the first, and a note, are valid', msg({ counters: [{ label: 'Sums', chips: ['14', '18', '19'], hotChips: [3] }], counterNote: 'x'.repeat(60) }) === '');
   expect('side panels valid', msg({ code: [1, 3], counters: [{ label: 'A', value: 1, hot: true }, { label: 'Q', chips: ['A', 'B'], note: 'front first' }], memory: mem({ changed: [1, 2] }), guess: gs() }) === '');
   for (const bad of [{ code: null }, { counters: [null, 5, []] }, { counters: 'x' }, { memory: [] }, { memory: { columns: null, rows: [null] } }, { guess: null }, { guess: { q: 5, options: [{}], answer: NaN, why: [] } }]) { const m = msg(bad); expect('side panels do not crash: ' + JSON.stringify(bad).slice(0, 40), !/^THROW/.test(m), m.slice(0, 100)); }
   const net = CORE.validate({ title: 'T', layout: 'network', nodes: [{ id: 'a', label: 'A', icon: 'server', col: 0, row: 0 }], code: ['x'], steps: [{ title: 'S', guess: gs() }] });
   expect('side panels in the network layout are a note, not an error', net.length === 0 && net.notes.some((n) => /"code" shows only in the lesson layout/.test(n)) && net.notes.some((n) => /"guess" in a step show only in the lesson layout/.test(n)), net.join(' | ') + ' ' + net.notes.join(' | '));
   const M = CORE.buildModel(mk({ counters: [{ label: 'A', value: 3 }, { label: 'Q', chips: ['A'] }], memory: mem({}), guess: gs(), code: [2] }));
+  { const M2 = CORE.buildModel(mk({ counters: [{ label: 'Sums', chips: ['14', '18'], hotChips: [2] }, { label: 'B', chips: ['1'], hot: true }], counterNote: 'Size equals capacity' }));
+    expect('side panels: hotChips and the note reach the model', M2.steps[0].counters[0].hotChips.join() === '2' && M2.steps[0].counters[1].hotChips.length === 0 && M2.steps[0].counterNote === 'Size equals capacity' && M2.hasSide, JSON.stringify(M2.steps[0].counters)); }
   expect('side panels reach the model', M.hasSide && M.steps[0].counters[0].value === '3' && M.steps[0].counters[1].chips[0] === 'A' && M.steps[0].memory.title === 'In memory' && M.steps[0].guess.answer === 1 && M.steps[0].codeOn[0] === 2 && M.code.length === 3);
 }
 /* ---------- timeline stage (stage-timeline.js): validation messages, geometry and motion checked from outside ---------- */

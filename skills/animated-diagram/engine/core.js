@@ -26,7 +26,7 @@
   // the line stage lives in stage-line.js: required in node, a global in the page (loaded before the page starts)
   function stageLine() { return typeof module === 'object' && module.exports ? require('./stage-line.js') : window.AD_STAGE_LINE; }
   var DIAGRAM_FIELDS = ['packets', 'show', 'focus', 'labels', 'status'];
-  var SIDE = { codeLines: 16, codeLen: 40, activeLines: 8, counterTitle: 24, counters: 4, counterLabel: 28, counterNote: 16, counterValue: 12, chips: 10, chipLen: 4, memTitle: 24, memCols: 4, memRows: 6, memCell: 10, guessQ: 100, guessOpts: 4, guessOpt: 32, guessWhy: 200 };
+  var SIDE = { codeLines: 16, codeLen: 40, activeLines: 8, counterTitle: 24, counters: 4, counterLabel: 28, counterNote: 16, counterLine: 60, counterValue: 12, chips: 10, chipLen: 4, memTitle: 24, memCols: 4, memRows: 6, memCell: 10, guessQ: 100, guessOpts: 4, guessOpt: 32, guessWhy: 200 };
   var BARS = { rows: 6, label: 24, text: 16, note: 40, caption: 90, side: 12, word: 30, max: 1e12, group: 24, groups: 2, readings: 2, readingName: 20, unit: 12 };
   // shared-change path: the path stage keeps its keys, aliases, limits and checks in stage-path.js. Node loads it here (it reaches core only when called).
   // The page loads it after core and never validates, so it finds the module when it builds the model (pathM).
@@ -169,7 +169,7 @@
     node: ['id', 'label', 'sub', 'icon', 'x', 'y', 'col', 'row', 'tone'],
     link: ['id', 'from', 'to', 'label', 'dashed', 'arrow', 'bend'],
     kind: ['label', 'color'],
-    step: ['title', 'short', 'subtitle', 'tag', 'body', 'callout', 'changed', 'show', 'focus', 'labels', 'status', 'packets', 'metrics', 'info', 'stage', 'code', 'counters', 'memory', 'guess'],
+    step: ['title', 'short', 'subtitle', 'tag', 'body', 'callout', 'changed', 'show', 'focus', 'labels', 'status', 'packets', 'metrics', 'info', 'stage', 'code', 'counters', 'counterNote', 'memory', 'guess'],
     packet: ['from', 'to', 'path', 'kind', 'label', 'info', 'size', 'time', 'drop', 'together'],
     label: ['at', 'text', 'tone', 'icon'],
     callout: ['kind', 'title', 'text'],
@@ -181,7 +181,7 @@
     barseg: ['id', 'value', 'text', 'tone', 'look'],
     panels: ['type', 'unit', 'panels', 'lit'],
     panel: ['id', 'who', 'says', 'tone', 'bubble'],
-    counter: ['label', 'value', 'chips', 'hot', 'note'],
+    counter: ['label', 'value', 'chips', 'hot', 'hotChips', 'note'],
     memory: ['title', 'columns', 'rows', 'changed'],
     guess: ['q', 'options', 'answer', 'why']
   };
@@ -405,6 +405,10 @@
           });
         }
       }
+      if (s.counterNote !== undefined) {
+        str(s, 'counterNote', w, { max: SIDE.counterLine });
+        if (s.counters === undefined) err(w + ': "counterNote" stands under the counter rows, but this step has no "counters".');
+      }
       if (s.counters !== undefined) {
         if (!Array.isArray(s.counters) || !s.counters.length) err(w + ': "counters" must be an array of 1 to ' + SIDE.counters + ' rows like {"label": "Looks so far", "value": 3}.');
         else {
@@ -427,6 +431,10 @@
               }
             }
             if (c.hot !== undefined && typeof c.hot !== 'boolean') err(cw + ': "hot" must be true or false without quotes, got ' + typeName(c.hot) + '.');
+            if (c.hotChips !== undefined) {
+              if (!hasC) err(cw + ': "hotChips" lights chips, but this row has no "chips".');
+              else if (!Array.isArray(c.hotChips) || c.hotChips.some(function (n) { return typeof n !== 'number' || n % 1 || n < 1 || (Array.isArray(c.chips) && n > c.chips.length); })) err(cw + ': "hotChips" must be a list of chip numbers counted from 1, for example [3]' + (Array.isArray(c.chips) ? ' (1 to ' + c.chips.length + ')' : '') + '.');
+            }
           });
         }
       }
@@ -988,7 +996,8 @@
         status: s.status || {}, metrics: s.metrics || {}, info: toPairs(s.info || []) || [], show: s.show || [], focusSpec: s.focus, packets: [],
         flat: s.stage !== undefined, sn: s.stage !== undefined ? normStage(s.stage) : null,
         codeOn: s.code || [],
-        counters: (s.counters || []).map(function (c) { return { label: c.label, value: c.chips === undefined ? String(c.value) : null, chips: c.chips === undefined ? null : c.chips.map(String), hot: !!c.hot, note: c.note || '' }; }),
+        counters: (s.counters || []).map(function (c) { return { label: c.label, value: c.chips === undefined ? String(c.value) : null, chips: c.chips === undefined ? null : c.chips.map(String), hot: !!c.hot, hotChips: (c.hotChips || []).slice(), note: c.note || '' }; }),
+        counterNote: s.counterNote || '',
         memory: s.memory ? { title: s.memory.title || 'In memory', columns: s.memory.columns, rows: s.memory.rows.map(function (r) { return r.map(String); }), changed: s.memory.changed || null } : null,
         guess: s.guess ? { q: s.guess.q, options: s.guess.options, answer: s.guess.answer, why: s.guess.why } : null
       };

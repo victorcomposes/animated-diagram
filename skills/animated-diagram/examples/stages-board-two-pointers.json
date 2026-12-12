@@ -52,7 +52,7 @@
       "stage": {
         "type": "board",
         "unit": "row",
-        "boards": [{ "from": [-0.1, -0.1], "to": [7, 1.5], "index": 7 }],
+        "boards": [{ "from": [-0.1, -0.1], "to": [7, 1.5], "index": 7, "hotIndex": [0, 6] }],
         "cubes": [
           { "id": "c0", "x": 0, "y": 0, "value": 1, "state": "hot" },
           { "id": "c1", "x": 1, "y": 0, "value": 4 },
@@ -68,6 +68,7 @@
       "code": [2, 3, 4],
       "counters": [
         { "label": "Looks so far", "value": 1, "hot": true },
+        { "label": "Sums tried", "chips": ["16"], "hotChips": [1] },
         { "label": "Pairs to try one by one", "value": 21 }
       ],
       "guess": {
@@ -86,7 +87,7 @@
       "stage": {
         "type": "board",
         "unit": "row",
-        "boards": [{ "from": [-0.1, -0.1], "to": [7, 1.5], "index": 7 }],
+        "boards": [{ "from": [-0.1, -0.1], "to": [7, 1.5], "index": 7, "hotIndex": [0, 5] }],
         "cubes": [
           { "id": "c0", "x": 0, "y": 0, "value": 1, "state": "hot" },
           { "id": "c1", "x": 1, "y": 0, "value": 4 },
@@ -102,6 +103,7 @@
       "code": [7],
       "counters": [
         { "label": "Looks so far", "value": 2, "hot": true },
+        { "label": "Sums tried", "chips": ["16", "13"], "hotChips": [2] },
         { "label": "Pairs to try one by one", "value": 21 }
       ]
     },
@@ -113,7 +115,7 @@
       "stage": {
         "type": "board",
         "unit": "row",
-        "boards": [{ "from": [-0.1, -0.1], "to": [7, 1.5], "index": 7 }],
+        "boards": [{ "from": [-0.1, -0.1], "to": [7, 1.5], "index": 7, "hotIndex": [1, 5] }],
         "cubes": [
           { "id": "c0", "x": 0, "y": 0, "value": 1, "state": "out" },
           { "id": "c1", "x": 1, "y": 0, "value": 4, "state": "hot" },
@@ -129,6 +131,7 @@
       "code": [6],
       "counters": [
         { "label": "Looks so far", "value": 3, "hot": true },
+        { "label": "Sums tried", "chips": ["16", "13", "16"], "hotChips": [3] },
         { "label": "Pairs to try one by one", "value": 21 }
       ]
     },
@@ -144,7 +147,7 @@
       "stage": {
         "type": "board",
         "unit": "row",
-        "boards": [{ "from": [-0.1, -0.1], "to": [7, 1.5], "index": 7 }],
+        "boards": [{ "from": [-0.1, -0.1], "to": [7, 1.5], "index": 7, "hotIndex": [1, 4] }],
         "cubes": [
           { "id": "c0", "x": 0, "y": 0, "value": 1, "state": "out" },
           { "id": "c1", "x": 1, "y": 0, "value": 4, "state": "done" },
@@ -160,8 +163,10 @@
       "code": [5],
       "counters": [
         { "label": "Looks so far", "value": 4, "hot": true },
+        { "label": "Sums tried", "chips": ["16", "13", "16", "14"], "hotChips": [4] },
         { "label": "Pairs to try one by one", "value": 21 }
-      ]
+      ],
+      "counterNote": "The lit sum is the pair we wanted: 14."
     },
     {
       "title": "Why it is fast",

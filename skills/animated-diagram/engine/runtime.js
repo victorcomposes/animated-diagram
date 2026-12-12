@@ -795,9 +795,10 @@
   function countersHTML(st) {
     if (!st.counters.length) return '';
     return '<section class="sp"><small class="sp-h">' + esc(M.counterTitle) + '</small><ul class="sp-cnt">' + st.counters.map(function (c) {
+      var lit = c.hotChips && c.hotChips.length ? c.hotChips : c.hot ? [1] : []; // hotChips names the chips to light, counted from 1. A lit row without it lights the first chip.
       return '<li' + (c.hot ? ' class="hot"' : '') + '><span class="cl">' + esc(c.label) + (c.note ? '<em>' + esc(c.note) + '</em>' : '') + '</span>' +
-        (c.chips ? '<span class="sp-chips">' + (c.chips.length ? c.chips.map(function (x) { return '<b>' + esc(x) + '</b>'; }).join('') : '<small>none</small>') + '</span>' : '<b class="num">' + esc(c.value) + '</b>') + '</li>';
-    }).join('') + '</ul></section>';
+        (c.chips ? '<span class="sp-chips">' + (c.chips.length ? c.chips.map(function (x, i) { return '<b' + (lit.indexOf(i + 1) >= 0 ? ' class="hot"' : '') + '>' + esc(x) + (lit.indexOf(i + 1) >= 0 ? '<span class="sr-only"> (lit)</span>' : '') + '</b>'; }).join('') : '<small>none</small>') + '</span>' : '<b class="num">' + esc(c.value) + '</b>') + '</li>';
+    }).join('') + '</ul>' + (st.counterNote ? '<p class="sp-note">' + esc(st.counterNote) + '</p>' : '') + '</section>';
   }
   function memoryHTML(st) {
     var m = st.memory; if (!m) return '';

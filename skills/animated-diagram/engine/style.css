@@ -1001,7 +1001,7 @@ li:not(:last-child) > .st::after { content: ""; position: absolute; left: 19px; 
 .f-board .bc-hot .bc-t { fill: var(--b-hot-t); } .f-board .bc-hot .bc-l { fill: var(--b-hot-l); } .f-board .bc-hot .bc-r { fill: url(#b-hatch); }
 .f-board .bc-done .bc-t { fill: var(--b-ok-soft); } .f-board .bc-done .bc-l, .f-board .bc-done .bc-r { fill: var(--b-ok); }
 .f-board .bc-v { font-family: var(--f-mono); font-weight: 700; fill: #1d1d1f; stroke: none; }
-.f-board .b-idx { font-family: var(--f-mono); font-weight: 700; fill: #f4efe7; }
+.f-board .b-idx { font-family: var(--f-mono); font-weight: 700; fill: #f4efe7; } .f-board .b-idx.hot { fill: #ff8566; } /* a lit number on the dark front of a slab: coral, 5.7 to 1 on the slab */
 .f-board .b-edge { stroke: var(--b-l); stroke-width: 2.5; stroke-linecap: round; }
 .f-board .b-edge.hot { stroke: var(--b-acc); stroke-width: 4; }
 .f-board .b-ln { fill: none; stroke-linecap: round; }
@@ -1032,6 +1032,7 @@ li:not(:last-child) > .st::after { content: ""; position: absolute; left: 19px; 
 .f-board .bc path.bc-ft { fill: none; stroke: var(--b-acc); stroke-width: 1.2; opacity: 0; } .f-board .bc-hot path.bc-ft, .f-board .bc-found path.bc-ft { opacity: 1; }
 .f-board .b-runner { fill: var(--b-acc); stroke: var(--b-ob); stroke-width: 1.8; pointer-events: none; }
 .f-board .b-ln.b-dash { stroke: var(--b-lead); stroke-width: 1.6; stroke-dasharray: 6 5; }
+.f-board .b-ln.b-walk { stroke: var(--b-acc); stroke-width: 2.5; stroke-dasharray: 6 4; } /* an arrow the runner dot has walked: dashed coral */
 
 /* side panels of a lesson step: code, counters, memory and the guess. They sit in the narrative panel, under the text. */
 .sp { margin-top: 16px; }
@@ -1047,7 +1048,8 @@ li:not(:last-child) > .st::after { content: ""; position: absolute; left: 19px; 
 .sp-cnt .cl { min-width: 0; } .sp-cnt .cl em { font-style: normal; font-weight: 400; color: var(--muted); margin-left: 4px; font-size: 11px; }
 .sp-cnt .num, .sp-cnt .sp-chips b { font-family: var(--f-mono); font-weight: 700; font-size: 12px; min-width: 26px; text-align: center; padding: 2px 6px; border-radius: 6px; border: 1px solid var(--edge); color: var(--head); background: var(--panel); }
 [data-style="paper"] .sp-cnt .num, [data-style="paper"] .sp-cnt .sp-chips b { border-color: var(--ink); }
-.sp-cnt li.hot .num, .sp-cnt li.hot .chips b:first-child { background: var(--b-acc-fill); border-color: var(--b-acc-fill); color: #fff; }
+.sp-cnt li.hot .num, .sp-cnt .sp-chips b.hot { background: var(--b-acc-fill); border-color: var(--b-acc-fill); color: #fff; } /* a lit chip: the first one of a lit row, or any chip the step names in hotChips */
+.sp-note { margin: 6px 8px 0; font-size: 12px; line-height: 1.4; color: var(--text); } /* the one note line under the counter rows */
 .sp-cnt .sp-chips { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
 .sp-cnt .sp-chips b { min-width: 24px; padding: 2px 4px; }
 .sp-cnt .sp-chips small { color: var(--muted); font-size: 11px; }
