@@ -9,15 +9,16 @@
 })(typeof self !== 'undefined' ? self : this, function (core) {
   'use strict';
   var CORE_C = null; function C0() { return CORE_C || (CORE_C = core()); } // require() costs a file lookup, so the core is fetched once
-  var LIM = { boards: 8, cubes: 80, edges: 40, arrows: 24, flows: 8, pointers: 4, badges: 12, labels: 16, bands: 8, groups: 4, slots: 64, members: 40, id: 24, value: 6, label: 12, note: 16, ptr: 12, callout: 28, badge: 4, tag: 12, goal: 28, unit: 12, coord: 30, index: 12, size: 1.5, text: 14, weight: 4, order: 4, zmin: -2, zmax: 12 };
+  var LIM = { boards: 8, cubes: 80, edges: 40, arrows: 24, flows: 8, pointers: 4, badges: 24, labels: 16, bands: 8, groups: 4, slots: 64, members: 40, id: 24, value: 8, label: 12, note: 16, ptr: 12, callout: 28, badge: 4, tag: 12, goal: 28, unit: 12, coord: 30, index: 12, ilabel: 4, size: 1.5, text: 14, weight: 4, order: 4, zmin: -2, zmax: 12 };
   var STATES = ['plain', 'hot', 'out', 'done', 'found'];
   var SHAPES = ['cube', 'node', 'dnode'], MOVES = ['slide', 'arc'], SIDES = ['left', 'top', 'right', 'bottom'];
   var KEYS = {
-    board: ['type', 'unit', 'boards', 'cubes', 'edges', 'arrows', 'flows', 'null', 'pointers', 'labels', 'bands', 'groups', 'callout', 'badges', 'marks', 'tag', 'goal'],
+    board: ['type', 'unit', 'boards', 'cubes', 'edges', 'arrows', 'flows', 'null', 'pointers', 'labels', 'bands', 'groups', 'callout', 'badges', 'marks', 'tag', 'goal', 'sweep'],
     boardplate: ['id', 'from', 'to', 'index', 'label', 'note', 'text', 'thick', 'slots', 'rim', 'well'],
     boardcube: ['id', 'x', 'y', 'z', 'value', 'state', 'size', 'height', 'shape', 'move', 'order'],
     boardedge: ['from', 'to', 'hot', 'cold', 'arrow', 'weight'],
     boardarrow: ['from', 'to', 'back', 'quiet'],
+    boardindex: ['count', 'from'],
     boardflow: ['from', 'to'],
     boardptr: ['at', 'text', 'quiet'],
     boardlabel: ['at', 'text', 'side', 'hot'],
@@ -123,7 +124,16 @@
       var f = b.from === undefined ? (h.aliasFor(b, 'boardplate', 'from') === undefined ? (err(bw + ': missing required field "from" (the back corner, [x, y]).'), null) : null) : pair(b.from, bw, 'from');
       var t = b.to === undefined ? (h.aliasFor(b, 'boardplate', 'to') === undefined ? (err(bw + ': missing required field "to" (the front corner, [x, y]).'), null) : null) : pair(b.to, bw, 'to');
       if (f && t && (t[0] <= f[0] || t[1] <= f[1])) err(bw + ': "to" ' + JSON.stringify(t) + ' must lie beyond "from" ' + JSON.stringify(f) + ' in both x and y.');
-      if (b.index !== undefined && (!num(b.index) || b.index % 1 || b.index < 1 || b.index > LIM.index)) err(bw + ': "index" must be a whole number from 1 to ' + LIM.index + ' (how many cells are numbered 0, 1, 2 along the front), got ' + (typeof b.index === 'number' ? b.index : h.typeName(b.index)) + '.');
+      if (b.index !== undefined) { // a count (0, 1, 2 ...), {count, from} (100, 101 ...) or a list of short labels
+        var ix = b.index, iw = bw + ': "index"';
+        if (num(ix)) { if (ix % 1 || ix < 1 || ix > LIM.index) err(iw + ' must be a whole number from 1 to ' + LIM.index + ' (how many cells are numbered 0, 1, 2 along the front), got ' + ix + '.'); }
+        else if (Array.isArray(ix)) { if (!ix.length || ix.length > LIM.index || ix.some(function (v) { return (typeof v !== 'string' && !num(v)) || String(v) === '' || String(v).length > LIM.ilabel; })) err(iw + ' as a list must hold 1 to ' + LIM.index + ' labels of 1 to ' + LIM.ilabel + ' characters, one per cell, for example ["100", "101"].'); }
+        else if (h.isObj(ix)) {
+          h.checkKeys(ix, 'boardindex', iw);
+          if (ix.count === undefined) err(iw + ': missing required field "count" (how many cells are numbered, 1 to ' + LIM.index + ').'); else whole(ix, 'count', iw, 1, LIM.index, 'how many cells are numbered');
+          if (ix.from !== undefined && (!num(ix.from) || ix.from % 1 || String(ix.from).length > LIM.ilabel || (num(ix.count) && String(ix.from + ix.count - 1).length > LIM.ilabel))) err(iw + ': "from" must be a whole number whose labels have ' + LIM.ilabel + ' characters or fewer (the first number, default 0), got ' + (num(ix.from) ? ix.from : h.typeName(ix.from)) + '.');
+        } else err(iw + ' must be a number, {"count": 7, "from": 100} or a list of labels, got ' + h.typeName(ix) + '.');
+      }
       text(b, 'label', bw, LIM.label, 'Name the board, or remove the field.');
       text(b, 'note', bw, LIM.note, 'Write the count, or remove the field.');
       text(b, 'text', bw, LIM.text, 'Write the words printed on the front, or remove the field.');
@@ -262,10 +272,13 @@
     });
     text(st, 'tag', sw, LIM.tag, 'Write the tag, or remove the field.');
     text(st, 'goal', sw, LIM.goal, 'Write the goal, or remove the field.');
+    bool(st, 'sweep', sw);
     return ids;
   }
 
   // The stage with every default filled in (the caller adds type and unit).
+  // the labels of the numbered cells of a board: a count, {count, from} or a list
+  function idxOf(ix) { if (!ix) return []; if (Array.isArray(ix)) return ix.map(String); var l = [], f = typeof ix === 'object' ? ix.from || 0 : 0, n = typeof ix === 'object' ? ix.count : ix; for (var i = 0; i < n; i++) l.push(String(f + i)); return l; }
   function norm(st) {
     function pt(v) { return [Number(v[0]), Number(v[1])]; }
     var badges = [], bo = st.badges || {}, mo = st.marks || {};
@@ -274,7 +287,7 @@
     return {
       boards: (st.boards || []).map(function (b, i) {
         var f = pt(b.from), t = pt(b.to), sl = b.slots;
-        return { id: b.id || 'b' + (i + 1), x0: f[0], y0: f[1], x1: t[0], y1: t[1], index: b.index || 0, label: b.label || '', note: b.note || '', text: b.text || '', thick: b.thick || 0.35, rim: b.rim || 0, well: b.well ? [Number(b.well[0]), Number(b.well[1]), Number(b.well[2] || 1.2)] : null, slots: sl ? { at: pt(sl.at), cols: sl.cols, rows: sl.rows || 1, step: sl.step ? pt(sl.step) : [1, 1], size: sl.size || 0.88, hot: (sl.hot || []).slice() } : null };
+        return { id: b.id || 'b' + (i + 1), x0: f[0], y0: f[1], x1: t[0], y1: t[1], index: idxOf(b.index), label: b.label || '', note: b.note || '', text: b.text || '', thick: b.thick || 0.35, rim: b.rim || 0, well: b.well ? [Number(b.well[0]), Number(b.well[1]), Number(b.well[2] || 1.2)] : null, slots: sl ? { at: pt(sl.at), cols: sl.cols, rows: sl.rows || 1, step: sl.step ? pt(sl.step) : [1, 1], size: sl.size || 0.88, hot: (sl.hot || []).slice() } : null };
       }),
       cubes: (st.cubes || []).map(function (c) { return { id: c.id, x: c.x, y: c.y, z: c.z || 0, value: c.value === undefined ? '' : String(c.value), state: c.state || 'plain', s: c.size || 0.8, h: c.height || 0.8, shape: c.shape || 'cube', move: c.move || 'slide', order: c.order || 0 }; }),
       edges: (st.edges || []).map(function (e) { return { from: e.from, to: e.to, hot: !!e.hot, cold: !!e.cold, arrow: !!e.arrow, weight: e.weight === undefined ? '' : String(e.weight) }; }),
@@ -288,11 +301,14 @@
       callout: st.callout ? { at: Array.isArray(st.callout.at) ? [Number(st.callout.at[0]), Number(st.callout.at[1]), Number(st.callout.at[2] || 0)] : st.callout.at, text: st.callout.text, hot: !!st.callout.hot } : null,
       badges: badges,
       tag: st.tag || '',
-      goal: st.goal || ''
+      goal: st.goal || '',
+      sweep: !!st.sweep
     };
   }
 
   /* ---------- small helpers ---------- */
+  // A sweep lights the cubes one after another in reading order (x, then y, then z). One cube every 300 ms, closer together when there are many (the whole sweep takes 2.4 s at most beyond the first).
+  function sweepStep(n) { return Math.min(300, Math.floor(2400 / Math.max(1, n))); }
   var SQ = 0.8660254, U0 = 46, THICK = 0.35, DUR = 800, LEVEL = 0.9, PTR = 0.55, LIFT = 0.9, MOVE = 800, SLOT = 720;
   function esize(o) { var C = C0(); return C.scaleScreen(C.SCREENS[o.screen] || C.SCREENS.desk, 1); }
   function measureOf(o) { var C = C0(); return o.measure || function (t, px, f) { return C.estW(t, px, f, o.style || 'paper'); }; }
@@ -326,7 +342,7 @@
     var u = k.u, ms = k.ms, sc = k.sc, ox = k.ox, oy = k.oy;
     var px = Math.round((k.scr.pill + 1.5) * clamp(sc, 1, 1.25) * 10) / 10, lh = Math.round(px * 1.3), pillH = Math.round(px * 2), padX = Math.round(px * 0.72), bs = Math.round(px * 1.86);
     var pxn = Math.round((k.scr.sub + 1) * clamp(sc, 1, 1.2) * 10) / 10, pxi = Math.round(Math.max(k.scr.sub, 12 * sc) * 10) / 10;
-    var B = { boards: [], idx: [], edges: [], flows: [], bands: [], cubes: [], lines: [], dots: [], pills: [], spills: [], badges: [], texts: [], hexes: Object.create(null), boardPolys: [], misfits: [], ext: newExt(), px: px, pillH: pillH, maxOrder: 0 };
+    var B = { boards: [], idx: [], edges: [], flows: [], bands: [], cubes: [], lines: [], dots: [], pills: [], spills: [], badges: [], texts: [], hexes: Object.create(null), boardPolys: [], misfits: [], ext: newExt(), px: px, pillH: pillH, maxOrder: 0, sweepSpan: 0, sweepStep: 0 };
     function pt(x, y, z) { var p = Pj(u, x, y, z); return [ox + p[0], oy + p[1]]; }
     function poly(ps) { return ps.map(function (q) { return pt(q[0], q[1], q[2]); }); }
     function grow(ps) { ps.forEach(function (q) { extAdd(B.ext, q[0], q[1]); }); }
@@ -354,11 +370,13 @@
       B.boards.push(item);
       B.boardPolys.push(fr, rt, tp);
       grow(fr.concat(rt, tp));
-      for (var i = 0; i < b.index; i++) { // the numbers on the front of the board
+      for (var i = 0; i < b.index.length; i++) { // the numbers on the front of the board
         var q = pt(i + 0.5, b.y1, -th / 2);
-        B.idx.push({ x: q[0], y: q[1], text: String(i), font: pxi, cls: 'b-idx', ls: 0 });
-        extAdd(B.ext, q[0] - pxi * 0.45, q[1] - pxi * 0.5); extAdd(B.ext, q[0] + pxi * 0.45, q[1] + pxi * 0.9);
-        allObs.push({ x0: q[0] - pxi * 0.45, x1: q[0] + pxi * 0.45, y0: q[1] - pxi * 0.5, y1: q[1] + pxi * 0.9, key: 'idx:' + b.id + ':' + i }); // a tag on the board front keeps clear of the numbers
+        B.idx.push({ x: q[0], y: q[1], text: b.index[i], font: pxi, cls: 'b-idx', ls: 0 });
+        var iw2 = pxi * Math.max(0.45, 0.31 * b.index[i].length); // half the width of the label
+        if (i === 0 && b.index.some(function (t) { return ms(t, pxi, 'monoB') > u - 3; })) B.misfits.push('the numbers on the front of the board ' + b.id + ' are wider than a cell and run together'); // the text runs along the edge, one cell is u long
+        extAdd(B.ext, q[0] - iw2, q[1] - pxi * 0.5); extAdd(B.ext, q[0] + iw2, q[1] + pxi * 0.9);
+        allObs.push({ x0: q[0] - iw2, x1: q[0] + iw2, y0: q[1] - pxi * 0.5, y1: q[1] + pxi * 0.9, key: 'idx:' + b.id + ':' + i }); // a tag on the board front keeps clear of the numbers
       }
       if (b.text) { // words printed on the front face
         var fs = Math.round(clamp(th * u * 0.56, 9, 17) * 10) / 10, ls = fs * 0.14, qc = pt((b.x0 + b.x1) / 2, b.y1, -th / 2), tw = ms(b.text, fs, 'monoB') + ls * b.text.length, room = (b.x1 - b.x0) * u * SQ;
@@ -394,6 +412,7 @@
       B.cubes.push(item); B.hexes[c.id] = hex; hexBox[c.id] = polyBox(hex); B.maxOrder = Math.max(B.maxOrder, c.order);
       grow(hex);
     });
+    if (sn.sweep) { var rk = B.cubes.map(function (c, i) { return i; }).sort(function (p, q) { var a = sn.cubes[p], b = sn.cubes[q]; return a.x - b.x || a.y - b.y || a.z - b.z; }); rk.forEach(function (ci, r) { B.cubes[ci].rk = r; }); B.sweepSpan = (rk.length - 1) * sweepStep(rk.length); B.sweepStep = sweepStep(rk.length); }
     // a pill: its box and its text. stat: it belongs to the drawing and stays from step to step (no fade with the late layer)
     function heightOf(text) { var n = String(text).split('\n').length; return n === 1 ? pillH : lh * n + (pillH - lh); } // a pill of two lines is taller
     function pill(key, text, acc, cx, cy, own, noExt, stat) {
@@ -428,7 +447,9 @@
     // arrows between cubes. A plain cube gives a pointer from the side of one cube to the side of the next. A list node gives it from the dot of its pointer part to the left edge of the next node.
     sn.arrows.forEach(function (e) {
       var A = G[e.from], Bq = G[e.to], ca = cubeBy[e.from], cb = cubeBy[e.to], p1, p2;
-      if (ca.shape === 'cube' && cb.shape === 'cube') { p1 = pt(A.gx + A.d.sx, A.gy + A.s / 2, A.h * 0.5625 + A.zz); p2 = pt(Bq.gx - 0.05, Bq.gy + Bq.s / 2, Bq.h * 0.5625 + Bq.zz); }
+      var dxg = Bq.gx - A.gx, sameRow = Math.abs(Bq.gy - A.gy) < 0.01 && Math.abs(Bq.zz - A.zz) < 0.01;
+      if (ca.shape === 'cube' && cb.shape === 'cube' && (dxg < -0.01 || (sameRow && dxg > 1.5))) { p1 = topC(e.from, 0.5, 0.5); p2 = topC(e.to, 0.5, 0.5); } // a pointer that leaps over cubes, or back to the left, runs along the tops: a side to side line would cross the value of the cube it ends on
+      else if (ca.shape === 'cube' && cb.shape === 'cube') { p1 = pt(A.gx + A.d.sx, A.gy + A.s / 2, A.h * 0.5625 + A.zz); p2 = pt(Bq.gx - 0.05, Bq.gy + Bq.s / 2, Bq.h * 0.5625 + Bq.zz); }
       else {
         var pi = e.back ? 0 : ca.shape === 'dnode' ? 1 : 0, par = A.d.parts[pi], fy = par ? par.dy : 0.5;
         p1 = par ? dotOf(e.from, pi) : pt(A.gx + A.d.sx, A.gy + A.s * fy, A.top);
@@ -468,7 +489,7 @@
     var above = Object.create(null), ptrs = [];
     sn.pointers.forEach(function (p, i) {
       var c = cubeBy[p.at], g = G[c.id], cx = g.gx + g.d.sx / 2, cy = g.gy + g.s / 2, bd = null;
-      sn.boards.forEach(function (b) { if (!bd && b.index && g.zz < 0.01 && cx >= b.x0 && cx <= b.x1 && cy >= b.y0 && cy <= b.y1) bd = b; });
+      sn.boards.forEach(function (b) { if (!bd && b.index.length && g.zz < 0.01 && cx >= b.x0 && cx <= b.x1 && cy >= b.y0 && cy <= b.y1) bd = b; });
       if (bd) { var d0 = pt(cx, bd.y1, 0), pc = pt(cx, bd.y1 + 1.3, -bd.thick); ptrs.push({ i: i, p: p, front: true, dot: d0, cx: pc[0], cy: pc[1] }); }
       else { var top = pt(cx, cy, g.top), L = Math.max(1.5 * u, pillH / 2 + 12); above[c.id] = Math.max(above[c.id] || 0, L); ptrs.push({ i: i, p: p, front: false, dot: top, cx: top[0], cy: top[1] - L }); }
     });
@@ -592,7 +613,7 @@
     var res = { mode: 'iso', layouts: {} }, sc = S.sc;
     S.r1.B.forEach(function (B, i) {
       var L = {
-        type: 'board', step: steps[i].si, run: run.from, mode: 'iso', size: 'u' + Math.round(U0 * sc), bars: [], lines: [], texts: B.texts, dropped: [], minBar: 0, area: area, W: o.W, H: o.H, scr: o.screen, used: S.used, need: o.top + S.used + o.bottom, first: null, dur: MOVE + B.maxOrder * SLOT, maxOrder: B.maxOrder,
+        type: 'board', step: steps[i].si, run: run.from, mode: 'iso', size: 'u' + Math.round(U0 * sc), bars: [], lines: [], texts: B.texts, dropped: [], minBar: 0, area: area, W: o.W, H: o.H, scr: o.screen, used: S.used, need: o.top + S.used + o.bottom, first: null, dur: MOVE + Math.max(B.maxOrder * SLOT, B.sweepSpan), maxOrder: B.maxOrder, sweepSpan: B.sweepSpan, sweepStep: B.sweepStep,
         G: { sc: sc, u: U0 * sc, ox: S.dx, oy: S.dy, px: B.px, pillH: B.pillH }, boards: B.boards, idx: B.idx, edges: B.edges, flows: B.flows, bands: B.bands, cubes: B.cubes, late: { lines: B.lines, dots: B.dots, pills: B.pills, badges: B.badges }, stat: { pills: B.spills }, hexes: B.hexes, misfits: B.misfits
       };
       L.problems = problems(L, area); L.fits = !L.problems.length;
@@ -629,7 +650,7 @@
     L.late.badges.forEach(function (p) { inside(p, 'the badge "' + textOf(L, p.key) + '"'); });
     L.boards.forEach(function (b) { inside(b.box, 'the board ' + b.key); });
     Object.keys(L.hexes).forEach(function (id) { var e = polyBox(L.hexes[id]); inside(e, 'the cube "' + id + '"'); });
-    L.idx.forEach(function (d) { inside({ x0: d.x - d.font * 0.45, x1: d.x + d.font * 0.45, y0: d.y - d.font * 0.5, y1: d.y + d.font * 0.9 }, 'the number ' + d.text); });
+    L.idx.forEach(function (d) { var hw = d.font * Math.max(0.45, 0.31 * d.text.length); inside({ x0: d.x - hw, x1: d.x + hw, y0: d.y - d.font * 0.5, y1: d.y + d.font * 0.9 }, 'the number ' + d.text); });
     var boxes = L.late.pills.concat(L.late.badges, L.stat.pills);
     for (i = 0; i < boxes.length; i++) {
       for (j = i + 1; j < boxes.length; j++) if (hit(boxes[i], boxes[j], 0)) out.push('"' + textOf(L, boxes[i].key) + '" overlaps "' + textOf(L, boxes[j].key) + '"');
@@ -672,10 +693,10 @@
   function interp(a, b, p, raw) {
     if (!b) return EMPTYF;
     if (a && a.run !== b.run) return raw < 0.4 ? scaled(frameOf(a), 1 - raw / 0.4) : scaled(frameOf(b), clamp01((raw - 0.4) / 0.6));
-    var mo = b.maxOrder || 0, total = MOVE + mo * SLOT, u = b.G ? b.G.u : U0;
-    var lateOp = clamp01((raw * total - (mo * SLOT + MOVE * 0.5)) / (MOVE * 0.5)), drop = b.G ? Math.max(30 * clamp(b.G.sc, 0.6, 1.3), 1.25 * u) : 30;
-    function slot(order) { return mo ? clamp01((raw * total - order * SLOT) / MOVE) : raw; } // the plain progress of one cube
-    function ease(order) { return mo ? easeIO(slot(order)) : p; }
+    var mo = b.maxOrder || 0, ex = Math.max(mo * SLOT, b.sweepSpan || 0), total = MOVE + ex, u = b.G ? b.G.u : U0;
+    var lateOp = clamp01((raw * total - (ex + MOVE * 0.5)) / (MOVE * 0.5)), drop = b.G ? Math.max(30 * clamp(b.G.sc, 0.6, 1.3), 1.25 * u) : 30;
+    function slot(order) { return ex ? clamp01((raw * total - order * SLOT) / MOVE) : raw; } // the plain progress of one cube
+    function ease(order) { return ex ? easeIO(slot(order)) : p; }
     var ca = a ? byKey(a.cubes, 'key') : Object.create(null), cb = byKey(b.cubes, 'key'), cubes = [];
     b.cubes.forEach(function (n) {
       var o = ca[n.key], q = ease(n.ord);
@@ -685,7 +706,7 @@
           var dgx = n.g[0] - o.g[0], dgy = n.g[1] - o.g[1], dl = Math.hypot(dgx, dgy), s = Math.sin(Math.PI * q), off = Pj(u, dl ? -dgy / dl * 0.6 * s : 0, dl ? dgx / dl * 0.6 * s : 0, LIFT * s);
           x += off[0]; y += off[1]; lift = LIFT * s * u;
         }
-        cubes.push(cubeOut(n, x, y, lerp(o.op, n.op, q), slot(n.ord) < 0.5 ? o.state : n.state, lift));
+        cubes.push(cubeOut(n, x, y, lerp(o.op, n.op, q), (b.sweepStep ? raw * total >= n.rk * b.sweepStep : slot(n.ord) >= 0.5) ? n.state : o.state, lift));
       } else cubes.push(cubeOut(n, n.x, n.y - drop * (1 - q), clamp01(q / 0.75) * n.op, n.state, 0));
     });
     if (a) a.cubes.forEach(function (o) { if (!cb[o.key]) cubes.push(cubeOut(o, o.x, o.y - drop * 0.5 * clamp01(p / 0.7), o.op * (1 - clamp01(p / 0.7)), o.state, 0)); });

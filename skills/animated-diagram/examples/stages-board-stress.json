@@ -28,6 +28,7 @@
   "steps": [
     {
       "title": "Eighty cubes on four boards",
+      "short": "80 cubes, 4 boards",
       "body": "The largest drawing. Long labels, long counts, a goal and a tag.",
       "tag": "Stress",
       "stage": {
@@ -714,6 +715,7 @@
     },
     {
       "title": "A numbered row with four tags",
+      "short": "Numbered row",
       "body": "Twelve cells, four tags that stand close, and a callout that is as long as the limit.",
       "tag": "Stress",
       "stage": {
@@ -729,7 +731,10 @@
               12,
               1.5
             ],
-            "index": 12
+            "index": {
+              "count": 12,
+              "from": 10
+            }
           }
         ],
         "cubes": [
@@ -903,6 +908,130 @@
         ],
         "answer": 3,
         "why": "An explanation of two hundred characters. An explanation of two hundred characters. An explanation of two hundred characters. An explanation of two hundred characters. "
+      }
+    },
+    {
+      "title": "A sweep over twelve cells",
+      "short": "Sweep",
+      "tag": "Limit",
+      "body": "The cells light one after another, left to right. One arrow leaps back and one jumps ahead.",
+      "stage": {
+        "type": "board",
+        "unit": "b",
+        "boards": [
+          {
+            "from": [
+              -0.1,
+              -0.1
+            ],
+            "to": [
+              12,
+              1.5
+            ],
+            "index": {
+              "count": 12,
+              "from": 10
+            }
+          }
+        ],
+        "cubes": [
+          {
+            "id": "r0",
+            "x": 0,
+            "y": 0,
+            "value": "10",
+            "state": "hot"
+          },
+          {
+            "id": "r1",
+            "x": 1,
+            "y": 0,
+            "value": "11",
+            "state": "hot"
+          },
+          {
+            "id": "r2",
+            "x": 2,
+            "y": 0,
+            "value": "12",
+            "state": "hot"
+          },
+          {
+            "id": "r3",
+            "x": 3,
+            "y": 0,
+            "value": "13",
+            "state": "hot"
+          },
+          {
+            "id": "r4",
+            "x": 4,
+            "y": 0,
+            "value": "14",
+            "state": "hot"
+          },
+          {
+            "id": "r5",
+            "x": 5,
+            "y": 0,
+            "value": "15",
+            "state": "hot"
+          },
+          {
+            "id": "r6",
+            "x": 6,
+            "y": 0,
+            "value": "16",
+            "state": "hot"
+          },
+          {
+            "id": "r7",
+            "x": 7,
+            "y": 0,
+            "value": "17",
+            "state": "hot"
+          },
+          {
+            "id": "r8",
+            "x": 8,
+            "y": 0,
+            "value": "18",
+            "state": "hot"
+          },
+          {
+            "id": "r9",
+            "x": 9,
+            "y": 0,
+            "value": "19",
+            "state": "hot"
+          },
+          {
+            "id": "r10",
+            "x": 10,
+            "y": 0,
+            "value": "20",
+            "state": "hot"
+          },
+          {
+            "id": "r11",
+            "x": 11,
+            "y": 0,
+            "value": "21",
+            "state": "hot"
+          }
+        ],
+        "sweep": true,
+        "arrows": [
+          {
+            "from": "r9",
+            "to": "r3"
+          },
+          {
+            "from": "r0",
+            "to": "r5",
+            "quiet": true
+          }
+        ]
       }
     },
     {
@@ -1102,6 +1231,7 @@
     },
     {
       "title": "Eight bands on eight rows",
+      "short": "8 bands",
       "tag": "Limit",
       "body": "Eight bands, one in front of each row, two of them with words.",
       "stage": {
@@ -1606,6 +1736,7 @@
     },
     {
       "title": "Forty edges, weights, heads, hot and cold",
+      "short": "40 edges",
       "tag": "Limit",
       "body": "Forty edges between ten nodes: weights on the outer ring, some with heads, hot ones and cold ones.",
       "stage": {
@@ -2000,6 +2131,7 @@
     },
     {
       "title": "Five cubes in a row",
+      "short": "5 cubes",
       "tag": "Limit",
       "body": "The row before the moves.",
       "stage": {
@@ -2346,6 +2478,209 @@
           }
         ],
         "null": "d05"
+      }
+    },
+    {
+      "title": "24 badges",
+      "short": "24 badges",
+      "tag": "Limit",
+      "body": "Twenty four cubes in two rows, each with a badge, as in a tree of 15 nodes numbered in post-order and more.",
+      "stage": {
+        "type": "board",
+        "unit": "badges",
+        "cubes": [
+          {
+            "id": "k0",
+            "x": 0,
+            "y": 0
+          },
+          {
+            "id": "k1",
+            "x": 2,
+            "y": 0
+          },
+          {
+            "id": "k2",
+            "x": 4,
+            "y": 0
+          },
+          {
+            "id": "k3",
+            "x": 6,
+            "y": 0
+          },
+          {
+            "id": "k4",
+            "x": 8,
+            "y": 0
+          },
+          {
+            "id": "k5",
+            "x": 10,
+            "y": 0
+          },
+          {
+            "id": "k6",
+            "x": 12,
+            "y": 0
+          },
+          {
+            "id": "k7",
+            "x": 14,
+            "y": 0
+          },
+          {
+            "id": "k8",
+            "x": 16,
+            "y": 0
+          },
+          {
+            "id": "k9",
+            "x": 18,
+            "y": 0
+          },
+          {
+            "id": "k10",
+            "x": 20,
+            "y": 0
+          },
+          {
+            "id": "k11",
+            "x": 22,
+            "y": 0
+          },
+          {
+            "id": "k12",
+            "x": 0,
+            "y": 3
+          },
+          {
+            "id": "k13",
+            "x": 2,
+            "y": 3
+          },
+          {
+            "id": "k14",
+            "x": 4,
+            "y": 3
+          },
+          {
+            "id": "k15",
+            "x": 6,
+            "y": 3
+          },
+          {
+            "id": "k16",
+            "x": 8,
+            "y": 3
+          },
+          {
+            "id": "k17",
+            "x": 10,
+            "y": 3
+          },
+          {
+            "id": "k18",
+            "x": 12,
+            "y": 3
+          },
+          {
+            "id": "k19",
+            "x": 14,
+            "y": 3
+          },
+          {
+            "id": "k20",
+            "x": 16,
+            "y": 3
+          },
+          {
+            "id": "k21",
+            "x": 18,
+            "y": 3
+          },
+          {
+            "id": "k22",
+            "x": 20,
+            "y": 3
+          },
+          {
+            "id": "k23",
+            "x": 22,
+            "y": 3
+          }
+        ],
+        "badges": {
+          "k0": 0,
+          "k1": 1,
+          "k2": 2,
+          "k3": 3,
+          "k4": 4,
+          "k5": 5,
+          "k6": 6,
+          "k7": 7,
+          "k8": 8,
+          "k9": 9,
+          "k10": 10,
+          "k11": 11,
+          "k12": 12,
+          "k13": 13,
+          "k14": 14,
+          "k15": 15,
+          "k16": 16,
+          "k17": 17,
+          "k18": 18,
+          "k19": 19,
+          "k20": 20,
+          "k21": 21,
+          "k22": 22,
+          "k23": 23
+        }
+      }
+    },
+    {
+      "title": "Values of 8 characters",
+      "short": "Long values",
+      "tag": "Limit",
+      "body": "A wide cube holds eight characters: the text shrinks to fit.",
+      "stage": {
+        "type": "board",
+        "unit": "long",
+        "boards": [
+          {
+            "from": [
+              -0.1,
+              -0.1
+            ],
+            "to": [
+              5.5,
+              1.7
+            ]
+          }
+        ],
+        "cubes": [
+          {
+            "id": "f0",
+            "x": 0,
+            "y": 0,
+            "size": 1.4,
+            "value": "fact(10)"
+          },
+          {
+            "id": "f1",
+            "x": 2,
+            "y": 0,
+            "size": 1.4,
+            "value": "fact(9)"
+          },
+          {
+            "id": "f2",
+            "x": 4,
+            "y": 0,
+            "size": 1.4,
+            "value": "n=4"
+          }
+        ]
       }
     }
   ]

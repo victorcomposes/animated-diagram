@@ -1,0 +1,74 @@
+{
+  "title": "Memory",
+  "subtitle": "A row of cells, each with an address, and a pointer that holds one",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": ["Algorithms", "Beginner"],
+  "outcomes": [
+    "Why every cell of memory has an address",
+    "How a pointer holds the address of another cell"
+  ],
+  "steps": [
+    {
+      "title": "Seven cells",
+      "tag": "Memory",
+      "body": "Memory is a long row of cells. Each cell holds one value and has a number, its address.\n\nThese cells have the addresses 100 to 106.",
+      "stage": {
+        "type": "board",
+        "unit": "mem",
+        "boards": [{ "from": [-0.1, -0.1], "to": [7, 1.5], "index": { "count": 7, "from": 100 }, "label": "Memory" }],
+        "cubes": [
+          { "id": "m0", "x": 0, "y": 0, "value": 3 },
+          { "id": "m1", "x": 1, "y": 0, "value": 8 },
+          { "id": "m2", "x": 2, "y": 0, "value": 42 },
+          { "id": "m3", "x": 3, "y": 0, "value": 1 },
+          { "id": "m4", "x": 4, "y": 0, "value": 6 },
+          { "id": "m5", "x": 5, "y": 0, "value": 102 },
+          { "id": "m6", "x": 6, "y": 0, "value": 2 }
+        ]
+      }
+    },
+    {
+      "title": "Read the cells in order",
+      "tag": "Sweep",
+      "body": "A program reads memory one cell after another, from address 100 up to address 106.",
+      "stage": {
+        "type": "board",
+        "unit": "mem",
+        "sweep": true,
+        "boards": [{ "from": [-0.1, -0.1], "to": [7, 1.5], "index": { "count": 7, "from": 100 }, "label": "Memory" }],
+        "cubes": [
+          { "id": "m0", "x": 0, "y": 0, "value": 3, "state": "hot" },
+          { "id": "m1", "x": 1, "y": 0, "value": 8, "state": "hot" },
+          { "id": "m2", "x": 2, "y": 0, "value": 42, "state": "hot" },
+          { "id": "m3", "x": 3, "y": 0, "value": 1, "state": "hot" },
+          { "id": "m4", "x": 4, "y": 0, "value": 6, "state": "hot" },
+          { "id": "m5", "x": 5, "y": 0, "value": 102, "state": "hot" },
+          { "id": "m6", "x": 6, "y": 0, "value": 2, "state": "hot" }
+        ]
+      }
+    },
+    {
+      "title": "A pointer holds an address",
+      "tag": "Pointer",
+      "body": "The cell at address 105 holds the number 102. That number is an address, so the cell p points at the cell x.",
+      "stage": {
+        "type": "board",
+        "unit": "mem",
+        "boards": [{ "from": [-0.1, -0.1], "to": [7, 1.5], "index": { "count": 7, "from": 100 }, "label": "Memory" }],
+        "cubes": [
+          { "id": "m0", "x": 0, "y": 0, "value": 3, "state": "out" },
+          { "id": "m1", "x": 1, "y": 0, "value": 8, "state": "out" },
+          { "id": "m2", "x": 2, "y": 0, "value": 42, "state": "found" },
+          { "id": "m3", "x": 3, "y": 0, "value": 1, "state": "out" },
+          { "id": "m4", "x": 4, "y": 0, "value": 6, "state": "out" },
+          { "id": "m5", "x": 5, "y": 0, "value": 102, "state": "hot" },
+          { "id": "m6", "x": 6, "y": 0, "value": 2, "state": "out" }
+        ],
+        "labels": [{ "at": "m2", "text": "x", "side": "top" }, { "at": "m5", "text": "p", "side": "top", "hot": true }],
+        "arrows": [{ "from": "m5", "to": "m2" }],
+        "callout": { "at": "m2", "text": "p points at x" }
+      }
+    }
+  ]
+}

@@ -839,7 +839,11 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
     ['no cubes', { type: 'board' }, /missing required field "cubes"/], ['empty cubes', B({ cubes: [] }), /"cubes" is empty/], ['81 cubes', B({ cubes: Array.from({ length: 81 }, (_, i) => cu('c' + i, i)) }), /has 81 items. The limit is 80/],
     ['no id', B({ cubes: [{ x: 0, y: 0 }] }), /missing required field "id"/], ['duplicate id', B({ cubes: [cu('a', 0), cu('a', 1)] }), /duplicate id "a"/], ['bad id', B({ cubes: [cu('1a', 0)] }), /"id" must be a short word/],
     ['no x', B({ cubes: [{ id: 'a', y: 0 }] }), /missing required field "x"/], ['text x', B({ cubes: [cu('a', '2')] }), /Remove the quotes: "x": 2/], ['same place', B({ cubes: [cu('a', 0), cu('b', 0)] }), /same place as cube 1/],
-    ['long value', B({ cubes: [cu('a', 0, { value: 'x'.repeat(7) })] }), /"value" is 7 characters, the limit is 6/], ['state typo', B({ cubes: [cu('a', 0, { state: 'hott' })] }), /Did you mean "hot"/], ['state alias', B({ cubes: [cu('a', 0, { state: 'active' })] }), /Use "hot"/],
+    ['long value', B({ cubes: [cu('a', 0, { value: 'x'.repeat(9) })] }), /"value" is 9 characters, the limit is 8/], ['value 8 ok', B({ cubes: [cu('a', 0, { value: 'x'.repeat(8) })] }), /^$/],
+    ['index from', B({ boards: [{ from: [0, 0], to: [4, 1], index: { count: 7, from: 100 } }] }), /^$/], ['index list', B({ boards: [{ from: [0, 0], to: [4, 1], index: ['a', 'bb', 'ccc', 'dddd'] }] }), /^$/], ['index list long label', B({ boards: [{ from: [0, 0], to: [4, 1], index: ['abcde'] }] }), /"index" as a list must hold 1 to 12 labels of 1 to 4 characters/], ['index list 13', B({ boards: [{ from: [0, 0], to: [4, 1], index: Array.from({ length: 13 }, () => 'a') }] }), /"index" as a list must hold 1 to 12 labels/],
+    ['index object no count', B({ boards: [{ from: [0, 0], to: [4, 1], index: { from: 5 } }] }), /missing required field "count"/], ['index from wide', B({ boards: [{ from: [0, 0], to: [4, 1], index: { count: 12, from: 9995 } }] }), /"from" must be a whole number whose labels have 4 characters or fewer/], ['index string', B({ boards: [{ from: [0, 0], to: [4, 1], index: 'x' }] }), /"index" must be a number, \{"count": 7, "from": 100\} or a list of labels/],
+    ['sweep type', B({ sweep: 'yes' }), /"sweep" must be true or false/], ['sweep ok', B({ sweep: true }), /^$/],
+    ['24 badges ok', B({ cubes: Array.from({ length: 24 }, (_, i) => cu('c' + i, i)), badges: Object.fromEntries(Array.from({ length: 24 }, (_, i) => ['c' + i, i])), marks: Object.fromEntries(Array.from({ length: 24 }, (_, i) => ['c' + i, i])) }), /^$/], ['25 badges', B({ cubes: Array.from({ length: 25 }, (_, i) => cu('c' + i, i)), badges: Object.fromEntries(Array.from({ length: 25 }, (_, i) => ['c' + i, i])) }), /"badges" has 25 entries. The limit is 24/], ['state typo', B({ cubes: [cu('a', 0, { state: 'hott' })] }), /Did you mean "hot"/], ['state alias', B({ cubes: [cu('a', 0, { state: 'active' })] }), /Use "hot"/],
     ['size', B({ cubes: [cu('a', 0, { size: 5 })] }), /"size" is 5. Use a number from 0.2 to 1.5/], ['alias key', B({ cubes: [{ id: 'a', x: 0, y: 0, v: 1 }] }), /Rename it to "value"/],
     ['unknown cube', B({ edges: [{ from: 'a', to: 'c' }] }), /"to" is unknown cube "c"/], ['cube typo', B({ pointers: [{ at: 'aa', text: 'p' }] }), /Did you mean "a"/], ['self edge', B({ edges: [{ from: 'a', to: 'a' }] }), /"from" and "to" are both "a"/],
     ['null ref', B({ null: 'zz' }), /"null" is unknown cube "zz"/], ['callout ref', B({ callout: { at: 'zz', text: 't' } }), /"at" is unknown cube "zz"/], ['badge ref', B({ badges: { zz: 1 } }), /unknown cube "zz"/],
@@ -874,7 +878,7 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
   // geometry from outside: one scale for the run, a cube that stays keeps its pixels, every cube and pill inside the stage and clear of the others
   const hitB = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
   const GEO = GEOMS.concat([['wide 600', { W: 600, H: 560, top: 84, bottom: 12, screen: 'desk' }], ['phone 320', { W: 320, top: 150, bottom: 12, screen: 'phone', grow: true }]]);
-  for (const f of ['stages-board-two-pointers', 'stages-board-big-o', 'stages-board-linked-list', 'stages-board-bfs', 'stages-board-quick-sort', 'stages-board-binary-trees', 'stages-board-knapsack', 'stages-board-shortest-paths', 'stages-board-hash-tables', 'stages-board-linked-list-insert', 'stages-board-stacks', 'stages-board-stress']) {
+  for (const f of ['stages-board-two-pointers', 'stages-board-big-o', 'stages-board-linked-list', 'stages-board-bfs', 'stages-board-quick-sort', 'stages-board-binary-trees', 'stages-board-knapsack', 'stages-board-shortest-paths', 'stages-board-hash-tables', 'stages-board-linked-list-insert', 'stages-board-stacks', 'stages-board-memory', 'stages-board-stress']) {
     const data = JSON.parse(fs.readFileSync(path.join(here, 'examples', f + '.json'), 'utf8'));
     for (const style of ['paper', 'blueprint']) {
       const M = CORE.buildModel(Object.assign({}, data, { style }));
@@ -932,6 +936,26 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
     expect('board a pile is painted from the bottom', order === 'apq', order);
     const lift = STAGES.interp(C, A, 0.4, 0.4), pq = cube(lift, 'q'), q0 = cube(STAGES.frameOf(C), 'q');
     expect('board a cube that goes lifts off while it fades', pq.y < q0.y && pq.op < 1 && pq.op > 0, pq.y + ' ' + q0.y); }
+  // index labels, a sweep, long values and a pointer that leaps (the Algo Lab memory lesson)
+  { const mem = JSON.parse(fs.readFileSync(path.join(here, 'examples', 'stages-board-memory.json'), 'utf8')), M = CORE.buildModel(mem), r = STAGES.layoutRun(M, STAGES.runOf(M, 0), { W: 1050, H: 640, top: 84, bottom: 12, screen: 'desk', style: 'paper' });
+    expect('board memory example validates and fits', CORE.validate(mem).length === 0 && [0, 1, 2].every((i) => r.layouts[i].fits), r.layouts[2].problems.join('; '));
+    expect('board index from numbers the cells 100 to 106', r.layouts[0].idx.map((d) => d.text).join(',') === '100,101,102,103,104,105,106', r.layouts[0].idx.map((d) => d.text).join(','));
+    const it = (ix) => { const m2 = CORE.buildModel(mk(B({ boards: [{ from: [0, 0], to: [4, 1], index: ix }] }))); return STAGES.layoutRun(m2, STAGES.runOf(m2, 0), { W: 1050, H: 640, top: 84, bottom: 12, screen: 'desk', style: 'paper' }).layouts[0].idx.map((d) => d.text).join(','); };
+    expect('board the plain index still counts from 0', it(3) === '0,1,2' && it({ count: 2 }) === '0,1' && it(['a', 'bb']) === 'a,bb', it(3) + ' ' + it(['a', 'bb']));
+    // sweep: the cubes of step 2 light one after another, left to right, and the step lasts longer
+    const L0 = r.layouts[0], L1 = r.layouts[1], sw = (raw) => STAGES.interp(L0, L1, raw, raw), st = (f, k) => f.g.cubes.find((c) => c.key === k).state, step = L1.sweepStep;
+    expect('board a sweep makes the step longer', step === 300 && L1.dur === 800 + 6 * 300 && L0.dur === 800, L1.dur + ' ' + step);
+    const t = (ms) => sw(ms / L1.dur);
+    expect('board a sweep lights the cells left to right', st(t(0), 'm0') === 'hot' && st(t(0), 'm1') === 'plain' && st(t(350), 'm1') === 'hot' && st(t(350), 'm2') === 'plain' && st(t(950), 'm3') === 'hot' && st(t(950), 'm4') === 'plain', [0, 350, 950].map((ms) => ['m0', 'm1', 'm2', 'm3', 'm4'].map((k) => st(t(ms), k)[0]).join('')).join(' '));
+    expect('board a sweep ends on the rest frame and the late layer waits', JSON.stringify(sw(1).g.cubes) === JSON.stringify(STAGES.frameOf(L1).g.cubes) && t(1700).g.lateOp === 0 && sw(1).g.lateOp === 1);
+    expect('board a step without sweep lights every cube at once', st(STAGES.interp(L1, r.layouts[2], 0.6, 0.6), 'm0') === 'out');
+    // a pointer from p (cell 5) back to x (cell 2) runs along the tops of the cubes: it ends on the top of x, above its value
+    const L2 = r.layouts[2], ar = L2.late.lines.find((l) => l.head), hx = L2.hexes.m2, top = Math.min(...hx.map((q) => q[1])), cm = L2.cubes.find((c) => c.key === 'm2'), vy = cm.y + cm.vy;
+    expect('board a pointer that goes back ends on the top of its target, not across its value', ar && ar.y2 < vy - 8 && ar.y2 >= top - 1 && ar.x2 > Math.min(...hx.map((q) => q[0])) && ar.x2 < Math.max(...hx.map((q) => q[0])), JSON.stringify(ar) + ' value y ' + vy + ' top ' + top);
+    // a value of 8 characters needs a wide cube: it shrinks to fit, and a cube that is too narrow is reported
+    const lv = (size, val) => { const m3 = CORE.buildModel(mk(B({ cubes: [cu('a', 0, { size, value: val })] }))); return STAGES.layoutRun(m3, STAGES.runOf(m3, 0), { W: 1050, H: 640, top: 84, bottom: 12, screen: 'desk', style: 'paper' }).layouts[0]; };
+    expect('board a value of 8 characters fits a wide cube', lv(1.4, 'fact(10)').fits, lv(1.4, 'fact(10)').problems.join('; '));
+    expect('board a value of 8 characters on a narrow cube is reported', lv(0.4, 'fact(10)').misfits.some((m) => /does not fit its cube/.test(m)), lv(0.4, 'fact(10)').misfits.join(';')); }
   // the text alternative names the cubes, the pointers and the goal
   { const d = mk(B({ pointers: [{ at: 'a', text: 'head' }], null: 'b', goal: 'target = 14', badges: { a: 0 } })), t = STAGES.describe(CORE.buildModel(d).steps[0].sn);
     expect('board describe', /Isometric board of 2 cubes/.test(t) && /Tag "head" is on the cube 1/.test(t) && /points to null/.test(t) && /Goal: target = 14/.test(t), t); }
