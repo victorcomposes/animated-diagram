@@ -218,6 +218,7 @@
         var q = pt(i + 0.5, b.y1, -0.17);
         B.idx.push({ x: q[0], y: q[1], text: String(i), font: pxi });
         extAdd(B.ext, q[0] - pxi * 0.45, q[1] - pxi * 0.5); extAdd(B.ext, q[0] + pxi * 0.45, q[1] + pxi * 0.9);
+        allObs.push({ x0: q[0] - pxi * 0.45, x1: q[0] + pxi * 0.45, y0: q[1] - pxi * 0.5, y1: q[1] + pxi * 0.9, key: 'idx:' + b.id + ':' + i }); // a tag on the board front keeps clear of the numbers
       }
     });
     // cubes
