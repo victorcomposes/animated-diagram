@@ -12,7 +12,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const CORE = require(path.join(here, 'engine', 'core.js'));
 const STAGES = require(path.join(here, 'engine', 'stages.js'));
-const files = process.argv.length > 2 ? process.argv.slice(2) : ['stages-bars-stress', 'stages-bars-stress-2', 'stages-mixed', 'stages-bars-worlds', 'stages-bars-lens', 'sunk-cost', 'stages-panels', 'stages-panels-stress', 'stages-line', 'stages-line-stress', 'stages-path', 'stages-path-stress', 'stages-dig', 'stages-dig-stress', 'stages-scales', 'stages-scales-stress', 'stages-pull', 'stages-pull-stress', 'stages-board-two-pointers', 'stages-board-big-o', 'stages-board-linked-list', 'stages-board-bfs', 'stages-board-stress', 'stages-timeline', 'stages-timeline-stress', 'stages-tally', 'stages-tally-stress', 'stages-subset', 'stages-subset-stress', 'stages-scales-struck', 'stages-scales-struck-stress', 'stages-panels-thought', 'stages-panels-thought-stress', 'stages-path-pastmark', 'stages-line-guess', 'stages-line-guess-stress', 'stages-tank-neuron', 'stages-tank-queue', 'stages-tank-capacitor', 'stages-tank-stress', 'stages-line-scope-action-potential', 'stages-line-scope-clock', 'stages-line-scope-stress', 'stages-loop-series-circuit', 'stages-loop-blood', 'stages-loop-stress', 'stages-cycle-four-stroke', 'stages-cycle-tcp', 'stages-cycle-heart', 'stages-cycle-stress', 'stages-gears-ratio', 'stages-gears-bike', 'stages-gears-stress', 'stages-piston-four-stroke', 'stages-piston-pump', 'stages-piston-stress'].map((f) => path.join(here, 'examples', f + '.json'));
+const files = process.argv.length > 2 ? process.argv.slice(2) : ['stages-bars-stress', 'stages-bars-stress-2', 'stages-mixed', 'stages-bars-worlds', 'stages-bars-lens', 'sunk-cost', 'stages-panels', 'stages-panels-stress', 'stages-line', 'stages-line-stress', 'stages-path', 'stages-path-stress', 'stages-dig', 'stages-dig-stress', 'stages-scales', 'stages-scales-stress', 'stages-pull', 'stages-pull-stress', 'stages-board-two-pointers', 'stages-board-big-o', 'stages-board-linked-list', 'stages-board-bfs', 'stages-board-quick-sort', 'stages-board-binary-trees', 'stages-board-knapsack', 'stages-board-shortest-paths', 'stages-board-hash-tables', 'stages-board-linked-list-insert', 'stages-board-stacks', 'stages-board-stress', 'stages-timeline', 'stages-timeline-stress', 'stages-tally', 'stages-tally-stress', 'stages-subset', 'stages-subset-stress', 'stages-scales-struck', 'stages-scales-struck-stress', 'stages-panels-thought', 'stages-panels-thought-stress', 'stages-path-pastmark', 'stages-line-guess', 'stages-line-guess-stress', 'stages-tank-neuron', 'stages-tank-queue', 'stages-tank-capacitor', 'stages-tank-stress', 'stages-line-scope-action-potential', 'stages-line-scope-clock', 'stages-line-scope-stress', 'stages-loop-series-circuit', 'stages-loop-blood', 'stages-loop-stress', 'stages-cycle-four-stroke', 'stages-cycle-tcp', 'stages-cycle-heart', 'stages-cycle-stress', 'stages-gears-ratio', 'stages-gears-bike', 'stages-gears-stress', 'stages-piston-four-stroke', 'stages-piston-pump', 'stages-piston-stress'].map((f) => path.join(here, 'examples', f + '.json'));
 
 // style 'paper' or 'blueprint' changes the estimated width a little, so both run
 const GEOMS = [
@@ -21,6 +21,7 @@ const GEOMS = [
   ['phone 368', { W: 368, top: 150, bottom: 12, screen: 'phone', grow: true }],
   ['phone 300', { W: 300, top: 150, bottom: 12, screen: 'phone', grow: true }]
 ];
+const DENSE = /stages-board-(binary-trees|knapsack|shortest-paths|hash-tables|stacks)/; // board lessons that need about 20 px per cell, so they are held to 368 px
 let bad = 0, checked = 0;
 const hit = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 function check(name, L, area) {
@@ -49,6 +50,7 @@ for (const f of files) {
     const M = CORE.buildModel(Object.assign({}, data, { style }));
     for (const [gn, g] of GEOMS) {
       if (gn === 'phone 300' && /stages-loop/.test(f)) continue; // the loop is held to 320 px, the narrowest page the check tests
+      if (gn === 'phone 300' && DENSE.test(f)) continue; // a dense board scene (15 nodes, 24 cells, a tray with words) is held to 368 px: below that a value is smaller than its floor
       let si = 0;
       while (si < M.steps.length) {
         if (!M.steps[si].flat) { si++; continue; }
@@ -843,10 +845,24 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
     ['null ref', B({ null: 'zz' }), /"null" is unknown cube "zz"/], ['callout ref', B({ callout: { at: 'zz', text: 't' } }), /"at" is unknown cube "zz"/], ['badge ref', B({ badges: { zz: 1 } }), /unknown cube "zz"/],
     ['badge long', B({ badges: { a: 'xxxxx' } }), /the text is 5 characters, the limit is 4/], ['pointer text', B({ pointers: [{ at: 'a', text: 'x'.repeat(13) }] }), /"text" is 13 characters, the limit is 12/], ['5 pointers', B({ pointers: [1, 2, 3, 4, 5].map(() => ({ at: 'a', text: 'p' })) }), /"pointers" has 5 items. The limit is 4/],
     ['board corners', B({ boards: [{ from: [3, 3], to: [1, 1] }] }), /must lie beyond "from"/], ['board pair', B({ boards: [{ from: 3, to: [1, 1] }] }), /"from" must be \[x, y\], two numbers/], ['board index', B({ boards: [{ from: [0, 0], to: [4, 1], index: 13 }] }), /"index" must be a whole number from 1 to 12/],
-    ['board note only', B({ boards: [{ from: [0, 0], to: [4, 1], note: 'n' }] }), /has a "note" but no "label"/], ['5 boards', B({ boards: [1, 2, 3, 4, 5].map((k) => ({ from: [k * 5, 0], to: [k * 5 + 4, 3] })) }), /"boards" has 5 items. The limit is 4/],
-    ['goal long', B({ goal: 'x'.repeat(29) }), /"goal" is 29 characters, the limit is 28/], ['tag blank', B({ tag: '  ' }), /"tag" is blank/], ['type alias', { type: 'iso', cubes: [cu('a', 0)] }, /Use "board"/], ['key alias', B({ blocks: [] }), /Rename it to "cubes"|unknown field "blocks"/], ['callout hot', B({ callout: { at: 'a', text: 't', hot: 'yes' } }), /"hot" must be true or false/]
+    ['board note only', B({ boards: [{ from: [0, 0], to: [4, 1], note: 'n' }] }), /has a "note" but no "label"/], ['9 boards', B({ boards: [1, 2, 3, 4, 5, 6, 7, 8, 9].map((k) => ({ from: [k * 5, 0], to: [k * 5 + 4, 3] })) }), /"boards" has 9 items. The limit is 8/],
+    ['goal long', B({ goal: 'x'.repeat(29) }), /"goal" is 29 characters, the limit is 28/], ['tag blank', B({ tag: '  ' }), /"tag" is blank/], ['type alias', { type: 'iso', cubes: [cu('a', 0)] }, /Use "board"/], ['key alias', B({ blocks: [] }), /Rename it to "cubes"|unknown field "blocks"/], ['callout hot', B({ callout: { at: 'a', text: 't', hot: 'yes' } }), /"hot" must be true or false/],
+    // the families of an Algo Lab scene: levels, list nodes, motion, labels, bands, groups, flows, slots, edges, marks
+    ['z range', B({ cubes: [cu('a', 0, { z: 13 })] }), /"z" must be a number from -2 to 12/], ['same place with z', B({ cubes: [cu('a', 0, { z: 1 }), cu('b', 0, { z: 1 })] }), /same place as cube 1/], ['stacked is not the same place', B({ cubes: [cu('a', 0), cu('b', 0, { z: 1 })] }), /^$/],
+    ['shape typo', B({ cubes: [cu('a', 0, { shape: 'nod' })] }), /Did you mean "node"/], ['move alias', B({ cubes: [cu('a', 0, { move: 'swap' })] }), /Use "arc"/], ['order range', B({ cubes: [cu('a', 0, { order: 5 })] }), /"order" must be a whole number from 0 to 4/],
+    ['8 boards ok', B({ boards: [1, 2, 3, 4, 5, 6, 7, 8].map((k) => ({ from: [k * 3, 0], to: [k * 3 + 2, 3] })) }), /^$/], ['board text long', B({ boards: [{ from: [0, 0], to: [4, 1], text: 'x'.repeat(15) }] }), /"text" is 15 characters, the limit is 14/],
+    ['board thick', B({ boards: [{ from: [0, 0], to: [4, 1], thick: 2 }] }), /"thick" must be a number from 0.15 to 1.2/], ['well shape', B({ boards: [{ from: [0, 0], to: [4, 4], well: 3 }] }), /"well" must be \[x, y\] or \[x, y, side\]/],
+    ['slots missing cols', B({ boards: [{ from: [0, 0], to: [4, 4], slots: { at: [0, 0] } }] }), /missing required field "cols"/], ['slots too many', B({ boards: [{ from: [0, 0], to: [9, 9], slots: { at: [0, 0], cols: 9, rows: 8 } }] }), /72 cells. The limit is 64/],
+    ['flow board', B({ boards: [{ id: 'x', from: [0, 0], to: [2, 2] }], flows: [{ from: 'x', to: 'y' }] }), /"to" is "y", which is not a board of this step/], ['flow self', B({ boards: [{ id: 'x', from: [0, 0], to: [2, 2] }], flows: [{ from: 'x', to: 'x' }] }), /Join two different boards/],
+    ['edge weight long', B({ edges: [{ from: 'a', to: 'b', weight: 'xxxxx' }] }), /"weight" is 5 characters, the limit is 4/], ['edge hot and cold', B({ edges: [{ from: 'a', to: 'b', hot: true, cold: true }] }), /both "hot" and "cold"/], ['edge arrow', B({ edges: [{ from: 'a', to: 'b', arrow: 'yes' }] }), /"arrow" must be true or false/],
+    ['label side', B({ labels: [{ at: 'a', text: 't', side: 'middle' }] }), /"side" is "middle"/], ['label at point', B({ labels: [{ at: [1, 2, 3], text: 't', side: 'left' }] }), /^$/], ['label at bad point', B({ labels: [{ at: [1], text: 't' }] }), /as a point must be \[x, y\] or \[x, y, z\]/],
+    ['label 3 lines', B({ labels: [{ at: 'a', text: 'a\nb\nc' }] }), /may have 2 lines/], ['17 labels', B({ labels: Array.from({ length: 17 }, () => ({ at: 'a', text: 't' })) }), /"labels" has 17 items. The limit is 16/],
+    ['band order', B({ bands: [{ from: 3, to: 1 }] }), /"to" 1 is before "from" 3/], ['9 bands', B({ bands: Array.from({ length: 9 }, () => ({ from: 0, to: 1 })) }), /"bands" has 9 items. The limit is 8/],
+    ['group cube', B({ groups: [{ of: ['zz'] }] }), /"of" is unknown cube "zz"/], ['group empty', B({ groups: [{ of: [] }] }), /"of" must be an array of cube ids/], ['marks long', B({ marks: { a: 'xxxxx' } }), /the text is 5 characters, the limit is 4/],
+    ['pointer quiet', B({ pointers: [{ at: 'a', text: 'i', quiet: 'yes' }] }), /"quiet" must be true or false/], ['callout point', B({ callout: { at: [1, 2], text: 't' } }), /^$/], ['arrow back', B({ arrows: [{ from: 'a', to: 'b', back: 1 }] }), /"back" must be true or false/]
   ];
   for (const [name, stage, re] of cases) { const m = msg(stage); expect('board message: ' + name, re.test(m), m.slice(0, 220)); }
+  expect('board empty cubes need a board', msg({ type: 'board', cubes: [] }).includes('"cubes" is empty') && msg({ type: 'board', cubes: [], boards: [{ from: [0, 0], to: [2, 2] }] }) === '');
   expect('board valid', msg(B({ boards: [{ from: [-0.1, -0.1], to: [2, 1.5], index: 2, label: 'Row', note: '2 steps' }], edges: [{ from: 'a', to: 'b', hot: true }], arrows: [{ from: 'a', to: 'b' }], null: 'b', pointers: [{ at: 'a', text: 'head' }], callout: { at: 'b', text: 'target', hot: true }, badges: { a: 0, b: '1' }, tag: 'n = 2', goal: 'target = 14' })) === '');
   for (const bad of [null, [], 5, { type: 'board', cubes: null }, { type: 'board', cubes: [null, 5, [], {}] }, B({ boards: [null, 3, { from: 'x', to: [] }] }), B({ edges: 'x', arrows: [null], pointers: [7], badges: [], callout: 4, null: 3 }), B({ goal: 7, tag: {} }), { type: 'board', cubes: 'x' }]) {
     const m = msg(bad); expect('board malformed input does not crash: ' + JSON.stringify(bad).slice(0, 40), !/^THROW/.test(m), m.slice(0, 100));
@@ -858,11 +874,12 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
   // geometry from outside: one scale for the run, a cube that stays keeps its pixels, every cube and pill inside the stage and clear of the others
   const hitB = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
   const GEO = GEOMS.concat([['wide 600', { W: 600, H: 560, top: 84, bottom: 12, screen: 'desk' }], ['phone 320', { W: 320, top: 150, bottom: 12, screen: 'phone', grow: true }]]);
-  for (const f of ['stages-board-two-pointers', 'stages-board-big-o', 'stages-board-linked-list', 'stages-board-bfs', 'stages-board-stress']) {
+  for (const f of ['stages-board-two-pointers', 'stages-board-big-o', 'stages-board-linked-list', 'stages-board-bfs', 'stages-board-quick-sort', 'stages-board-binary-trees', 'stages-board-knapsack', 'stages-board-shortest-paths', 'stages-board-hash-tables', 'stages-board-linked-list-insert', 'stages-board-stacks', 'stages-board-stress']) {
     const data = JSON.parse(fs.readFileSync(path.join(here, 'examples', f + '.json'), 'utf8'));
     for (const style of ['paper', 'blueprint']) {
       const M = CORE.buildModel(Object.assign({}, data, { style }));
       for (const [gn, g] of GEO) {
+        if ((gn === 'phone 300' || gn === 'phone 320') && DENSE.test(f)) continue;
         let si = 0;
         while (si < M.steps.length) {
           if (!M.steps[si].flat) { si++; continue; }
@@ -899,6 +916,22 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
     const rm = STAGES.interp(s2x, s0, 0.5, 0.5); expect('board a cube that goes fades out', rm.g.cubes.find((c) => c.key === 'n').op < 1 && rm.g.cubes.find((c) => c.key === 'n').op > 0);
     const ap = STAGES.interp(r.layouts[0], { ...STAGES.layoutRun(CORE.buildModel(Object.assign(JSON.parse(fs.readFileSync(path.join(here, 'examples', 'stages-board-bfs.json'), 'utf8')), { style: 'paper' })), { from: 0, to: 4, type: 'board' }, { W: 1050, H: 640, top: 84, bottom: 12, screen: 'desk', style: 'paper' }).layouts[0], run: 99 }, 0.5, 0.2);
     expect('board another run fades the old drawing out first', ap.g.op < 1 && ap.g.cubes.some((c) => c.key === 'a')); }
+  // motion of the Algo Lab scenes: an "arc" move lifts the cube and lands it, an "order" plays the moves one after another over a longer step, a pile is painted from the bottom, a cube that goes lifts off
+  { const mkStep = (cubes) => ({ title: 'S', body: 'b', stage: { type: 'board', unit: 'm', boards: [{ from: [-0.1, -0.1], to: [3, 1.5] }], cubes } });
+    const d = { title: 'T', layout: 'lesson', style: 'paper', steps: [mkStep([cu('a', 0, { move: 'arc' }), cu('b', 1, { order: 1 })]), mkStep([cu('a', 1, { move: 'arc' }), cu('b', 0, { order: 1, move: 'arc' })]), mkStep([cu('a', 0, { z: 0 }), cu('p', 0, { z: 1 }), cu('q', 0, { z: 2 })])] };
+    expect('board motion example validates', CORE.validate(d).length === 0, CORE.validate(d)[0]);
+    const M = CORE.buildModel(d), r = STAGES.layoutRun(M, STAGES.runOf(M, 0), { W: 1050, H: 640, top: 84, bottom: 12, screen: 'desk', style: 'paper' }), A = r.layouts[0], Bq = r.layouts[1], C = r.layouts[2];
+    const cube = (f, k) => f.g.cubes.find((c) => c.key === k), at = (raw) => STAGES.interp(A, Bq, raw, raw);
+    expect('board an order makes the step longer', Bq.dur === 800 + 720 && A.dur === 800 + 720 && C.dur === 800, Bq.dur + ' ' + C.dur);
+    const m1 = at(400 / 1520), a0 = cube(STAGES.frameOf(A), 'a'), a1 = cube(STAGES.frameOf(Bq), 'a');
+    expect('board an arc lifts the cube above the straight line and its shadow stays on the floor', cube(m1, 'a').y < (a0.y + a1.y) / 2 - 5 && cube(m1, 'a').sy > 5 && Math.abs(cube(m1, 'a').x - (a0.x + a1.x) / 2) > 1, JSON.stringify(cube(m1, 'a')).slice(0, 120));
+    expect('board a later order waits for its turn', Math.abs(cube(m1, 'b').x - cube(STAGES.frameOf(A), 'b').x) < 1e-9 && cube(at(1100 / 1520), 'b').x !== cube(STAGES.frameOf(A), 'b').x);
+    expect('board an arc lands on the rest frame', JSON.stringify(at(1).g.cubes) === JSON.stringify(STAGES.frameOf(Bq).g.cubes));
+    expect('board the late layer waits for the last move', at(1000 / 1520).g.lateOp === 0 && at(1).g.lateOp === 1);
+    const order = STAGES.frameOf(C).g.cubes.map((c) => c.key).join('');
+    expect('board a pile is painted from the bottom', order === 'apq', order);
+    const lift = STAGES.interp(C, A, 0.4, 0.4), pq = cube(lift, 'q'), q0 = cube(STAGES.frameOf(C), 'q');
+    expect('board a cube that goes lifts off while it fades', pq.y < q0.y && pq.op < 1 && pq.op > 0, pq.y + ' ' + q0.y); }
   // the text alternative names the cubes, the pointers and the goal
   { const d = mk(B({ pointers: [{ at: 'a', text: 'head' }], null: 'b', goal: 'target = 14', badges: { a: 0 } })), t = STAGES.describe(CORE.buildModel(d).steps[0].sn);
     expect('board describe', /Isometric board of 2 cubes/.test(t) && /Tag "head" is on the cube 1/.test(t) && /points to null/.test(t) && /Goal: target = 14/.test(t), t); }

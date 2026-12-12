@@ -1,0 +1,1483 @@
+{
+  "title": "Knapsack",
+  "subtitle": "Fill a table of best values, one item at a time",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": [
+    "Dynamic programming",
+    "Intermediate"
+  ],
+  "outcomes": [
+    "How each cell compares leaving an item with taking it",
+    "How to walk back through the table to find the items"
+  ],
+  "code": [
+    "knapsack(items, capacity):",
+    "  best[0][any c] ← 0",
+    "  for each item i, weight w, value v:",
+    "    for c from 0 to capacity:",
+    "      leave ← best[i-1][c]",
+    "      take ← v + best[i-1][c-w], if fits",
+    "      best[i][c] ← max(leave, take)",
+    "  walk back from best[last][capacity]"
+  ],
+  "counterTitle": "The items",
+  "steps": [
+    {
+      "title": "What to pack",
+      "tag": "Problem",
+      "body": "A bag can carry 5 kg. Three items are on offer, each with a weight and a value. Each item goes in once or stays out. Which choice has the highest total value?\n\nTesting every combination is hopeless, because the count doubles with each extra item. So solve many small cases instead. Each case asks for the best value using only the first few items and a bag of one given size. Each case gets a cell in the table.\n\nWith no items, every bag size is worth 0.",
+      "stage": {
+        "type": "board",
+        "unit": "table",
+        "boards": [
+          {
+            "from": [
+              -0.1,
+              -0.1
+            ],
+            "to": [
+              6.1,
+              5.45
+            ],
+            "index": 6,
+            "slots": {
+              "at": [
+                0,
+                1.45
+              ],
+              "cols": 6,
+              "rows": 3,
+              "step": [
+                1,
+                1.45
+              ],
+              "size": 0.9
+            }
+          }
+        ],
+        "cubes": [
+          {
+            "id": "c00",
+            "x": 0,
+            "y": 0,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c01",
+            "x": 1,
+            "y": 0,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c02",
+            "x": 2,
+            "y": 0,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c03",
+            "x": 3,
+            "y": 0,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c04",
+            "x": 4,
+            "y": 0,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c05",
+            "x": 5,
+            "y": 0,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          }
+        ],
+        "labels": [
+          {
+            "at": [
+              -0.1,
+              0.5
+            ],
+            "text": "no items",
+            "side": "left"
+          },
+          {
+            "at": [
+              -0.1,
+              1.95
+            ],
+            "text": "A",
+            "side": "left"
+          },
+          {
+            "at": [
+              -0.1,
+              3.4
+            ],
+            "text": "AB",
+            "side": "left"
+          },
+          {
+            "at": [
+              -0.1,
+              4.85
+            ],
+            "text": "ABC",
+            "side": "left"
+          }
+        ]
+      },
+      "code": [
+        2
+      ],
+      "counters": [
+        {
+          "label": "Item A: 2 kg",
+          "value": "worth 3",
+          "hot": false
+        },
+        {
+          "label": "Item B: 3 kg",
+          "value": "worth 4",
+          "hot": false
+        },
+        {
+          "label": "Item C: 4 kg",
+          "value": "worth 5",
+          "hot": false
+        },
+        {
+          "label": "The bag holds",
+          "value": "5 kg"
+        }
+      ]
+    },
+    {
+      "title": "One item",
+      "tag": "Fill",
+      "body": "Now item A may be used. It weighs 2 kg and is worth 3. A bag of 0 or 1 kg is too small, so those cells stay at 0.\n\nFrom 2 kg on, A fits and 3 beats 0. So every cell from there on holds 3.",
+      "stage": {
+        "type": "board",
+        "unit": "table",
+        "boards": [
+          {
+            "from": [
+              -0.1,
+              -0.1
+            ],
+            "to": [
+              6.1,
+              5.45
+            ],
+            "index": 6,
+            "slots": {
+              "at": [
+                0,
+                2.9
+              ],
+              "cols": 6,
+              "rows": 2,
+              "step": [
+                1,
+                1.45
+              ],
+              "size": 0.9
+            }
+          }
+        ],
+        "cubes": [
+          {
+            "id": "c00",
+            "x": 0,
+            "y": 0,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c01",
+            "x": 1,
+            "y": 0,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c02",
+            "x": 2,
+            "y": 0,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c03",
+            "x": 3,
+            "y": 0,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c04",
+            "x": 4,
+            "y": 0,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c05",
+            "x": 5,
+            "y": 0,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c10",
+            "x": 0,
+            "y": 1.45,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c11",
+            "x": 1,
+            "y": 1.45,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c12",
+            "x": 2,
+            "y": 1.45,
+            "value": 3,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c13",
+            "x": 3,
+            "y": 1.45,
+            "value": 3,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c14",
+            "x": 4,
+            "y": 1.45,
+            "value": 3,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c15",
+            "x": 5,
+            "y": 1.45,
+            "value": 3,
+            "size": 0.82,
+            "height": 0.42
+          }
+        ],
+        "labels": [
+          {
+            "at": [
+              -0.1,
+              0.5
+            ],
+            "text": "no items",
+            "side": "left"
+          },
+          {
+            "at": [
+              -0.1,
+              1.95
+            ],
+            "text": "A",
+            "side": "left"
+          },
+          {
+            "at": [
+              -0.1,
+              3.4
+            ],
+            "text": "AB",
+            "side": "left"
+          },
+          {
+            "at": [
+              -0.1,
+              4.85
+            ],
+            "text": "ABC",
+            "side": "left"
+          }
+        ],
+        "callout": {
+          "at": "c12",
+          "text": "A fits: worth 3",
+          "hot": true
+        }
+      },
+      "code": [
+        3,
+        4
+      ],
+      "counters": [
+        {
+          "label": "Item A: 2 kg",
+          "value": "worth 3",
+          "hot": true
+        },
+        {
+          "label": "Item B: 3 kg",
+          "value": "worth 4",
+          "hot": false
+        },
+        {
+          "label": "Item C: 4 kg",
+          "value": "worth 5",
+          "hot": false
+        },
+        {
+          "label": "The bag holds",
+          "value": "5 kg"
+        }
+      ]
+    },
+    {
+      "title": "Take it or leave it",
+      "tag": "Decision",
+      "body": "Next comes item B, 3 kg and worth 4. Look at the cell for the 5 kg bag. It has two options.\n\nSkip B and keep the value above it, which is 3. Take B and earn 4, plus the best value for the 2 kg that remain. The row above gives that as 3.\n\nThe total 4 + 3 = 7 is larger than 3, so 7 wins. Every cell in the table is decided by a comparison like this one.",
+      "stage": {
+        "type": "board",
+        "unit": "table",
+        "boards": [
+          {
+            "from": [
+              -0.1,
+              -0.1
+            ],
+            "to": [
+              6.1,
+              5.45
+            ],
+            "index": 6,
+            "slots": {
+              "at": [
+                0,
+                4.35
+              ],
+              "cols": 6,
+              "rows": 1,
+              "step": [
+                1,
+                1.45
+              ],
+              "size": 0.9
+            }
+          }
+        ],
+        "cubes": [
+          {
+            "id": "c00",
+            "x": 0,
+            "y": 0,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c01",
+            "x": 1,
+            "y": 0,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c02",
+            "x": 2,
+            "y": 0,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c03",
+            "x": 3,
+            "y": 0,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c04",
+            "x": 4,
+            "y": 0,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c05",
+            "x": 5,
+            "y": 0,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c10",
+            "x": 0,
+            "y": 1.45,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c11",
+            "x": 1,
+            "y": 1.45,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c12",
+            "x": 2,
+            "y": 1.45,
+            "value": 3,
+            "size": 0.82,
+            "height": 0.42,
+            "state": "hot"
+          },
+          {
+            "id": "c13",
+            "x": 3,
+            "y": 1.45,
+            "value": 3,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c14",
+            "x": 4,
+            "y": 1.45,
+            "value": 3,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c15",
+            "x": 5,
+            "y": 1.45,
+            "value": 3,
+            "size": 0.82,
+            "height": 0.42,
+            "state": "hot"
+          },
+          {
+            "id": "c20",
+            "x": 0,
+            "y": 2.9,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c21",
+            "x": 1,
+            "y": 2.9,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c22",
+            "x": 2,
+            "y": 2.9,
+            "value": 3,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c23",
+            "x": 3,
+            "y": 2.9,
+            "value": 4,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c24",
+            "x": 4,
+            "y": 2.9,
+            "value": 4,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c25",
+            "x": 5,
+            "y": 2.9,
+            "value": 7,
+            "size": 0.82,
+            "height": 0.42,
+            "state": "found"
+          }
+        ],
+        "labels": [
+          {
+            "at": [
+              -0.1,
+              0.5
+            ],
+            "text": "no items",
+            "side": "left"
+          },
+          {
+            "at": [
+              -0.1,
+              1.95
+            ],
+            "text": "A",
+            "side": "left"
+          },
+          {
+            "at": [
+              -0.1,
+              3.4
+            ],
+            "text": "AB",
+            "side": "left"
+          },
+          {
+            "at": [
+              -0.1,
+              4.85
+            ],
+            "text": "ABC",
+            "side": "left"
+          }
+        ],
+        "callout": {
+          "at": "c25",
+          "text": "max(3, 4 + 3) = 7",
+          "hot": true
+        }
+      },
+      "code": [
+        5,
+        6,
+        7
+      ],
+      "counters": [
+        {
+          "label": "Item A: 2 kg",
+          "value": "worth 3",
+          "hot": false
+        },
+        {
+          "label": "Item B: 3 kg",
+          "value": "worth 4",
+          "hot": true
+        },
+        {
+          "label": "Item C: 4 kg",
+          "value": "worth 5",
+          "hot": false
+        },
+        {
+          "label": "The bag holds",
+          "value": "5 kg"
+        }
+      ]
+    },
+    {
+      "title": "The last row",
+      "tag": "Fill",
+      "body": "Now C, which weighs 4 kg and is worth 5. Put it in the 5 kg bag and 1 kg is left, which holds nothing of value. That route totals 5. Leaving C out totals 7, copied from above.\n\n7 is the bigger total. The cell in the bottom right corner is the answer to the whole problem.",
+      "callout": {
+        "kind": "tip",
+        "title": "Notice",
+        "text": "To fill a row, you need only the one before."
+      },
+      "stage": {
+        "type": "board",
+        "unit": "table",
+        "boards": [
+          {
+            "from": [
+              -0.1,
+              -0.1
+            ],
+            "to": [
+              6.1,
+              5.45
+            ],
+            "index": 6
+          }
+        ],
+        "cubes": [
+          {
+            "id": "c00",
+            "x": 0,
+            "y": 0,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c01",
+            "x": 1,
+            "y": 0,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c02",
+            "x": 2,
+            "y": 0,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c03",
+            "x": 3,
+            "y": 0,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c04",
+            "x": 4,
+            "y": 0,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c05",
+            "x": 5,
+            "y": 0,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c10",
+            "x": 0,
+            "y": 1.45,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c11",
+            "x": 1,
+            "y": 1.45,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c12",
+            "x": 2,
+            "y": 1.45,
+            "value": 3,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c13",
+            "x": 3,
+            "y": 1.45,
+            "value": 3,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c14",
+            "x": 4,
+            "y": 1.45,
+            "value": 3,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c15",
+            "x": 5,
+            "y": 1.45,
+            "value": 3,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c20",
+            "x": 0,
+            "y": 2.9,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c21",
+            "x": 1,
+            "y": 2.9,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42,
+            "state": "hot"
+          },
+          {
+            "id": "c22",
+            "x": 2,
+            "y": 2.9,
+            "value": 3,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c23",
+            "x": 3,
+            "y": 2.9,
+            "value": 4,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c24",
+            "x": 4,
+            "y": 2.9,
+            "value": 4,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c25",
+            "x": 5,
+            "y": 2.9,
+            "value": 7,
+            "size": 0.82,
+            "height": 0.42,
+            "state": "hot"
+          },
+          {
+            "id": "c30",
+            "x": 0,
+            "y": 4.35,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c31",
+            "x": 1,
+            "y": 4.35,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c32",
+            "x": 2,
+            "y": 4.35,
+            "value": 3,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c33",
+            "x": 3,
+            "y": 4.35,
+            "value": 4,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c34",
+            "x": 4,
+            "y": 4.35,
+            "value": 5,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c35",
+            "x": 5,
+            "y": 4.35,
+            "value": 7,
+            "size": 0.82,
+            "height": 0.42,
+            "state": "found"
+          }
+        ],
+        "labels": [
+          {
+            "at": [
+              -0.1,
+              0.5
+            ],
+            "text": "no items",
+            "side": "left"
+          },
+          {
+            "at": [
+              -0.1,
+              1.95
+            ],
+            "text": "A",
+            "side": "left"
+          },
+          {
+            "at": [
+              -0.1,
+              3.4
+            ],
+            "text": "AB",
+            "side": "left"
+          },
+          {
+            "at": [
+              -0.1,
+              4.85
+            ],
+            "text": "ABC",
+            "side": "left"
+          }
+        ],
+        "callout": {
+          "at": "c35",
+          "text": "max(7, 5 + 0) = 7",
+          "hot": true
+        }
+      },
+      "code": [
+        7
+      ],
+      "counters": [
+        {
+          "label": "Item A: 2 kg",
+          "value": "worth 3",
+          "hot": false
+        },
+        {
+          "label": "Item B: 3 kg",
+          "value": "worth 4",
+          "hot": false
+        },
+        {
+          "label": "Item C: 4 kg",
+          "value": "worth 5",
+          "hot": true
+        },
+        {
+          "label": "The bag holds",
+          "value": "5 kg"
+        }
+      ]
+    },
+    {
+      "title": "Which items, though?",
+      "tag": "Trace back",
+      "body": "The table holds a value, not a list of items. To recover the items, start at the answer and walk back. When a cell matches the cell above it, that item stayed out. When it differs, the item went in. Then step up a row and left by the weight of the item.\n\nHere 7 matches the 7 above, so C stayed out. Next, 7 differs from the 3 above, so B went in and 2 kg remain. Last, 3 differs from 0, so A went in.",
+      "stage": {
+        "type": "board",
+        "unit": "table",
+        "boards": [
+          {
+            "from": [
+              -0.1,
+              -0.1
+            ],
+            "to": [
+              6.1,
+              5.45
+            ],
+            "index": 6
+          }
+        ],
+        "cubes": [
+          {
+            "id": "c00",
+            "x": 0,
+            "y": 0,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42,
+            "state": "found"
+          },
+          {
+            "id": "c01",
+            "x": 1,
+            "y": 0,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42,
+            "state": "out"
+          },
+          {
+            "id": "c02",
+            "x": 2,
+            "y": 0,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42,
+            "state": "out"
+          },
+          {
+            "id": "c03",
+            "x": 3,
+            "y": 0,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42,
+            "state": "out"
+          },
+          {
+            "id": "c04",
+            "x": 4,
+            "y": 0,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42,
+            "state": "out"
+          },
+          {
+            "id": "c05",
+            "x": 5,
+            "y": 0,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42,
+            "state": "out"
+          },
+          {
+            "id": "c10",
+            "x": 0,
+            "y": 1.45,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42,
+            "state": "out"
+          },
+          {
+            "id": "c11",
+            "x": 1,
+            "y": 1.45,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42,
+            "state": "out"
+          },
+          {
+            "id": "c12",
+            "x": 2,
+            "y": 1.45,
+            "value": 3,
+            "size": 0.82,
+            "height": 0.42,
+            "state": "found"
+          },
+          {
+            "id": "c13",
+            "x": 3,
+            "y": 1.45,
+            "value": 3,
+            "size": 0.82,
+            "height": 0.42,
+            "state": "out"
+          },
+          {
+            "id": "c14",
+            "x": 4,
+            "y": 1.45,
+            "value": 3,
+            "size": 0.82,
+            "height": 0.42,
+            "state": "out"
+          },
+          {
+            "id": "c15",
+            "x": 5,
+            "y": 1.45,
+            "value": 3,
+            "size": 0.82,
+            "height": 0.42,
+            "state": "out"
+          },
+          {
+            "id": "c20",
+            "x": 0,
+            "y": 2.9,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42,
+            "state": "out"
+          },
+          {
+            "id": "c21",
+            "x": 1,
+            "y": 2.9,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42,
+            "state": "out"
+          },
+          {
+            "id": "c22",
+            "x": 2,
+            "y": 2.9,
+            "value": 3,
+            "size": 0.82,
+            "height": 0.42,
+            "state": "out"
+          },
+          {
+            "id": "c23",
+            "x": 3,
+            "y": 2.9,
+            "value": 4,
+            "size": 0.82,
+            "height": 0.42,
+            "state": "out"
+          },
+          {
+            "id": "c24",
+            "x": 4,
+            "y": 2.9,
+            "value": 4,
+            "size": 0.82,
+            "height": 0.42,
+            "state": "out"
+          },
+          {
+            "id": "c25",
+            "x": 5,
+            "y": 2.9,
+            "value": 7,
+            "size": 0.82,
+            "height": 0.42,
+            "state": "found"
+          },
+          {
+            "id": "c30",
+            "x": 0,
+            "y": 4.35,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42,
+            "state": "out"
+          },
+          {
+            "id": "c31",
+            "x": 1,
+            "y": 4.35,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42,
+            "state": "out"
+          },
+          {
+            "id": "c32",
+            "x": 2,
+            "y": 4.35,
+            "value": 3,
+            "size": 0.82,
+            "height": 0.42,
+            "state": "out"
+          },
+          {
+            "id": "c33",
+            "x": 3,
+            "y": 4.35,
+            "value": 4,
+            "size": 0.82,
+            "height": 0.42,
+            "state": "out"
+          },
+          {
+            "id": "c34",
+            "x": 4,
+            "y": 4.35,
+            "value": 5,
+            "size": 0.82,
+            "height": 0.42,
+            "state": "out"
+          },
+          {
+            "id": "c35",
+            "x": 5,
+            "y": 4.35,
+            "value": 7,
+            "size": 0.82,
+            "height": 0.42,
+            "state": "found"
+          }
+        ],
+        "labels": [
+          {
+            "at": [
+              -0.1,
+              0.5
+            ],
+            "text": "no items",
+            "side": "left"
+          },
+          {
+            "at": [
+              -0.1,
+              1.95
+            ],
+            "text": "A",
+            "side": "left"
+          },
+          {
+            "at": [
+              -0.1,
+              3.4
+            ],
+            "text": "AB",
+            "side": "left"
+          },
+          {
+            "at": [
+              -0.1,
+              4.85
+            ],
+            "text": "ABC",
+            "side": "left"
+          }
+        ],
+        "callout": {
+          "at": "c12",
+          "text": "take A and B",
+          "hot": true
+        }
+      },
+      "code": [
+        8
+      ],
+      "counters": [
+        {
+          "label": "Item A: 2 kg",
+          "value": "worth 3",
+          "hot": true
+        },
+        {
+          "label": "Item B: 3 kg",
+          "value": "worth 4",
+          "hot": true
+        },
+        {
+          "label": "Item C: 4 kg",
+          "value": "worth 5",
+          "hot": false
+        },
+        {
+          "label": "The bag holds",
+          "value": "5 kg"
+        }
+      ]
+    },
+    {
+      "title": "What it cost",
+      "tag": "Result",
+      "body": "With three items and six bag sizes the table has 24 cells, and each cell costs one comparison. With 100 items and a 1,000 kg bag it has 100,000 cells. Trying every combination would never end.\n\nThe same table design fits any problem with a limited budget, such as buying within a price cap or cutting stock to length.",
+      "callout": {
+        "kind": "tip",
+        "title": "Cost",
+        "text": "Time and space are both O(items x capacity). Keeping one row cuts the space if you only need the value."
+      },
+      "stage": {
+        "type": "board",
+        "unit": "table",
+        "boards": [
+          {
+            "from": [
+              -0.1,
+              -0.1
+            ],
+            "to": [
+              6.1,
+              5.45
+            ],
+            "index": 6
+          }
+        ],
+        "cubes": [
+          {
+            "id": "c00",
+            "x": 0,
+            "y": 0,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c01",
+            "x": 1,
+            "y": 0,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c02",
+            "x": 2,
+            "y": 0,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c03",
+            "x": 3,
+            "y": 0,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c04",
+            "x": 4,
+            "y": 0,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c05",
+            "x": 5,
+            "y": 0,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c10",
+            "x": 0,
+            "y": 1.45,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c11",
+            "x": 1,
+            "y": 1.45,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c12",
+            "x": 2,
+            "y": 1.45,
+            "value": 3,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c13",
+            "x": 3,
+            "y": 1.45,
+            "value": 3,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c14",
+            "x": 4,
+            "y": 1.45,
+            "value": 3,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c15",
+            "x": 5,
+            "y": 1.45,
+            "value": 3,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c20",
+            "x": 0,
+            "y": 2.9,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c21",
+            "x": 1,
+            "y": 2.9,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c22",
+            "x": 2,
+            "y": 2.9,
+            "value": 3,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c23",
+            "x": 3,
+            "y": 2.9,
+            "value": 4,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c24",
+            "x": 4,
+            "y": 2.9,
+            "value": 4,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c25",
+            "x": 5,
+            "y": 2.9,
+            "value": 7,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c30",
+            "x": 0,
+            "y": 4.35,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c31",
+            "x": 1,
+            "y": 4.35,
+            "value": 0,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c32",
+            "x": 2,
+            "y": 4.35,
+            "value": 3,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c33",
+            "x": 3,
+            "y": 4.35,
+            "value": 4,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c34",
+            "x": 4,
+            "y": 4.35,
+            "value": 5,
+            "size": 0.82,
+            "height": 0.42
+          },
+          {
+            "id": "c35",
+            "x": 5,
+            "y": 4.35,
+            "value": 7,
+            "size": 0.82,
+            "height": 0.42,
+            "state": "found"
+          }
+        ],
+        "labels": [
+          {
+            "at": [
+              -0.1,
+              0.5
+            ],
+            "text": "no items",
+            "side": "left"
+          },
+          {
+            "at": [
+              -0.1,
+              1.95
+            ],
+            "text": "A",
+            "side": "left"
+          },
+          {
+            "at": [
+              -0.1,
+              3.4
+            ],
+            "text": "AB",
+            "side": "left"
+          },
+          {
+            "at": [
+              -0.1,
+              4.85
+            ],
+            "text": "ABC",
+            "side": "left"
+          }
+        ]
+      },
+      "counters": [
+        {
+          "label": "Item A: 2 kg",
+          "value": "worth 3",
+          "hot": false
+        },
+        {
+          "label": "Item B: 3 kg",
+          "value": "worth 4",
+          "hot": false
+        },
+        {
+          "label": "Item C: 4 kg",
+          "value": "worth 5",
+          "hot": false
+        },
+        {
+          "label": "The bag holds",
+          "value": "5 kg"
+        }
+      ]
+    }
+  ]
+}

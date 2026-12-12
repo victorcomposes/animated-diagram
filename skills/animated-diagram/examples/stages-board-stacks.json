@@ -1,0 +1,1083 @@
+{
+  "title": "Stacks",
+  "subtitle": "Last in, first out: push, pop and top",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": [
+    "Stacks and queues",
+    "Beginner"
+  ],
+  "outcomes": [
+    "Why a stack gives items back in the reverse order",
+    "That push, pop and top each cost one step"
+  ],
+  "code": [
+    "push(x):",
+    "  put x on top",
+    "pop():",
+    "  if the stack is empty: error",
+    "  take the top item off",
+    "  return it",
+    "top():",
+    "  return the top item, leaving it there",
+    "empty():",
+    "  return whether nothing is left"
+  ],
+  "counterTitle": "The pile",
+  "steps": [
+    {
+      "title": "What is a stack?",
+      "tag": "Concept",
+      "body": "A stack is a pile of items. You may only add at the top and remove from the top.\n\nThe item you added last is therefore the first to come back. People call this LIFO, short for last in, first out.",
+      "callout": {
+        "kind": "idea",
+        "title": "Picture it",
+        "text": "Plates in a cupboard. You take the top plate and never one from the middle."
+      },
+      "stage": {
+        "type": "board",
+        "unit": "stack",
+        "boards": [
+          {
+            "id": "in",
+            "from": [
+              -3.4,
+              1.4
+            ],
+            "to": [
+              -1.2,
+              3.6
+            ],
+            "thick": 0.5,
+            "text": "INPUT"
+          },
+          {
+            "id": "tray",
+            "from": [
+              0,
+              0
+            ],
+            "to": [
+              5,
+              5
+            ],
+            "thick": 0.75,
+            "text": "STACK SYSTEM",
+            "rim": 0.7,
+            "well": [
+              2.5,
+              2.5,
+              1.8
+            ]
+          },
+          {
+            "id": "out",
+            "from": [
+              6.2,
+              1.4
+            ],
+            "to": [
+              8.4,
+              3.6
+            ],
+            "thick": 0.5,
+            "text": "OUTPUT"
+          }
+        ],
+        "flows": [
+          {
+            "from": "in",
+            "to": "tray"
+          },
+          {
+            "from": "tray",
+            "to": "out"
+          }
+        ],
+        "cubes": [
+          {
+            "id": "b10",
+            "x": 1.7,
+            "y": 1.7,
+            "z": 0,
+            "value": 10,
+            "size": 1.4,
+            "height": 0.8
+          },
+          {
+            "id": "b20",
+            "x": 1.7,
+            "y": 1.7,
+            "z": 1,
+            "value": 20,
+            "size": 1.4,
+            "height": 0.8
+          },
+          {
+            "id": "b30",
+            "x": 1.7,
+            "y": 1.7,
+            "z": 2,
+            "value": 30,
+            "size": 1.4,
+            "height": 0.8
+          },
+          {
+            "id": "b40",
+            "x": -3.0999999999999996,
+            "y": 1.7,
+            "z": 0,
+            "value": 40,
+            "size": 1.4,
+            "height": 0.8
+          }
+        ],
+        "groups": [
+          {
+            "of": [
+              "b10",
+              "b20",
+              "b30"
+            ],
+            "label": "Stack\n(LIFO)",
+            "height": 4.3
+          }
+        ],
+        "labels": [
+          {
+            "at": "b30",
+            "text": "top",
+            "side": "left",
+            "hot": true
+          }
+        ]
+      },
+      "memory": {
+        "title": "Operations",
+        "columns": [
+          "Operation",
+          "Cost"
+        ],
+        "rows": [
+          [
+            "push(x)",
+            "O(1)"
+          ],
+          [
+            "pop()",
+            "O(1)"
+          ],
+          [
+            "top()",
+            "O(1)"
+          ],
+          [
+            "size()",
+            "O(1)"
+          ],
+          [
+            "empty()",
+            "O(1)"
+          ]
+        ]
+      },
+      "counters": [
+        {
+          "label": "Items on the stack",
+          "value": 3
+        },
+        {
+          "label": "Top item",
+          "value": "30",
+          "hot": true
+        }
+      ]
+    },
+    {
+      "title": "Push",
+      "tag": "Operation",
+      "body": "push(x) adds item x to the top. Here the 40 moves from the input plate onto the pile.\n\nThe items below stay where they are. A push takes the same effort for a stack of three items and a stack of three million.",
+      "callout": {
+        "kind": "tip",
+        "title": "Cost",
+        "text": "O(1). A push is one step at any height."
+      },
+      "stage": {
+        "type": "board",
+        "unit": "stack",
+        "boards": [
+          {
+            "id": "in",
+            "from": [
+              -3.4,
+              1.4
+            ],
+            "to": [
+              -1.2,
+              3.6
+            ],
+            "thick": 0.5,
+            "text": "INPUT"
+          },
+          {
+            "id": "tray",
+            "from": [
+              0,
+              0
+            ],
+            "to": [
+              5,
+              5
+            ],
+            "thick": 0.75,
+            "text": "STACK SYSTEM",
+            "rim": 0.7,
+            "well": [
+              2.5,
+              2.5,
+              1.8
+            ]
+          },
+          {
+            "id": "out",
+            "from": [
+              6.2,
+              1.4
+            ],
+            "to": [
+              8.4,
+              3.6
+            ],
+            "thick": 0.5,
+            "text": "OUTPUT"
+          }
+        ],
+        "flows": [
+          {
+            "from": "in",
+            "to": "tray"
+          },
+          {
+            "from": "tray",
+            "to": "out"
+          }
+        ],
+        "cubes": [
+          {
+            "id": "b10",
+            "x": 1.7,
+            "y": 1.7,
+            "z": 0,
+            "value": 10,
+            "size": 1.4,
+            "height": 0.8
+          },
+          {
+            "id": "b20",
+            "x": 1.7,
+            "y": 1.7,
+            "z": 1,
+            "value": 20,
+            "size": 1.4,
+            "height": 0.8
+          },
+          {
+            "id": "b30",
+            "x": 1.7,
+            "y": 1.7,
+            "z": 2,
+            "value": 30,
+            "size": 1.4,
+            "height": 0.8
+          },
+          {
+            "id": "b40",
+            "x": 1.7,
+            "y": 1.7,
+            "z": 3,
+            "value": 40,
+            "size": 1.4,
+            "height": 0.8,
+            "move": "arc"
+          }
+        ],
+        "groups": [
+          {
+            "of": [
+              "b10",
+              "b20",
+              "b30",
+              "b40"
+            ],
+            "label": "Stack\n(LIFO)",
+            "height": 4.3
+          }
+        ],
+        "labels": [
+          {
+            "at": "b40",
+            "text": "top",
+            "side": "left",
+            "hot": true
+          }
+        ]
+      },
+      "code": [
+        1,
+        2
+      ],
+      "memory": {
+        "title": "Operations",
+        "columns": [
+          "Operation",
+          "Cost"
+        ],
+        "rows": [
+          [
+            "push(x)",
+            "O(1)"
+          ],
+          [
+            "pop()",
+            "O(1)"
+          ],
+          [
+            "top()",
+            "O(1)"
+          ],
+          [
+            "size()",
+            "O(1)"
+          ],
+          [
+            "empty()",
+            "O(1)"
+          ]
+        ],
+        "changed": [
+          1,
+          1
+        ]
+      },
+      "counters": [
+        {
+          "label": "Items on the stack",
+          "value": 4
+        },
+        {
+          "label": "Top item",
+          "value": "40",
+          "hot": true
+        }
+      ]
+    },
+    {
+      "title": "Top",
+      "tag": "Operation",
+      "body": "top() reports the item on top and leaves it there. Some books call it peek.\n\nThe stack is the same after the call as before.",
+      "callout": {
+        "kind": "tip",
+        "title": "Cost",
+        "text": "O(1). The top is always at one known spot."
+      },
+      "stage": {
+        "type": "board",
+        "unit": "stack",
+        "boards": [
+          {
+            "id": "in",
+            "from": [
+              -3.4,
+              1.4
+            ],
+            "to": [
+              -1.2,
+              3.6
+            ],
+            "thick": 0.5,
+            "text": "INPUT"
+          },
+          {
+            "id": "tray",
+            "from": [
+              0,
+              0
+            ],
+            "to": [
+              5,
+              5
+            ],
+            "thick": 0.75,
+            "text": "STACK SYSTEM",
+            "rim": 0.7,
+            "well": [
+              2.5,
+              2.5,
+              1.8
+            ]
+          },
+          {
+            "id": "out",
+            "from": [
+              6.2,
+              1.4
+            ],
+            "to": [
+              8.4,
+              3.6
+            ],
+            "thick": 0.5,
+            "text": "OUTPUT"
+          }
+        ],
+        "flows": [
+          {
+            "from": "in",
+            "to": "tray"
+          },
+          {
+            "from": "tray",
+            "to": "out"
+          }
+        ],
+        "cubes": [
+          {
+            "id": "b10",
+            "x": 1.7,
+            "y": 1.7,
+            "z": 0,
+            "value": 10,
+            "size": 1.4,
+            "height": 0.8
+          },
+          {
+            "id": "b20",
+            "x": 1.7,
+            "y": 1.7,
+            "z": 1,
+            "value": 20,
+            "size": 1.4,
+            "height": 0.8
+          },
+          {
+            "id": "b30",
+            "x": 1.7,
+            "y": 1.7,
+            "z": 2,
+            "value": 30,
+            "size": 1.4,
+            "height": 0.8
+          },
+          {
+            "id": "b40",
+            "x": 1.7,
+            "y": 1.7,
+            "z": 3,
+            "value": 40,
+            "size": 1.4,
+            "height": 0.8
+          }
+        ],
+        "groups": [
+          {
+            "of": [
+              "b10",
+              "b20",
+              "b30",
+              "b40"
+            ],
+            "label": "Stack\n(LIFO)",
+            "height": 4.3
+          }
+        ],
+        "labels": [
+          {
+            "at": "b40",
+            "text": "top",
+            "side": "left",
+            "hot": true
+          }
+        ],
+        "callout": {
+          "at": "b40",
+          "text": "top() returns 40"
+        }
+      },
+      "code": [
+        9,
+        10
+      ],
+      "memory": {
+        "title": "Operations",
+        "columns": [
+          "Operation",
+          "Cost"
+        ],
+        "rows": [
+          [
+            "push(x)",
+            "O(1)"
+          ],
+          [
+            "pop()",
+            "O(1)"
+          ],
+          [
+            "top()",
+            "O(1)"
+          ],
+          [
+            "size()",
+            "O(1)"
+          ],
+          [
+            "empty()",
+            "O(1)"
+          ]
+        ],
+        "changed": [
+          3,
+          1
+        ]
+      },
+      "counters": [
+        {
+          "label": "Items on the stack",
+          "value": 4
+        },
+        {
+          "label": "Top item",
+          "value": "40",
+          "hot": true
+        }
+      ]
+    },
+    {
+      "title": "Pop",
+      "tag": "Operation",
+      "body": "pop() takes the top item off the stack and returns it. A stack gives no other way to remove an item.\n\nThe 40 went on last, so it comes off first.",
+      "callout": {
+        "kind": "warn",
+        "title": "Watch out",
+        "text": "Calling pop() on an empty stack fails. Test empty() before you pop."
+      },
+      "stage": {
+        "type": "board",
+        "unit": "stack",
+        "boards": [
+          {
+            "id": "in",
+            "from": [
+              -3.4,
+              1.4
+            ],
+            "to": [
+              -1.2,
+              3.6
+            ],
+            "thick": 0.5,
+            "text": "INPUT"
+          },
+          {
+            "id": "tray",
+            "from": [
+              0,
+              0
+            ],
+            "to": [
+              5,
+              5
+            ],
+            "thick": 0.75,
+            "text": "STACK SYSTEM",
+            "rim": 0.7,
+            "well": [
+              2.5,
+              2.5,
+              1.8
+            ]
+          },
+          {
+            "id": "out",
+            "from": [
+              6.2,
+              1.4
+            ],
+            "to": [
+              8.4,
+              3.6
+            ],
+            "thick": 0.5,
+            "text": "OUTPUT"
+          }
+        ],
+        "flows": [
+          {
+            "from": "in",
+            "to": "tray"
+          },
+          {
+            "from": "tray",
+            "to": "out"
+          }
+        ],
+        "cubes": [
+          {
+            "id": "b10",
+            "x": 1.7,
+            "y": 1.7,
+            "z": 0,
+            "value": 10,
+            "size": 1.4,
+            "height": 0.8
+          },
+          {
+            "id": "b20",
+            "x": 1.7,
+            "y": 1.7,
+            "z": 1,
+            "value": 20,
+            "size": 1.4,
+            "height": 0.8
+          },
+          {
+            "id": "b30",
+            "x": 1.7,
+            "y": 1.7,
+            "z": 2,
+            "value": 30,
+            "size": 1.4,
+            "height": 0.8
+          },
+          {
+            "id": "b40",
+            "x": 6.5,
+            "y": 1.7,
+            "z": 0,
+            "value": 40,
+            "size": 1.4,
+            "height": 0.8,
+            "move": "arc"
+          }
+        ],
+        "groups": [
+          {
+            "of": [
+              "b10",
+              "b20",
+              "b30"
+            ],
+            "label": "Stack\n(LIFO)",
+            "height": 4.3
+          }
+        ],
+        "labels": [
+          {
+            "at": "b30",
+            "text": "top",
+            "side": "left",
+            "hot": true
+          }
+        ],
+        "callout": {
+          "at": "b40",
+          "text": "pop() returns 40"
+        }
+      },
+      "code": [
+        4,
+        5,
+        6,
+        7
+      ],
+      "memory": {
+        "title": "Operations",
+        "columns": [
+          "Operation",
+          "Cost"
+        ],
+        "rows": [
+          [
+            "push(x)",
+            "O(1)"
+          ],
+          [
+            "pop()",
+            "O(1)"
+          ],
+          [
+            "top()",
+            "O(1)"
+          ],
+          [
+            "size()",
+            "O(1)"
+          ],
+          [
+            "empty()",
+            "O(1)"
+          ]
+        ],
+        "changed": [
+          2,
+          1
+        ]
+      },
+      "counters": [
+        {
+          "label": "Items on the stack",
+          "value": 3
+        },
+        {
+          "label": "Top item",
+          "value": "30",
+          "hot": true
+        }
+      ]
+    },
+    {
+      "title": "Last in, first out",
+      "tag": "Idea",
+      "body": "Pop again and 30 comes off. The blocks went in as 10, 20, 30, 40. They come out as 40, 30, and so on.\n\nThe output order is always the reverse of the input order.",
+      "callout": {
+        "kind": "idea",
+        "title": "Notice",
+        "text": "10 is at the bottom, so every item above it must leave first."
+      },
+      "stage": {
+        "type": "board",
+        "unit": "stack",
+        "boards": [
+          {
+            "id": "in",
+            "from": [
+              -3.4,
+              1.4
+            ],
+            "to": [
+              -1.2,
+              3.6
+            ],
+            "thick": 0.5,
+            "text": "INPUT"
+          },
+          {
+            "id": "tray",
+            "from": [
+              0,
+              0
+            ],
+            "to": [
+              5,
+              5
+            ],
+            "thick": 0.75,
+            "text": "STACK SYSTEM",
+            "rim": 0.7,
+            "well": [
+              2.5,
+              2.5,
+              1.8
+            ]
+          },
+          {
+            "id": "out",
+            "from": [
+              6.2,
+              1.4
+            ],
+            "to": [
+              8.4,
+              3.6
+            ],
+            "thick": 0.5,
+            "text": "OUTPUT"
+          }
+        ],
+        "flows": [
+          {
+            "from": "in",
+            "to": "tray"
+          },
+          {
+            "from": "tray",
+            "to": "out"
+          }
+        ],
+        "cubes": [
+          {
+            "id": "b10",
+            "x": 1.7,
+            "y": 1.7,
+            "z": 0,
+            "value": 10,
+            "size": 1.4,
+            "height": 0.8
+          },
+          {
+            "id": "b20",
+            "x": 1.7,
+            "y": 1.7,
+            "z": 1,
+            "value": 20,
+            "size": 1.4,
+            "height": 0.8
+          },
+          {
+            "id": "b30",
+            "x": 6.5,
+            "y": 1.7,
+            "z": 1,
+            "value": 30,
+            "size": 1.4,
+            "height": 0.8,
+            "move": "arc"
+          },
+          {
+            "id": "b40",
+            "x": 6.5,
+            "y": 1.7,
+            "z": 0,
+            "value": 40,
+            "size": 1.4,
+            "height": 0.8
+          }
+        ],
+        "groups": [
+          {
+            "of": [
+              "b10",
+              "b20"
+            ],
+            "label": "Stack\n(LIFO)",
+            "height": 4.3
+          }
+        ],
+        "labels": [
+          {
+            "at": "b20",
+            "text": "top",
+            "side": "left",
+            "hot": true
+          }
+        ],
+        "callout": {
+          "at": "b30",
+          "text": "pop() returns 30"
+        }
+      },
+      "code": [
+        4,
+        5,
+        6,
+        7
+      ],
+      "memory": {
+        "title": "Operations",
+        "columns": [
+          "Operation",
+          "Cost"
+        ],
+        "rows": [
+          [
+            "push(x)",
+            "O(1)"
+          ],
+          [
+            "pop()",
+            "O(1)"
+          ],
+          [
+            "top()",
+            "O(1)"
+          ],
+          [
+            "size()",
+            "O(1)"
+          ],
+          [
+            "empty()",
+            "O(1)"
+          ]
+        ],
+        "changed": [
+          2,
+          1
+        ]
+      },
+      "counters": [
+        {
+          "label": "Items on the stack",
+          "value": 2
+        },
+        {
+          "label": "Top item",
+          "value": "20",
+          "hot": true
+        }
+      ]
+    },
+    {
+      "title": "Where you meet them",
+      "tag": "In practice",
+      "body": "When a function calls another function, the computer pushes a frame onto the call stack. When the called function returns, the machine pops that frame and the caller resumes.\n\nAn undo history and the Back button of a browser use the same idea.",
+      "callout": {
+        "kind": "idea",
+        "title": "Side note",
+        "text": "A stack overflow means the call stack has run out of space. A recursion with no stopping point usually causes it."
+      },
+      "stage": {
+        "type": "board",
+        "unit": "stack",
+        "boards": [
+          {
+            "id": "in",
+            "from": [
+              -3.4,
+              1.4
+            ],
+            "to": [
+              -1.2,
+              3.6
+            ],
+            "thick": 0.5,
+            "text": "INPUT"
+          },
+          {
+            "id": "tray",
+            "from": [
+              0,
+              0
+            ],
+            "to": [
+              5,
+              5
+            ],
+            "thick": 0.75,
+            "text": "STACK SYSTEM",
+            "rim": 0.7,
+            "well": [
+              2.5,
+              2.5,
+              1.8
+            ]
+          },
+          {
+            "id": "out",
+            "from": [
+              6.2,
+              1.4
+            ],
+            "to": [
+              8.4,
+              3.6
+            ],
+            "thick": 0.5,
+            "text": "OUTPUT"
+          }
+        ],
+        "flows": [
+          {
+            "from": "in",
+            "to": "tray"
+          },
+          {
+            "from": "tray",
+            "to": "out"
+          }
+        ],
+        "cubes": [
+          {
+            "id": "f1",
+            "x": 1.7,
+            "y": 1.7,
+            "z": 0,
+            "value": "main",
+            "size": 1.4,
+            "height": 0.8,
+            "order": 1
+          },
+          {
+            "id": "f2",
+            "x": 1.7,
+            "y": 1.7,
+            "z": 1,
+            "value": "load",
+            "size": 1.4,
+            "height": 0.8,
+            "order": 1
+          },
+          {
+            "id": "f3",
+            "x": 1.7,
+            "y": 1.7,
+            "z": 2,
+            "value": "read",
+            "size": 1.4,
+            "height": 0.8,
+            "order": 1
+          }
+        ],
+        "groups": [
+          {
+            "of": [
+              "f1",
+              "f2",
+              "f3"
+            ],
+            "label": "Stack\n(LIFO)",
+            "height": 4.3
+          }
+        ],
+        "labels": [
+          {
+            "at": "f3",
+            "text": "top",
+            "side": "left",
+            "hot": true
+          }
+        ]
+      },
+      "memory": {
+        "title": "Operations",
+        "columns": [
+          "Operation",
+          "Cost"
+        ],
+        "rows": [
+          [
+            "push(x)",
+            "O(1)"
+          ],
+          [
+            "pop()",
+            "O(1)"
+          ],
+          [
+            "top()",
+            "O(1)"
+          ],
+          [
+            "size()",
+            "O(1)"
+          ],
+          [
+            "empty()",
+            "O(1)"
+          ]
+        ]
+      },
+      "counters": [
+        {
+          "label": "Items on the stack",
+          "value": 3
+        },
+        {
+          "label": "Top item",
+          "value": "read",
+          "hot": true
+        }
+      ]
+    }
+  ]
+}

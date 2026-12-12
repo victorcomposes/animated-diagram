@@ -1099,6 +1099,1254 @@
       "code": [
         16
       ]
+    },
+    {
+      "title": "Eight bands on eight rows",
+      "tag": "Limit",
+      "body": "Eight bands, one in front of each row, two of them with words.",
+      "stage": {
+        "type": "board",
+        "unit": "bands",
+        "boards": [
+          {
+            "from": [
+              -0.2,
+              -0.2
+            ],
+            "to": [
+              3.2,
+              12.9
+            ]
+          }
+        ],
+        "cubes": [
+          {
+            "id": "r0",
+            "x": 0,
+            "y": 0,
+            "value": 0
+          },
+          {
+            "id": "r1",
+            "x": 0.2,
+            "y": 1.6,
+            "value": 1
+          },
+          {
+            "id": "r2",
+            "x": 0.4,
+            "y": 3.2,
+            "value": 2
+          },
+          {
+            "id": "r3",
+            "x": 0.6000000000000001,
+            "y": 4.800000000000001,
+            "value": 3
+          },
+          {
+            "id": "r4",
+            "x": 0.8,
+            "y": 6.4,
+            "value": 4
+          },
+          {
+            "id": "r5",
+            "x": 1,
+            "y": 8,
+            "value": 5
+          },
+          {
+            "id": "r6",
+            "x": 1.2000000000000002,
+            "y": 9.600000000000001,
+            "value": 6
+          },
+          {
+            "id": "r7",
+            "x": 1.4000000000000001,
+            "y": 11.200000000000001,
+            "value": 7
+          }
+        ],
+        "bands": [
+          {
+            "from": 0,
+            "to": 1,
+            "y": 0,
+            "hot": true
+          },
+          {
+            "from": 0.2,
+            "to": 1.2,
+            "y": 1.6,
+            "hot": false
+          },
+          {
+            "from": 0.4,
+            "to": 1.4,
+            "y": 3.2,
+            "hot": false
+          },
+          {
+            "from": 0.6000000000000001,
+            "to": 1.6,
+            "y": 4.800000000000001,
+            "hot": true,
+            "text": "half"
+          },
+          {
+            "from": 0.8,
+            "to": 1.8,
+            "y": 6.4,
+            "hot": false
+          },
+          {
+            "from": 1,
+            "to": 2,
+            "y": 8,
+            "hot": false
+          },
+          {
+            "from": 1.2000000000000002,
+            "to": 2.2,
+            "y": 9.600000000000001,
+            "hot": true
+          },
+          {
+            "from": 1.4000000000000001,
+            "to": 2.4000000000000004,
+            "y": 11.200000000000001,
+            "hot": false,
+            "text": "rest"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Sixteen labels, four boxes",
+      "tag": "Limit",
+      "body": "Sixteen labels with leaders on a slab, four dashed boxes with a title on two of them.",
+      "stage": {
+        "type": "board",
+        "unit": "labels",
+        "boards": [
+          {
+            "from": [
+              0,
+              0
+            ],
+            "to": [
+              8,
+              8
+            ]
+          }
+        ],
+        "cubes": [
+          {
+            "id": "a",
+            "x": 1.5,
+            "y": 1.5
+          },
+          {
+            "id": "b",
+            "x": 5.5,
+            "y": 1.5
+          },
+          {
+            "id": "c",
+            "x": 1.5,
+            "y": 5.5
+          },
+          {
+            "id": "d",
+            "x": 5.5,
+            "y": 5.5
+          }
+        ],
+        "labels": [
+          {
+            "at": [
+              0,
+              1.6
+            ],
+            "text": "L0",
+            "side": "left",
+            "hot": true
+          },
+          {
+            "at": [
+              1.6,
+              0
+            ],
+            "text": "T0",
+            "side": "top"
+          },
+          {
+            "at": [
+              8,
+              1.6
+            ],
+            "text": "R0",
+            "side": "right"
+          },
+          {
+            "at": [
+              1.6,
+              8
+            ],
+            "text": "B0",
+            "side": "bottom",
+            "hot": false
+          },
+          {
+            "at": [
+              0,
+              3.2
+            ],
+            "text": "L1",
+            "side": "left",
+            "hot": false
+          },
+          {
+            "at": [
+              3.2,
+              0
+            ],
+            "text": "T1",
+            "side": "top"
+          },
+          {
+            "at": [
+              8,
+              3.2
+            ],
+            "text": "R1",
+            "side": "right"
+          },
+          {
+            "at": [
+              3.2,
+              8
+            ],
+            "text": "B1",
+            "side": "bottom",
+            "hot": false
+          },
+          {
+            "at": [
+              0,
+              4.8
+            ],
+            "text": "L2",
+            "side": "left",
+            "hot": false
+          },
+          {
+            "at": [
+              4.8,
+              0
+            ],
+            "text": "T2",
+            "side": "top"
+          },
+          {
+            "at": [
+              8,
+              4.8
+            ],
+            "text": "R2",
+            "side": "right"
+          },
+          {
+            "at": [
+              4.8,
+              8
+            ],
+            "text": "B2",
+            "side": "bottom",
+            "hot": true
+          },
+          {
+            "at": [
+              0,
+              6.4
+            ],
+            "text": "L3",
+            "side": "left",
+            "hot": false
+          },
+          {
+            "at": [
+              6.4,
+              0
+            ],
+            "text": "T3",
+            "side": "top"
+          },
+          {
+            "at": [
+              8,
+              6.4
+            ],
+            "text": "R3",
+            "side": "right"
+          },
+          {
+            "at": [
+              6.4,
+              8
+            ],
+            "text": "bo\ntm",
+            "side": "bottom",
+            "hot": false
+          }
+        ],
+        "groups": [
+          {
+            "of": [
+              "a"
+            ],
+            "label": "g1"
+          },
+          {
+            "of": [
+              "b"
+            ],
+            "label": "g2"
+          },
+          {
+            "of": [
+              "c"
+            ]
+          },
+          {
+            "of": [
+              "d"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "title": "Eight boards, seven flows, 64 slots",
+      "tag": "Limit",
+      "body": "Eight boards, seven flows between them, a grid of 64 slots, a rim, a well and words on a front.",
+      "stage": {
+        "type": "board",
+        "unit": "boards",
+        "boards": [
+          {
+            "id": "main",
+            "from": [
+              0,
+              0
+            ],
+            "to": [
+              8,
+              8
+            ],
+            "thick": 1.2,
+            "text": "FOURTEEN CHARS",
+            "rim": 0.6,
+            "well": [
+              4,
+              4,
+              1.4
+            ],
+            "slots": {
+              "at": [
+                0,
+                0
+              ],
+              "cols": 8,
+              "rows": 8,
+              "step": [
+                1,
+                1
+              ],
+              "size": 0.9,
+              "hot": [
+                0,
+                63
+              ]
+            }
+          },
+          {
+            "id": "p0",
+            "from": [
+              9.5,
+              0
+            ],
+            "to": [
+              11.5,
+              2
+            ],
+            "thick": 0.15,
+            "text": "P0"
+          },
+          {
+            "id": "p1",
+            "from": [
+              12.1,
+              0
+            ],
+            "to": [
+              14.1,
+              2
+            ],
+            "thick": 0.2,
+            "text": "P1"
+          },
+          {
+            "id": "p2",
+            "from": [
+              9.5,
+              2.6
+            ],
+            "to": [
+              11.5,
+              4.6
+            ],
+            "thick": 0.25,
+            "text": "P2"
+          },
+          {
+            "id": "p3",
+            "from": [
+              12.1,
+              2.6
+            ],
+            "to": [
+              14.1,
+              4.6
+            ],
+            "thick": 0.30000000000000004,
+            "text": "P3"
+          },
+          {
+            "id": "p4",
+            "from": [
+              9.5,
+              5.2
+            ],
+            "to": [
+              11.5,
+              7.2
+            ],
+            "thick": 0.35,
+            "text": "P4"
+          },
+          {
+            "id": "p5",
+            "from": [
+              12.1,
+              5.2
+            ],
+            "to": [
+              14.1,
+              7.2
+            ],
+            "thick": 0.4,
+            "text": "P5"
+          },
+          {
+            "id": "p6",
+            "from": [
+              9.5,
+              7.800000000000001
+            ],
+            "to": [
+              11.5,
+              9.8
+            ],
+            "thick": 0.45000000000000007,
+            "text": "P6"
+          }
+        ],
+        "cubes": [
+          {
+            "id": "k",
+            "x": 3.9,
+            "y": 3.9,
+            "value": 1
+          }
+        ],
+        "flows": [
+          {
+            "from": "p0",
+            "to": "p1"
+          },
+          {
+            "from": "p2",
+            "to": "p3"
+          },
+          {
+            "from": "p4",
+            "to": "p5"
+          },
+          {
+            "from": "p0",
+            "to": "p2"
+          },
+          {
+            "from": "p2",
+            "to": "p4"
+          },
+          {
+            "from": "p1",
+            "to": "p3"
+          },
+          {
+            "from": "p3",
+            "to": "p5"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Forty edges, weights, heads, hot and cold",
+      "tag": "Limit",
+      "body": "Forty edges between ten nodes: weights on the outer ring, some with heads, hot ones and cold ones.",
+      "stage": {
+        "type": "board",
+        "unit": "edges",
+        "cubes": [
+          {
+            "id": "n0",
+            "x": 15,
+            "y": 8,
+            "value": 0
+          },
+          {
+            "id": "n1",
+            "x": 13.663118960624633,
+            "y": 12.114496766047312,
+            "value": 1
+          },
+          {
+            "id": "n2",
+            "x": 10.163118960624633,
+            "y": 14.657395614066075,
+            "value": 2
+          },
+          {
+            "id": "n3",
+            "x": 5.836881039375369,
+            "y": 14.657395614066075,
+            "value": 3
+          },
+          {
+            "id": "n4",
+            "x": 2.3368810393753687,
+            "y": 12.114496766047314,
+            "value": 4
+          },
+          {
+            "id": "n5",
+            "x": 1,
+            "y": 8,
+            "value": 5
+          },
+          {
+            "id": "n6",
+            "x": 2.336881039375368,
+            "y": 3.885503233952689,
+            "value": 6
+          },
+          {
+            "id": "n7",
+            "x": 5.836881039375367,
+            "y": 1.3426043859339254,
+            "value": 7
+          },
+          {
+            "id": "n8",
+            "x": 10.16311896062463,
+            "y": 1.3426043859339245,
+            "value": 8
+          },
+          {
+            "id": "n9",
+            "x": 13.663118960624631,
+            "y": 3.8855032339526865,
+            "value": 9
+          }
+        ],
+        "edges": [
+          {
+            "from": "n0",
+            "to": "n1",
+            "hot": true
+          },
+          {
+            "from": "n1",
+            "to": "n2",
+            "arrow": true
+          },
+          {
+            "from": "n2",
+            "to": "n3"
+          },
+          {
+            "from": "n3",
+            "to": "n4",
+            "arrow": true
+          },
+          {
+            "from": "n4",
+            "to": "n5"
+          },
+          {
+            "from": "n5",
+            "to": "n6",
+            "arrow": true,
+            "cold": true
+          },
+          {
+            "from": "n6",
+            "to": "n7"
+          },
+          {
+            "from": "n7",
+            "to": "n8",
+            "arrow": true,
+            "hot": true
+          },
+          {
+            "from": "n8",
+            "to": "n9"
+          },
+          {
+            "from": "n9",
+            "to": "n0",
+            "arrow": true
+          },
+          {
+            "from": "n0",
+            "to": "n2",
+            "cold": true
+          },
+          {
+            "from": "n1",
+            "to": "n3"
+          },
+          {
+            "from": "n2",
+            "to": "n4"
+          },
+          {
+            "from": "n3",
+            "to": "n5"
+          },
+          {
+            "from": "n4",
+            "to": "n6",
+            "hot": true
+          },
+          {
+            "from": "n5",
+            "to": "n7",
+            "cold": true
+          },
+          {
+            "from": "n6",
+            "to": "n8"
+          },
+          {
+            "from": "n7",
+            "to": "n9"
+          },
+          {
+            "from": "n8",
+            "to": "n0"
+          },
+          {
+            "from": "n9",
+            "to": "n1"
+          },
+          {
+            "from": "n0",
+            "to": "n3",
+            "weight": 3.5,
+            "cold": true
+          },
+          {
+            "from": "n1",
+            "to": "n4",
+            "hot": true
+          },
+          {
+            "from": "n2",
+            "to": "n5"
+          },
+          {
+            "from": "n3",
+            "to": "n6",
+            "weight": 14
+          },
+          {
+            "from": "n4",
+            "to": "n7"
+          },
+          {
+            "from": "n5",
+            "to": "n8",
+            "cold": true
+          },
+          {
+            "from": "n6",
+            "to": "n9",
+            "weight": 24.5
+          },
+          {
+            "from": "n7",
+            "to": "n0"
+          },
+          {
+            "from": "n8",
+            "to": "n1",
+            "hot": true
+          },
+          {
+            "from": "n9",
+            "to": "n2",
+            "weight": 35
+          },
+          {
+            "from": "n0",
+            "to": "n4",
+            "cold": true
+          },
+          {
+            "from": "n1",
+            "to": "n5"
+          },
+          {
+            "from": "n2",
+            "to": "n6"
+          },
+          {
+            "from": "n3",
+            "to": "n7"
+          },
+          {
+            "from": "n4",
+            "to": "n8"
+          },
+          {
+            "from": "n5",
+            "to": "n9",
+            "hot": true
+          },
+          {
+            "from": "n6",
+            "to": "n0"
+          },
+          {
+            "from": "n7",
+            "to": "n1"
+          },
+          {
+            "from": "n8",
+            "to": "n2"
+          },
+          {
+            "from": "n9",
+            "to": "n3"
+          }
+        ],
+        "marks": {
+          "n0": 0,
+          "n1": 1,
+          "n2": 2,
+          "n3": 3,
+          "n4": 4,
+          "n5": 5
+        },
+        "badges": {
+          "n6": 6,
+          "n7": 7,
+          "n8": 8,
+          "n9": 9
+        }
+      }
+    },
+    {
+      "title": "A pile of thirteen levels",
+      "tag": "Limit",
+      "body": "A pile on levels 0 to 12, with a box that is as tall as the pile can grow.",
+      "stage": {
+        "type": "board",
+        "unit": "pile",
+        "boards": [
+          {
+            "from": [
+              -0.6,
+              -0.6
+            ],
+            "to": [
+              1.6,
+              1.6
+            ],
+            "thick": 0.5,
+            "rim": 0.3
+          }
+        ],
+        "cubes": [
+          {
+            "id": "t0",
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "value": 0
+          },
+          {
+            "id": "t1",
+            "x": 0,
+            "y": 0,
+            "z": 1
+          },
+          {
+            "id": "t2",
+            "x": 0,
+            "y": 0,
+            "z": 2
+          },
+          {
+            "id": "t3",
+            "x": 0,
+            "y": 0,
+            "z": 3
+          },
+          {
+            "id": "t4",
+            "x": 0,
+            "y": 0,
+            "z": 4,
+            "value": 4
+          },
+          {
+            "id": "t5",
+            "x": 0,
+            "y": 0,
+            "z": 5
+          },
+          {
+            "id": "t6",
+            "x": 0,
+            "y": 0,
+            "z": 6
+          },
+          {
+            "id": "t7",
+            "x": 0,
+            "y": 0,
+            "z": 7
+          },
+          {
+            "id": "t8",
+            "x": 0,
+            "y": 0,
+            "z": 8,
+            "value": 8
+          },
+          {
+            "id": "t9",
+            "x": 0,
+            "y": 0,
+            "z": 9
+          },
+          {
+            "id": "t10",
+            "x": 0,
+            "y": 0,
+            "z": 10
+          },
+          {
+            "id": "t11",
+            "x": 0,
+            "y": 0,
+            "z": 11
+          },
+          {
+            "id": "t12",
+            "x": 0,
+            "y": 0,
+            "z": 12,
+            "value": 12,
+            "state": "found"
+          }
+        ],
+        "groups": [
+          {
+            "of": [
+              "t0",
+              "t12"
+            ],
+            "label": "pile",
+            "height": 13
+          }
+        ],
+        "labels": [
+          {
+            "at": "t12",
+            "text": "top",
+            "side": "left",
+            "hot": true
+          }
+        ]
+      }
+    },
+    {
+      "title": "Five cubes in a row",
+      "tag": "Limit",
+      "body": "The row before the moves.",
+      "stage": {
+        "type": "board",
+        "unit": "moves",
+        "boards": [
+          {
+            "from": [
+              -0.1,
+              -0.1
+            ],
+            "to": [
+              5,
+              1.5
+            ],
+            "index": 5
+          }
+        ],
+        "cubes": [
+          {
+            "id": "m0",
+            "x": 0,
+            "y": 0,
+            "value": 0,
+            "move": "slide",
+            "order": 0
+          },
+          {
+            "id": "m1",
+            "x": 1,
+            "y": 0,
+            "value": 1,
+            "move": "arc",
+            "order": 0
+          },
+          {
+            "id": "m2",
+            "x": 2,
+            "y": 0,
+            "value": 2,
+            "move": "slide",
+            "order": 0
+          },
+          {
+            "id": "m3",
+            "x": 3,
+            "y": 0,
+            "value": 3,
+            "move": "arc",
+            "order": 0
+          },
+          {
+            "id": "m4",
+            "x": 4,
+            "y": 0,
+            "value": 4,
+            "move": "slide",
+            "order": 0
+          }
+        ]
+      }
+    },
+    {
+      "title": "Five moves, one after the other",
+      "tag": "Limit",
+      "body": "Each cube moves in its own turn, orders 0 to 4. The odd ones lift and arc.",
+      "stage": {
+        "type": "board",
+        "unit": "moves",
+        "boards": [
+          {
+            "from": [
+              -0.1,
+              -0.1
+            ],
+            "to": [
+              5,
+              1.5
+            ],
+            "index": 5
+          }
+        ],
+        "cubes": [
+          {
+            "id": "m0",
+            "x": 4,
+            "y": 0,
+            "value": 0,
+            "move": "slide",
+            "order": 0
+          },
+          {
+            "id": "m1",
+            "x": 3,
+            "y": 0,
+            "value": 1,
+            "move": "arc",
+            "order": 1
+          },
+          {
+            "id": "m2",
+            "x": 2,
+            "y": 0,
+            "value": 2,
+            "move": "slide",
+            "order": 2
+          },
+          {
+            "id": "m3",
+            "x": 1,
+            "y": 0,
+            "value": 3,
+            "move": "arc",
+            "order": 3
+          },
+          {
+            "id": "m4",
+            "x": 0,
+            "y": 0,
+            "value": 4,
+            "move": "slide",
+            "order": 4
+          }
+        ]
+      }
+    },
+    {
+      "title": "Two-way nodes, 20 arrows",
+      "tag": "Limit",
+      "body": "Twelve two-way nodes in two rows, each with a pointer forward and a pointer back.",
+      "stage": {
+        "type": "board",
+        "unit": "nodes",
+        "boards": [
+          {
+            "from": [
+              -0.5,
+              -0.5
+            ],
+            "to": [
+              14.5,
+              3.6
+            ]
+          }
+        ],
+        "cubes": [
+          {
+            "id": "d00",
+            "x": 0,
+            "y": 0,
+            "shape": "dnode",
+            "value": 0,
+            "size": 0.8
+          },
+          {
+            "id": "d01",
+            "x": 2.5,
+            "y": 0,
+            "shape": "dnode",
+            "value": 1,
+            "size": 0.8
+          },
+          {
+            "id": "d02",
+            "x": 5,
+            "y": 0,
+            "shape": "dnode",
+            "value": 2,
+            "size": 0.8
+          },
+          {
+            "id": "d03",
+            "x": 7.5,
+            "y": 0,
+            "shape": "dnode",
+            "value": 3,
+            "size": 0.8
+          },
+          {
+            "id": "d04",
+            "x": 10,
+            "y": 0,
+            "shape": "dnode",
+            "value": 4,
+            "size": 0.8
+          },
+          {
+            "id": "d05",
+            "x": 12.5,
+            "y": 0,
+            "shape": "dnode",
+            "value": 5,
+            "size": 0.8
+          },
+          {
+            "id": "d10",
+            "x": 0,
+            "y": 2.4,
+            "shape": "dnode",
+            "value": 0,
+            "size": 0.8
+          },
+          {
+            "id": "d11",
+            "x": 2.5,
+            "y": 2.4,
+            "shape": "dnode",
+            "value": 1,
+            "size": 0.8
+          },
+          {
+            "id": "d12",
+            "x": 5,
+            "y": 2.4,
+            "shape": "dnode",
+            "value": 2,
+            "size": 0.8
+          },
+          {
+            "id": "d13",
+            "x": 7.5,
+            "y": 2.4,
+            "shape": "dnode",
+            "value": 3,
+            "size": 0.8
+          },
+          {
+            "id": "d14",
+            "x": 10,
+            "y": 2.4,
+            "shape": "dnode",
+            "value": 4,
+            "size": 0.8
+          },
+          {
+            "id": "d15",
+            "x": 12.5,
+            "y": 2.4,
+            "shape": "dnode",
+            "value": 5,
+            "size": 0.8
+          }
+        ],
+        "arrows": [
+          {
+            "from": "d00",
+            "to": "d01"
+          },
+          {
+            "from": "d01",
+            "to": "d00",
+            "back": true,
+            "quiet": true
+          },
+          {
+            "from": "d01",
+            "to": "d02"
+          },
+          {
+            "from": "d02",
+            "to": "d01",
+            "back": true,
+            "quiet": true
+          },
+          {
+            "from": "d02",
+            "to": "d03"
+          },
+          {
+            "from": "d03",
+            "to": "d02",
+            "back": true,
+            "quiet": true
+          },
+          {
+            "from": "d03",
+            "to": "d04"
+          },
+          {
+            "from": "d04",
+            "to": "d03",
+            "back": true,
+            "quiet": true
+          },
+          {
+            "from": "d04",
+            "to": "d05"
+          },
+          {
+            "from": "d05",
+            "to": "d04",
+            "back": true,
+            "quiet": true
+          },
+          {
+            "from": "d10",
+            "to": "d11"
+          },
+          {
+            "from": "d11",
+            "to": "d10",
+            "back": true,
+            "quiet": true
+          },
+          {
+            "from": "d11",
+            "to": "d12"
+          },
+          {
+            "from": "d12",
+            "to": "d11",
+            "back": true,
+            "quiet": true
+          },
+          {
+            "from": "d12",
+            "to": "d13"
+          },
+          {
+            "from": "d13",
+            "to": "d12",
+            "back": true,
+            "quiet": true
+          },
+          {
+            "from": "d13",
+            "to": "d14"
+          },
+          {
+            "from": "d14",
+            "to": "d13",
+            "back": true,
+            "quiet": true
+          },
+          {
+            "from": "d14",
+            "to": "d15"
+          },
+          {
+            "from": "d15",
+            "to": "d14",
+            "back": true,
+            "quiet": true
+          }
+        ],
+        "null": "d05"
+      }
     }
   ]
 }
