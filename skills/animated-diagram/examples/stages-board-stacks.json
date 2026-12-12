@@ -994,7 +994,8 @@
             "z": 0,
             "value": "main",
             "size": 1.4,
-            "height": 0.8
+            "height": 0.8,
+            "order": 1
           },
           {
             "id": "f2",
@@ -1003,7 +1004,8 @@
             "z": 1,
             "value": "load",
             "size": 1.4,
-            "height": 0.8
+            "height": 0.8,
+            "order": 1
           },
           {
             "id": "f3",
@@ -1012,7 +1014,8 @@
             "z": 2,
             "value": "read",
             "size": 1.4,
-            "height": 0.8
+            "height": 0.8,
+            "order": 1
           }
         ],
         "groups": [

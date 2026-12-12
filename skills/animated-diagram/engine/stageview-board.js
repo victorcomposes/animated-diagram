@@ -7,7 +7,7 @@
   root.AD_STAGEVIEW_BOARD = function (svg, env, before) {
     var SV = env.SV, f2 = env.f2;
     var g = SV('g', { class: 'f-board' }, svg); svg.insertBefore(g, before);
-    SV('defs', null, g).innerHTML = '<pattern id="b-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="b-h1" width="7" height="7"/><rect class="b-h2" width="3" height="7"/></pattern>' +
+    SV('defs', null, g).innerHTML = '<pattern id="b-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="b-h1" width="5" height="5"/><rect class="b-h2" width="1.3" height="5"/></pattern>' +
       '<marker id="b-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="b-mk" d="M0 0L10 5L0 10z"/></marker>' +
       '<marker id="b-arr3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="b-mk3" d="M0 0L10 5L0 10z"/></marker>' +
       '<marker id="b-arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="b-mk2" d="M0 0L10 5L0 10z"/></marker>';
@@ -43,7 +43,11 @@
       gBands.style.opacity = d.lateOp;
       // the numbers along a board front and the words printed on it, over the pointer lines
       var si = JSON.stringify(d.idx);
-      if (si !== sigIdx) { sigIdx = si; gIdx.innerHTML = d.idx.map(function (n) { return '<text class="' + n.cls + '" transform="matrix(.866 .5 0 1 ' + f2(n.x) + ' ' + f2(n.y) + ')" y="' + f2(n.font * 0.33) + '" text-anchor="middle" font-size="' + n.font + '"' + (n.ls ? ' letter-spacing="' + n.ls + '"' : '') + '>' + esc(n.text) + '</text>'; }).join(''); }
+      if (si !== sigIdx) { sigIdx = si; gIdx.innerHTML = d.idx.map(function (n) {
+          // a word is one text per letter, laid along the face, so that no box of a text is wider than its letter
+          var cs = n.text.split(''), adv = n.font * 0.6 + n.ls;
+          return cs.map(function (ch, i) { var a = (i - (cs.length - 1) / 2) * adv; return '<text class="' + n.cls + '" transform="matrix(.866 .5 0 1 ' + f2(n.x + a * 0.866) + ' ' + f2(n.y + a * 0.5) + ')" y="' + f2(n.font * 0.33) + '" text-anchor="middle" font-size="' + n.font + '">' + esc(ch) + '</text>'; }).join('');
+        }).join(''); }
       gIdx.style.opacity = d.baseOp;
       // pills that stay from step to step (the weights of the edges of a graph)
       var ss = JSON.stringify(d.stat);

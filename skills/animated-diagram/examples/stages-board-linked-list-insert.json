@@ -794,7 +794,9 @@
             "shape": "node",
             "size": 0.9,
             "z": 0.35,
-            "state": "out"
+            "state": "out",
+            "move": "arc",
+            "order": 0
           },
           {
             "id": "n",
@@ -802,7 +804,8 @@
             "y": 0,
             "value": 33,
             "shape": "node",
-            "size": 0.9
+            "size": 0.9,
+            "order": 1
           },
           {
             "id": "c",
@@ -810,7 +813,8 @@
             "y": 0,
             "value": 45,
             "shape": "node",
-            "size": 0.9
+            "size": 0.9,
+            "order": 1
           }
         ],
         "arrows": [

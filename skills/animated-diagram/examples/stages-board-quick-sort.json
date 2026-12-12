@@ -510,21 +510,27 @@
             "x": 0,
             "y": 0,
             "value": 1,
-            "state": "found"
+            "state": "found",
+            "move": "arc",
+            "order": 0
           },
           {
             "id": "v2",
             "x": 1,
             "y": 0,
             "value": 2,
-            "state": "found"
+            "state": "found",
+            "move": "arc",
+            "order": 1
           },
           {
             "id": "v3",
             "x": 2,
             "y": 0,
             "value": 3,
-            "state": "found"
+            "state": "found",
+            "move": "arc",
+            "order": 2
           },
           {
             "id": "v4",
@@ -538,28 +544,36 @@
             "x": 4,
             "y": 0,
             "value": 5,
-            "state": "found"
+            "state": "found",
+            "move": "arc",
+            "order": 3
           },
           {
             "id": "v6",
             "x": 5,
             "y": 0,
             "value": 6,
-            "state": "found"
+            "state": "found",
+            "move": "arc",
+            "order": 4
           },
           {
             "id": "v7",
             "x": 6,
             "y": 0,
             "value": 7,
-            "state": "found"
+            "state": "found",
+            "move": "arc",
+            "order": 4
           },
           {
             "id": "v8",
             "x": 7,
             "y": 0,
             "value": 8,
-            "state": "found"
+            "state": "found",
+            "move": "arc",
+            "order": 4
           }
         ],
         "bands": [
