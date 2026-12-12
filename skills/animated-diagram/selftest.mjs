@@ -938,24 +938,42 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
     expect('board a cube that goes lifts off while it fades', pq.y < q0.y && pq.op < 1 && pq.op > 0, pq.y + ' ' + q0.y); }
   // index labels, a sweep, long values and a pointer that leaps (the Algo Lab memory lesson)
   { const mem = JSON.parse(fs.readFileSync(path.join(here, 'examples', 'stages-board-memory.json'), 'utf8')), M = CORE.buildModel(mem), r = STAGES.layoutRun(M, STAGES.runOf(M, 0), { W: 1050, H: 640, top: 84, bottom: 12, screen: 'desk', style: 'paper' });
-    expect('board memory example validates and fits', CORE.validate(mem).length === 0 && [0, 1, 2].every((i) => r.layouts[i].fits), r.layouts[2].problems.join('; '));
+    expect('board memory example validates and fits', CORE.validate(mem).length === 0 && [0, 1, 2, 3].every((i) => r.layouts[i].fits), r.layouts[3].problems.join('; '));
     expect('board index from numbers the cells 100 to 106', r.layouts[0].idx.map((d) => d.text).join(',') === '100,101,102,103,104,105,106', r.layouts[0].idx.map((d) => d.text).join(','));
     const it = (ix) => { const m2 = CORE.buildModel(mk(B({ boards: [{ from: [0, 0], to: [4, 1], index: ix }] }))); return STAGES.layoutRun(m2, STAGES.runOf(m2, 0), { W: 1050, H: 640, top: 84, bottom: 12, screen: 'desk', style: 'paper' }).layouts[0].idx.map((d) => d.text).join(','); };
     expect('board the plain index still counts from 0', it(3) === '0,1,2' && it({ count: 2 }) === '0,1' && it(['a', 'bb']) === 'a,bb', it(3) + ' ' + it(['a', 'bb']));
     // sweep: the cubes of step 2 light one after another, left to right, and the step lasts longer
-    const L0 = r.layouts[0], L1 = r.layouts[1], sw = (raw) => STAGES.interp(L0, L1, raw, raw), st = (f, k) => f.g.cubes.find((c) => c.key === k).state, step = L1.sweepStep;
+    const L0 = r.layouts[1], L1 = r.layouts[2], sw = (raw) => STAGES.interp(L0, L1, raw, raw), st = (f, k) => f.g.cubes.find((c) => c.key === k).state, step = L1.sweepStep;
     expect('board a sweep makes the step longer', step === 300 && L1.dur === 800 + 6 * 300 && L0.dur === 800, L1.dur + ' ' + step);
     const t = (ms) => sw(ms / L1.dur);
     expect('board a sweep lights the cells left to right', st(t(0), 'm0') === 'hot' && st(t(0), 'm1') === 'plain' && st(t(350), 'm1') === 'hot' && st(t(350), 'm2') === 'plain' && st(t(950), 'm3') === 'hot' && st(t(950), 'm4') === 'plain', [0, 350, 950].map((ms) => ['m0', 'm1', 'm2', 'm3', 'm4'].map((k) => st(t(ms), k)[0]).join('')).join(' '));
     expect('board a sweep ends on the rest frame and the late layer waits', JSON.stringify(sw(1).g.cubes) === JSON.stringify(STAGES.frameOf(L1).g.cubes) && t(1700).g.lateOp === 0 && sw(1).g.lateOp === 1);
-    expect('board a step without sweep lights every cube at once', st(STAGES.interp(L1, r.layouts[2], 0.6, 0.6), 'm0') === 'out');
+    expect('board a step without sweep lights every cube at once', st(STAGES.interp(L1, r.layouts[3], 0.6, 0.6), 'm0') === 'out');
+    // a sweep also lights the lit cells (slots) of a board, in order, with no cube at all: step 1 of the memory example
+    { const S0 = r.layouts[0], sl = (f) => f.g.boards[0].slots.map((q) => (q.hot ? 1 : 0)).join(''), at = (ms) => STAGES.interp(null, S0, ms / S0.dur, ms / S0.dur);
+      expect('board a sweep of cells makes the step longer', S0.sweepStep === 300 && S0.dur === 800 + 6 * 300 && S0.cubes.length === 0, S0.dur + ' ' + S0.sweepStep);
+      expect('board a sweep lights the cells one after another, left to right', sl(at(0)) === '1000000' && sl(at(350)) === '1100000' && sl(at(950)) === '1111000' && sl(at(1800)) === '1111111', [0, 350, 950, 1800].map((ms) => sl(at(ms))).join(' '));
+      expect('board a sweep of cells ends on the rest frame', JSON.stringify(STAGES.interp(null, S0, 1, 1).g.boards) === JSON.stringify(STAGES.frameOf(S0).g.boards) && sl(STAGES.frameOf(S0)) === '1111111');
+      expect('board a cell that was lit in the step before stays lit', sl(STAGES.interp(S0, { ...S0, dur: 800 }, 0, 0)) === '1111111');
+      const nl = STAGES.layoutRun(M, STAGES.runOf(M, 1), { W: 1050, H: 640, top: 84, bottom: 12, screen: 'desk', style: 'paper' }).layouts[1];
+      expect('board a step without sweep draws its cells at once', nl.sweepStep === 0 && sl(STAGES.interp(S0, nl, 0.1, 0.1)) === '0000000' && nl.fits, nl.problems.join('; ')); }
     // a pointer from p (cell 5) back to x (cell 2) runs along the tops of the cubes: it ends on the top of x, above its value
-    const L2 = r.layouts[2], ar = L2.late.lines.find((l) => l.head), hx = L2.hexes.m2, top = Math.min(...hx.map((q) => q[1])), cm = L2.cubes.find((c) => c.key === 'm2'), vy = cm.y + cm.vy;
+    const L2 = r.layouts[3], ar = L2.late.lines.find((l) => l.head), hx = L2.hexes.m2, top = Math.min(...hx.map((q) => q[1])), cm = L2.cubes.find((c) => c.key === 'm2'), vy = cm.y + cm.vy;
     expect('board a pointer that goes back ends on the top of its target, not across its value', ar && ar.y2 < vy - 8 && ar.y2 >= top - 1 && ar.x2 > Math.min(...hx.map((q) => q[0])) && ar.x2 < Math.max(...hx.map((q) => q[0])), JSON.stringify(ar) + ' value y ' + vy + ' top ' + top);
     // a value of 8 characters needs a wide cube: it shrinks to fit, and a cube that is too narrow is reported
     const lv = (size, val) => { const m3 = CORE.buildModel(mk(B({ cubes: [cu('a', 0, { size, value: val })] }))); return STAGES.layoutRun(m3, STAGES.runOf(m3, 0), { W: 1050, H: 640, top: 84, bottom: 12, screen: 'desk', style: 'paper' }).layouts[0]; };
     expect('board a value of 8 characters fits a wide cube', lv(1.4, 'fact(10)').fits, lv(1.4, 'fact(10)').problems.join('; '));
     expect('board a value of 8 characters on a narrow cube is reported', lv(0.4, 'fact(10)').misfits.some((m) => /does not fit its cube/.test(m)), lv(0.4, 'fact(10)').misfits.join(';')); }
+  // badges: each one stands on the top corner of its own cube (or on its top face when a value is in the way), and never beside another cube (the 15-node tree of the divide and conquer lesson, leaves close under their parents)
+  { const T = [[0, 0], [-0.35, 3.25], [3.25, -0.35], [0.2, 5.6], [2, 3.8], [3.8, 2], [5.6, 0.2]].concat([[1.2, 7.5], [2.1, 6.6], [3, 5.7], [3.9, 4.8], [4.8, 3.9], [5.7, 3], [6.6, 2.1], [7.5, 1.2]]), post = [7, 8, 3, 9, 10, 4, 1, 11, 12, 5, 13, 14, 6, 2, 0];
+    const tree = B({ unit: 'split', cubes: T.map((p, i) => ({ id: 'p' + i, x: p[0], y: p[1], value: '1' })), badges: Object.fromEntries(post.map((p, k) => ['p' + p, k + 1])), marks: {} });
+    for (const [gn, g] of [['desk', { W: 1050, H: 640, top: 84, bottom: 12, screen: 'desk', style: 'paper' }], ['phone 368', { W: 368, top: 150, bottom: 12, screen: 'phone', style: 'paper', grow: true }]]) {
+      const m3 = CORE.buildModel(mk(tree)), o3 = Object.assign({}, g, { H: g.H || STAGES.need(m3, STAGES.runOf(m3, 0), g, 640) }), L = STAGES.layoutRun(m3, STAGES.runOf(m3, 0), o3).layouts[0], bad = [];
+      L.late.badges.forEach((b) => { const hx = L.hexes[b.own], top = Math.min(...hx.map((q) => q[1])), cx = (Math.min(...hx.map((q) => q[0])) + Math.max(...hx.map((q) => q[0]))) / 2; if (Math.abs((b.x0 + b.x1) / 2 - cx) > 0.5) bad.push(b.key + ' is beside its cube'); const low = Math.max(...hx.map((q) => q[1])), mid = (b.y0 + b.y1) / 2; if (!((b.y1 <= top + 0.5 && b.y1 >= top - 4) || (mid > top && mid < (top + low) / 2))) bad.push(b.key + ' stands neither on the top corner nor on the top face of its cube: gap ' + (top - b.y1)); });
+      expect('board the badges of a tight tree stand on their own cubes at ' + gn, L.late.badges.length === 15 && !bad.length && L.fits, bad.slice(0, 3).join('; ') + L.problems.slice(0, 2).join('; ')); }
+    // a badge on a cube with another cube on it keeps its column and climbs, and a cube behind it is covered, not avoided
+    const pile = CORE.buildModel(mk(B({ cubes: [cu('a', 0), cu('b', 0, { z: 1 }), cu('c', 1)], badges: { a: 1 } }))), LP = STAGES.layoutRun(pile, STAGES.runOf(pile, 0), { W: 1050, H: 640, top: 84, bottom: 12, screen: 'desk', style: 'paper' }).layouts[0], bp = LP.late.badges[0], ha = LP.hexes.a;
+    expect('board a badge under a pile keeps the column of its cube', Math.abs((bp.x0 + bp.x1) / 2 - (Math.min(...ha.map((q) => q[0])) + Math.max(...ha.map((q) => q[0]))) / 2) < 0.5 && LP.fits, LP.problems.join('; ')); }
   // the text alternative names the cubes, the pointers and the goal
   { const d = mk(B({ pointers: [{ at: 'a', text: 'head' }], null: 'b', goal: 'target = 14', badges: { a: 0 } })), t = STAGES.describe(CORE.buildModel(d).steps[0].sn);
     expect('board describe', /Isometric board of 2 cubes/.test(t) && /Tag "head" is on the cube 1/.test(t) && /points to null/.test(t) && /Goal: target = 14/.test(t), t); }

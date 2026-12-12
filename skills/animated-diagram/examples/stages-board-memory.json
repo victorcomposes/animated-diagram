@@ -10,13 +10,25 @@
   ],
   "steps": [
     {
-      "title": "Seven cells",
+      "title": "Numbered cells",
       "tag": "Memory",
-      "body": "Memory is a long row of cells. Each cell holds one value and has a number, its address.\n\nThese cells have the addresses 100 to 106.",
+      "body": "Memory is a long row of cells. Each cell has a number, its address.\n\nThese cells have the addresses 100 to 106.",
       "stage": {
         "type": "board",
         "unit": "mem",
-        "boards": [{ "from": [-0.1, -0.1], "to": [7, 1.5], "index": { "count": 7, "from": 100 }, "label": "Memory" }],
+        "sweep": true,
+        "boards": [{ "from": [-0.1, -0.1], "to": [7, 1.5], "index": { "count": 7, "from": 100 }, "label": "Memory", "slots": { "at": [0, 0], "cols": 7, "hot": [0, 1, 2, 3, 4, 5, 6] } }],
+        "cubes": []
+      }
+    },
+    {
+      "title": "Seven cells",
+      "tag": "Memory",
+      "body": "Each cell holds one value.\n\nThe cell at address 100 holds 3, the cell at address 101 holds 8, and so on.",
+      "stage": {
+        "type": "board",
+        "unit": "mem",
+        "boards": [{ "from": [-0.1, -0.1], "to": [7, 1.5], "index": { "count": 7, "from": 100 }, "label": "Memory", "slots": { "at": [0, 0], "cols": 7 } }],
         "cubes": [
           { "id": "m0", "x": 0, "y": 0, "value": 3 },
           { "id": "m1", "x": 1, "y": 0, "value": 8 },
@@ -36,7 +48,7 @@
         "type": "board",
         "unit": "mem",
         "sweep": true,
-        "boards": [{ "from": [-0.1, -0.1], "to": [7, 1.5], "index": { "count": 7, "from": 100 }, "label": "Memory" }],
+        "boards": [{ "from": [-0.1, -0.1], "to": [7, 1.5], "index": { "count": 7, "from": 100 }, "label": "Memory", "slots": { "at": [0, 0], "cols": 7 } }],
         "cubes": [
           { "id": "m0", "x": 0, "y": 0, "value": 3, "state": "hot" },
           { "id": "m1", "x": 1, "y": 0, "value": 8, "state": "hot" },
@@ -55,7 +67,7 @@
       "stage": {
         "type": "board",
         "unit": "mem",
-        "boards": [{ "from": [-0.1, -0.1], "to": [7, 1.5], "index": { "count": 7, "from": 100 }, "label": "Memory" }],
+        "boards": [{ "from": [-0.1, -0.1], "to": [7, 1.5], "index": { "count": 7, "from": 100 }, "label": "Memory", "slots": { "at": [0, 0], "cols": 7 } }],
         "cubes": [
           { "id": "m0", "x": 0, "y": 0, "value": 3, "state": "out" },
           { "id": "m1", "x": 1, "y": 0, "value": 8, "state": "out" },

@@ -307,7 +307,7 @@
   }
 
   /* ---------- small helpers ---------- */
-  // A sweep lights the cubes one after another in reading order (x, then y, then z). One cube every 300 ms, closer together when there are many (the whole sweep takes 2.4 s at most beyond the first).
+  // A sweep lights the cubes one after another in reading order (x, then y, then z), and the lit cells of the boards ("slots" with "hot") in the order of "hot", side by side with the cubes. One cube every 300 ms, closer together when there are many (the whole sweep takes 2.4 s at most beyond the first).
   function sweepStep(n) { return Math.min(300, Math.floor(2400 / Math.max(1, n))); }
   var SQ = 0.8660254, U0 = 46, THICK = 0.35, DUR = 800, LEVEL = 0.9, PTR = 0.55, LIFT = 0.9, MOVE = 800, SLOT = 720;
   function esize(o) { var C = C0(); return C.scaleScreen(C.SCREENS[o.screen] || C.SCREENS.desk, 1); }
@@ -315,6 +315,7 @@
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function clamp01(v) { return clamp(v, 0, 1); }
   function lerp(a, b, p) { return a + (b - a) * p; }
+  function valueBox(c) { var hw = c.vf * 0.27 * c.v.length + 1, hh = c.vf * 0.4 + hw * 0.5; return { x0: c.x + c.vx - hw, x1: c.x + c.vx + hw, y0: c.y + c.vy - hh, y1: c.y + c.vy + hh }; } // where the value of a cube is drawn, about: the text is 0.62 em a character, skewed to 0.866 and sheared along the face
   function f1(v) { return Math.round(v * 10) / 10; }
   function byKey(list, k) { var m = Object.create(null); list.forEach(function (x) { m[x[k]] = x; }); return m; }
   function hit(a, b, g) { g = g || 0; return a.x0 < b.x1 + g && b.x0 < a.x1 + g && a.y0 < b.y1 + g && b.y0 < a.y1 + g; }
@@ -340,7 +341,7 @@
   // k = { sc, u, ox, oy, ms, scr, screen }. Everything is in pixels, relative to the origin (ox, oy) of the drawing.
   function buildStep(sn, k) {
     var u = k.u, ms = k.ms, sc = k.sc, ox = k.ox, oy = k.oy;
-    var px = Math.round((k.scr.pill + 1.5) * clamp(sc, 1, 1.25) * 10) / 10, lh = Math.round(px * 1.3), pillH = Math.round(px * 2), padX = Math.round(px * 0.72), bs = Math.round(px * 1.86);
+    var px = Math.round((k.scr.pill + 1.5) * clamp(sc, 1, 1.25) * 10) / 10, lh = Math.round(px * 1.3), pillH = Math.round(px * 2), padX = Math.round(px * 0.72);
     var pxn = Math.round((k.scr.sub + 1) * clamp(sc, 1, 1.2) * 10) / 10, pxi = Math.round(Math.max(k.scr.sub, 12 * sc) * 10) / 10;
     var B = { boards: [], idx: [], edges: [], flows: [], bands: [], cubes: [], lines: [], dots: [], pills: [], spills: [], badges: [], texts: [], hexes: Object.create(null), boardPolys: [], misfits: [], ext: newExt(), px: px, pillH: pillH, maxOrder: 0, sweepSpan: 0, sweepStep: 0 };
     function pt(x, y, z) { var p = Pj(u, x, y, z); return [ox + p[0], oy + p[1]]; }
@@ -354,6 +355,7 @@
     function dotOf(id, part) { var g = G[id], p = g.d.parts[part]; return pt(g.gx + (p.x0 + p.x1) / 2, g.gy + g.s * p.dy, g.top); }
 
     // boards
+    var slotN = 0; // the lit cells of a sweep, counted in the order they light
     sn.boards.forEach(function (b) {
       var th = b.thick, fr = poly([[b.x0, b.y1, -th], [b.x1, b.y1, -th], [b.x1, b.y1, 0], [b.x0, b.y1, 0]]), rt = poly([[b.x1, b.y0, -th], [b.x1, b.y1, -th], [b.x1, b.y1, 0], [b.x1, b.y0, 0]]), tp = poly([[b.x0, b.y0, 0], [b.x1, b.y0, 0], [b.x1, b.y1, 0], [b.x0, b.y1, 0]]);
       var item = { key: b.id, front: path(fr), right: path(rt), top: path(tp), rim: '', well: '', slots: [], box: polyBox(fr.concat(rt, tp)) };
@@ -365,7 +367,8 @@
       if (b.well) { var hs = b.well[2] / 2; item.well = path(poly([[b.well[0] - hs, b.well[1] - hs, 0], [b.well[0] + hs, b.well[1] - hs, 0], [b.well[0] + hs, b.well[1] + hs, 0], [b.well[0] - hs, b.well[1] + hs, 0]])); }
       if (b.slots) for (var r2 = 0; r2 < b.slots.rows; r2++) for (var c2 = 0; c2 < b.slots.cols; c2++) {
         var sz = b.slots.size, sx0 = b.slots.at[0] + c2 * b.slots.step[0] + 0.5 - sz / 2, sy0 = b.slots.at[1] + r2 * b.slots.step[1] + 0.5 - sz / 2;
-        item.slots.push({ d: path(poly([[sx0, sy0, 0], [sx0 + sz, sy0, 0], [sx0 + sz, sy0 + sz, 0], [sx0, sy0 + sz, 0]])), hot: b.slots.hot.indexOf(r2 * b.slots.cols + c2) >= 0 });
+        var sh = b.slots.hot.indexOf(r2 * b.slots.cols + c2) >= 0;
+        item.slots.push({ d: path(poly([[sx0, sy0, 0], [sx0 + sz, sy0, 0], [sx0 + sz, sy0 + sz, 0], [sx0, sy0 + sz, 0]])), hot: sh, rk: sn.sweep && sh ? slotN++ : -1 });
       }
       B.boards.push(item);
       B.boardPolys.push(fr, rt, tp);
@@ -412,7 +415,7 @@
       B.cubes.push(item); B.hexes[c.id] = hex; hexBox[c.id] = polyBox(hex); B.maxOrder = Math.max(B.maxOrder, c.order);
       grow(hex);
     });
-    if (sn.sweep) { var rk = B.cubes.map(function (c, i) { return i; }).sort(function (p, q) { var a = sn.cubes[p], b = sn.cubes[q]; return a.x - b.x || a.y - b.y || a.z - b.z; }); rk.forEach(function (ci, r) { B.cubes[ci].rk = r; }); B.sweepSpan = (rk.length - 1) * sweepStep(rk.length); B.sweepStep = sweepStep(rk.length); }
+    if (sn.sweep) { var rk = B.cubes.map(function (c, i) { return i; }).sort(function (p, q) { var a = sn.cubes[p], b = sn.cubes[q]; return a.x - b.x || a.y - b.y || a.z - b.z; }); rk.forEach(function (ci, r) { B.cubes[ci].rk = r; }); var nsw = Math.max(rk.length, slotN, 1); B.sweepSpan = (nsw - 1) * sweepStep(nsw); B.sweepStep = sweepStep(nsw); }
     // a pill: its box and its text. stat: it belongs to the drawing and stays from step to step (no fade with the late layer)
     function heightOf(text) { var n = String(text).split('\n').length; return n === 1 ? pillH : lh * n + (pillH - lh); } // a pill of two lines is taller
     function pill(key, text, acc, cx, cy, own, noExt, stat) {
@@ -477,11 +480,24 @@
       extAdd(B.ext, s0[0], s0[1]); extAdd(B.ext, qn[0], qn[1]);
       pill('null', 'null', false, qn[0] + 5 + nw / 2, qn[1], nc.id);
     }
-    // badges
+    // badges: a badge belongs to its cube. It stands on the top corner of its cube, centred on it, and may cover the foot of a cube behind it (it is drawn over the cubes).
+    // If a pill, a badge or a cube in front is in the way, it sits on the top face of its cube. Only when that is blocked too does it climb its own column. It never moves sideways.
+    var dpOf = Object.create(null); B.cubes.forEach(function (c) { dpOf[c.key] = c.dp; });
+    function hitsOne(id, box) { return C0().polyHitsBox(B.hexes[id], box, 0); }
+    function badgeFree(box, id, vals) { // clear of every pill and badge, of every cube in front of its own, and (vals) of the values of the cubes
+      for (var i = 0; i < allObs.length; i++) if (hit(box, allObs[i], 2)) return false;
+      for (var o in B.hexes) if (o !== id && dpOf[o] > dpOf[id] + 0.001 && hitsOne(o, box)) return false;
+      return !vals || !B.cubes.some(function (c2) { return c2.v !== '' && hit(valueBox(c2), box, -1); });
+    }
     sn.badges.forEach(function (b) {
-      var c = cubeBy[b.at], m = topC(b.at, 0.5, 0.5), off = Math.max(c.s * u * 0.5 + bs / 2 + 3, 34 * sc), cy = m[1] - off;
-      for (var s3 = 0; s3 < 60; s3++) { if (free({ x0: m[0] - bs / 2, x1: m[0] + bs / 2, y0: cy - bs / 2, y1: cy + bs / 2 })) break; cy -= 6; } // a badge that would stand on a cube or a badge moves up until it is clear
-      var R = { key: (b.quiet ? 'mrk:' : 'bdg:') + b.at, x0: m[0] - bs / 2, x1: m[0] + bs / 2, y0: cy - bs / 2, y1: cy + bs / 2, own: c.id, q: b.quiet };
+      var c = cubeBy[b.at], m = topC(b.at, 0.5, 0.5), bh = Math.round(px * 1.5), bw = Math.max(bh, ms(b.text, px, 'monoB') + px * 0.55), cy0 = m[1] - c.s * u * 0.5 - bh / 2 - 2, bx = function (y) { return { x0: m[0] - bw / 2, x1: m[0] + bw / 2, y0: y - bh / 2, y1: y + bh / 2 }; }; // the text keeps its size, the badge fits it
+      for (var s3 = 0; s3 < 80 && !hitsOne(b.at, bx(cy0)); s3++) cy0 += 1; // down from above the cube until the badge touches its top
+      cy0 -= 1;
+      // in order: on the top corner, on the top face, on the top corner over the edge of a value (a dense scene), then up the column
+      var cands = [[cy0, 1], [m[1], 1], [cy0, 0]], cy = cy0;
+      for (var s6 = 1; s6 <= 30; s6++) cands.push([cy0 - 6 * s6, 1]);
+      for (var s7 = 0; s7 < cands.length; s7++) if (badgeFree(bx(cands[s7][0]), b.at, cands[s7][1])) { cy = cands[s7][0]; break; }
+      var R = { key: (b.quiet ? 'mrk:' : 'bdg:') + b.at, x0: m[0] - bw / 2, x1: m[0] + bw / 2, y0: cy - bh / 2, y1: cy + bh / 2, own: c.id, q: b.quiet };
       B.badges.push(R); extBox(B.ext, R); allObs.push(R);
       B.texts.push({ key: R.key, text: b.text, cls: b.quiet ? 'bp' : 'bb', px: px, font: 'monoB', x: m[0], cy: cy, anchor: 'middle', own: c.id, box: { x0: m[0] - ms(b.text, px, 'monoB') / 2, x1: m[0] + ms(b.text, px, 'monoB') / 2, y0: cy - lh / 2, y1: cy + lh / 2 } });
     });
@@ -651,11 +667,13 @@
     L.boards.forEach(function (b) { inside(b.box, 'the board ' + b.key); });
     Object.keys(L.hexes).forEach(function (id) { var e = polyBox(L.hexes[id]); inside(e, 'the cube "' + id + '"'); });
     L.idx.forEach(function (d) { var hw = d.font * Math.max(0.45, 0.31 * d.text.length); inside({ x0: d.x - hw, x1: d.x + hw, y0: d.y - d.font * 0.5, y1: d.y + d.font * 0.9 }, 'the number ' + d.text); });
-    var boxes = L.late.pills.concat(L.late.badges, L.stat.pills);
+    var boxes = L.late.pills.concat(L.late.badges, L.stat.pills), dpOf = Object.create(null);
+    L.cubes.forEach(function (c) { dpOf[c.key] = c.dp; });
     for (i = 0; i < boxes.length; i++) {
       for (j = i + 1; j < boxes.length; j++) if (hit(boxes[i], boxes[j], 0)) out.push('"' + textOf(L, boxes[i].key) + '" overlaps "' + textOf(L, boxes[j].key) + '"');
-      for (var id in L.hexes) if (C.polyHitsBox(L.hexes[id], boxes[i], 0)) out.push('"' + textOf(L, boxes[i].key) + '" covers the cube "' + id + '"');
+      for (var id in L.hexes) if (C.polyHitsBox(L.hexes[id], boxes[i], 0) && !(boxes[i].own && (id === boxes[i].own || dpOf[id] < dpOf[boxes[i].own] - 0.001) && L.late.badges.indexOf(boxes[i]) >= 0)) out.push('"' + textOf(L, boxes[i].key) + '" covers the cube "' + id + '"'); // a badge may stand on its own cube or on the foot of a cube behind it
     }
+    L.late.badges.forEach(function (p) { L.cubes.forEach(function (c) { if (c.v !== '' && p.x0 < c.x + c.vx && c.x + c.vx < p.x1 && p.y0 < c.y + c.vy && c.y + c.vy < p.y1) out.push('"' + textOf(L, p.key) + '" covers the middle of the value of the cube "' + c.key + '"'); }); });
     for (i = 0; i < L.texts.length; i++) for (j = i + 1; j < L.texts.length; j++) if (hit(L.texts[i].box, L.texts[j].box, 0)) out.push('"' + L.texts[i].text + '" overlaps "' + L.texts[j].text + '"');
     var seen = Object.create(null); return out.filter(function (m) { if (seen[m]) return false; seen[m] = 1; return true; });
   }
@@ -711,7 +729,10 @@
     });
     if (a) a.cubes.forEach(function (o) { if (!cb[o.key]) cubes.push(cubeOut(o, o.x, o.y - drop * 0.5 * clamp01(p / 0.7), o.op * (1 - clamp01(p / 0.7)), o.state, 0)); });
     var fly = 0; cubes.forEach(function (c) { fly = Math.max(fly, c.sy - (c.sy > 4 && c.so >= 0.85 ? 4 : 0)); });
-    var g = gOf(b, { cubes: sortCubes(cubes), lateOp: lateOp, baseOp: a ? 1 : clamp01(raw / 0.3), idxOp: 1 - 0.88 * clamp01(fly / (0.5 * u)) }); // the numbers and words on a board front dim while a cube flies over them
+    var ab = a ? byKey(a.boards, 'key') : Object.create(null), boards = !b.sweepStep ? b.boards : b.boards.map(function (x) { // a sweep lights the lit cells of a board one after another, in the order of "hot"
+      return Object.assign({}, x, { slots: x.slots.map(function (s, i) { var o = ab[x.key]; return s.rk < 0 || raw * total >= s.rk * b.sweepStep ? s : Object.assign({}, s, { hot: !!(o && o.slots[i] && o.slots[i].hot) }); }) });
+    });
+    var g = gOf(b, { boards: boards, cubes: sortCubes(cubes), lateOp: lateOp, baseOp: a ? 1 : clamp01(raw / 0.3), idxOp: 1 - 0.88 * clamp01(fly / (0.5 * u)) }); // the numbers and words on a board front dim while a cube flies over them
     return { kind: 'board', bars: [], lines: [], texts: textsOf(b, lateOp, a ? 1 : clamp01(raw / 0.3)), g: g };
   }
 
