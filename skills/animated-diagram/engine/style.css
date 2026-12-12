@@ -1029,6 +1029,8 @@ li:not(:last-child) > .st::after { content: ""; position: absolute; left: 19px; 
 .f-board .bc-out .bc-t, .f-board .bc-out .bc-pt { fill: color-mix(in srgb, var(--b-top) 30%, var(--stage)); } .f-board .bc-out .bc-l, .f-board .bc-out .bc-pl { fill: color-mix(in srgb, var(--b-l) 30%, var(--stage)); } .f-board .bc-out .bc-r { fill: color-mix(in srgb, var(--b-r) 30%, var(--stage)); }
 .f-board .bc-out path { stroke: color-mix(in srgb, var(--b-ob) 35%, var(--stage)); } .f-board .bc-out .bc-v { fill: color-mix(in srgb, #1d1d1f 30%, var(--b-l)); } .f-board .bc-out .bc-dot { fill: color-mix(in srgb, #1d1d1f 35%, var(--stage)); }
 .f-board .b-edge.cold { opacity: .35; } .f-board .b-mk2 { fill: var(--b-l); }
+.f-board .bc path.bc-ft { fill: none; stroke: var(--b-acc); stroke-width: 1.2; opacity: 0; } .f-board .bc-hot path.bc-ft, .f-board .bc-found path.bc-ft { opacity: 1; }
+.f-board .b-runner { fill: var(--b-acc); stroke: var(--b-ob); stroke-width: 1.8; pointer-events: none; }
 .f-board .b-ln.b-dash { stroke: var(--b-lead); stroke-width: 1.6; stroke-dasharray: 6 5; }
 
 /* side panels of a lesson step: code, counters, memory and the guess. They sit in the narrative panel, under the text. */

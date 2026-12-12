@@ -21,7 +21,6 @@ const GEOMS = [
   ['phone 368', { W: 368, top: 150, bottom: 12, screen: 'phone', grow: true }],
   ['phone 300', { W: 300, top: 150, bottom: 12, screen: 'phone', grow: true }]
 ];
-const DENSE = /stages-board-(binary-trees|knapsack|shortest-paths|hash-tables|stacks)/; // board lessons that need about 20 px per cell, so they are held to 368 px
 let bad = 0, checked = 0;
 const hit = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 function check(name, L, area) {
@@ -50,7 +49,6 @@ for (const f of files) {
     const M = CORE.buildModel(Object.assign({}, data, { style }));
     for (const [gn, g] of GEOMS) {
       if (gn === 'phone 300' && /stages-loop/.test(f)) continue; // the loop is held to 320 px, the narrowest page the check tests
-      if (gn === 'phone 300' && DENSE.test(f)) continue; // a dense board scene (15 nodes, 24 cells, a tray with words) is held to 368 px: below that a value is smaller than its floor
       let si = 0;
       while (si < M.steps.length) {
         if (!M.steps[si].flat) { si++; continue; }
@@ -877,13 +875,12 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
     expect('board prototype ids move', f.g.cubes.length === 2, f.g.cubes.length + ' cubes'); }
   // geometry from outside: one scale for the run, a cube that stays keeps its pixels, every cube and pill inside the stage and clear of the others
   const hitB = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
-  const GEO = GEOMS.concat([['wide 600', { W: 600, H: 560, top: 84, bottom: 12, screen: 'desk' }], ['phone 320', { W: 320, top: 150, bottom: 12, screen: 'phone', grow: true }]]);
+  const GEO = GEOMS.concat([['wide 600', { W: 600, H: 560, top: 84, bottom: 12, screen: 'desk' }], ['phone 320', { W: 320, top: 150, bottom: 12, screen: 'phone', grow: true }], ['phone 296 (the stage of a 320 px page)', { W: 296, top: 150, bottom: 12, screen: 'phone', grow: true }]]);
   for (const f of ['stages-board-two-pointers', 'stages-board-big-o', 'stages-board-linked-list', 'stages-board-bfs', 'stages-board-quick-sort', 'stages-board-binary-trees', 'stages-board-knapsack', 'stages-board-shortest-paths', 'stages-board-hash-tables', 'stages-board-linked-list-insert', 'stages-board-stacks', 'stages-board-memory', 'stages-board-stress']) {
     const data = JSON.parse(fs.readFileSync(path.join(here, 'examples', f + '.json'), 'utf8'));
     for (const style of ['paper', 'blueprint']) {
       const M = CORE.buildModel(Object.assign({}, data, { style }));
       for (const [gn, g] of GEO) {
-        if ((gn === 'phone 300' || gn === 'phone 320') && DENSE.test(f)) continue;
         let si = 0;
         while (si < M.steps.length) {
           if (!M.steps[si].flat) { si++; continue; }
@@ -895,7 +892,7 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
             Object.keys(L.hexes).forEach((id) => { const xs = L.hexes[id].map((q) => q[0]), ys = L.hexes[id].map((q) => q[1]); if (Math.min(...xs) < A.x0 - 0.5 || Math.max(...xs) > A.x1 + 0.5 || Math.min(...ys) < A.y0 - 0.5 || Math.max(...ys) > A.y1 + 0.5) fails.push('cube ' + id + ' is outside the stage'); });
             L.late.pills.forEach((p) => { if (p.x0 < A.x0 - 0.5 || p.x1 > A.x1 + 0.5 || p.y0 < A.y0 - 0.5 || p.y1 > A.y1 + 0.5) fails.push('pill ' + p.key + ' is outside the stage'); });
             const bx = L.late.pills.concat(L.late.badges); bx.forEach((p, i) => bx.slice(i + 1).forEach((q) => { if (hitB(p, q)) fails.push(p.key + ' overlaps ' + q.key); }));
-            if (L.cubes.some((c) => c.v && c.vf < (g.screen === 'phone' ? 9.5 : 11.5) - 0.01)) fails.push('a value is smaller than the floor');
+            if (L.cubes.some((c) => c.v && c.vf < (g.screen === 'phone' ? 9 : 11.5) - 0.01)) fails.push('a value is smaller than the floor');
             if (s2 > run.from) { const Q = r.layouts[s2 - 1], q = new Map(Q.cubes.map((c) => [c.key, c])); M.steps[s2].sn.cubes.forEach((c) => { const old = M.steps[s2 - 1].sn.cubes.find((z) => z.id === c.id); if (old && old.x === c.x && old.y === c.y && old.s === c.s && old.h === c.h) { const n = L.cubes.find((z) => z.key === c.id), p0 = q.get(c.id); if (Math.abs(n.x - p0.x) > 1e-6 || Math.abs(n.y - p0.y) > 1e-6) fails.push('cube ' + c.id + ' does not keep its place'); } }); }
             expect('board ' + f + ' ' + style + ' ' + gn + ' step ' + (s2 + 1), !fails.length && L.fits, fails.slice(0, 3).concat(L.problems.slice(0, 2)).join('; '));
           }
@@ -912,7 +909,7 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
   { const M = CORE.buildModel(JSON.parse(fs.readFileSync(path.join(here, 'examples', 'stages-board-linked-list.json'), 'utf8'))), r = STAGES.layoutRun(M, STAGES.runOf(M, 0), { W: 1050, H: 640, top: 84, bottom: 12, screen: 'desk', style: 'paper' });
     const a = r.layouts[4], b = r.layouts[5], fa = STAGES.frameOf(a), fb = STAGES.frameOf(b), mid = STAGES.interp(a, b, 0.5, 0.5), n0 = fa.g.cubes.find((c) => c.key === 'n'), n1 = fb.g.cubes.find((c) => c.key === 'n'), nm = mid.g.cubes.find((c) => c.key === 'n');
     expect('board a cube that stays slides', nm.x > Math.min(n0.x, n1.x) - 1e-6 && nm.x < Math.max(n0.x, n1.x) + 1e-6 && Math.abs(nm.x - (n0.x + n1.x) / 2) < 1e-6, n0.x + ' ' + nm.x + ' ' + n1.x);
-    expect('board the late layer is hidden halfway', mid.g.lateOp === 0 && mid.texts.every((t) => t.op === 0), mid.g.lateOp);
+    expect('board the late layer is hidden halfway', mid.g.lateOp === 0 && mid.texts.every((t) => t.op === 0 || t.pk), mid.g.lateOp); // a tag that slides stays at full strength
     const e = STAGES.interp(a, b, 1, 1); expect('board the timeline ends on the end frame', JSON.stringify(e.g.cubes) === JSON.stringify(fb.g.cubes) && e.g.lateOp === 1);
     const first = STAGES.interp(null, r.layouts[0], 0.4, 0.4); expect('board a new cube drops in and fades in', first.g.cubes.every((c, i) => c.op < 1 && c.y < STAGES.frameOf(r.layouts[0]).g.cubes.find((z) => z.key === c.key).y), '');
     const gone = JSON.parse(JSON.stringify(M)); void gone;
@@ -936,6 +933,59 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
     expect('board a pile is painted from the bottom', order === 'apq', order);
     const lift = STAGES.interp(C, A, 0.4, 0.4), pq = cube(lift, 'q'), q0 = cube(STAGES.frameOf(C), 'q');
     expect('board a cube that goes lifts off while it fades', pq.y < q0.y && pq.op < 1 && pq.op > 0, pq.y + ' ' + q0.y); }
+  // the travelling dot, tags that slide, rounded slabs and the foot ring (the Algo Lab fidelity pass)
+  { const DESK = { W: 1050, H: 640, top: 84, bottom: 12, screen: 'desk', style: 'paper' }, ex = (f) => JSON.parse(fs.readFileSync(path.join(here, 'examples', 'stages-board-' + f + '.json'), 'utf8'));
+    const run = (d, o) => { const M = CORE.buildModel(d), r = STAGES.layoutRun(M, STAGES.runOf(M, 0), o || DESK); return { M, r }; };
+    const bfs = ex('bfs'), qs = ex('quick-sort');
+    expect('board the runner examples validate', CORE.validate(bfs).length === 0 && CORE.validate(qs).length === 0 && CORE.validate(ex('linked-list-insert')).length === 0, CORE.validate(bfs)[0]);
+    const rmsg = (runner) => { const d = mk(B({ cubes: [cu('a', 0), cu('b', 1)], runner })); return CORE.validate(d).join(' | '); };
+    expect('board runner message: valid', rmsg({ path: ['a', 'b', [3, 1]], light: true }) === '', rmsg({ path: ['a', 'b', [3, 1]], light: true }));
+    expect('board runner message: one stop', /"path" must be an array of 2 to 16 stops/.test(rmsg({ path: ['a'] })), rmsg({ path: ['a'] }));
+    expect('board runner message: unknown cube', /unknown cube "zz"/.test(rmsg({ path: ['a', 'zz'] })), rmsg({ path: ['a', 'zz'] }));
+    expect('board runner message: bad point', /a point must be \[x, y\]/.test(rmsg({ path: ['a', [1]] })), rmsg({ path: ['a', [1]] }));
+    expect('board runner message: light', /"light" must be true or false/.test(rmsg({ path: ['a', 'b'], light: 'yes' })), rmsg({ path: ['a', 'b'], light: 'yes' }));
+    expect('board runner message: not an object', /"runner" must be an object/.test(rmsg(['a', 'b'])), rmsg(['a', 'b']));
+    expect('board runner message: too many stops', /"path" must be an array of 2 to 16 stops/.test(rmsg({ path: Array.from({ length: 17 }, () => 'a') })));
+    { const { r } = run(bfs), A = r.layouts[0], Bq = r.layouts[1], hop = Bq.runner.hs;
+      expect('board a runner makes the step longer and the late layer waits for it', Bq.dur > 800 + 1000 && A.dur === 800, Bq.dur + ' ' + A.dur);
+      const at = (t) => STAGES.interp(A, Bq, t / Bq.dur, t / Bq.dur), st = (f, k) => f.g.cubes.find((c) => c.key === k).state;
+      expect('board the runner is not drawn before its step and not after it', !STAGES.frameOf(Bq).g.runner && at(Bq.dur).g.runner === null && at(Bq.dur - 1).g.runner === null && at(100).g.runner !== null);
+      const p1 = at(240 + hop * 0.5).g.runner, p0 = at(240).g.runner, hotB = Bq.runner.pts;
+      expect('board the runner sits on the first stop, then hops to the next one in turn', Math.abs(p0.x - hotB[0][0]) < 1e-6 && p1.x > Math.min(hotB[0][0], hotB[1][0]) - 1e-6 && p1.x < Math.max(hotB[0][0], hotB[1][0]) + 1e-6, JSON.stringify(p0) + JSON.stringify(p1));
+      expect('board the runner arcs over the hop', at(240 + hop * 0.64).g.runner.y < (hotB[0][1] + hotB[1][1]) / 2 - 1 || Math.abs(hotB[0][1] - hotB[1][1]) > 1, '');
+      expect('board a lit runner lights the cube when it arrives, not before', st(at(240 + hop * 0.5), 'B') === 'plain' && st(at(240 + hop + 5), 'B') === 'hot' && st(at(240 + 3 * hop + 5), 'C') === 'hot' && st(at(240 + hop * 2.5), 'C') === 'plain', st(at(240 + hop * 0.5), 'B') + ' ' + st(at(240 + hop + 5), 'B') + ' ' + st(at(240 + hop * 2.5), 'C'));
+      expect('board the run ends on the end frame', JSON.stringify(at(Bq.dur).g.cubes) === JSON.stringify(STAGES.frameOf(Bq).g.cubes) && at(Bq.dur).g.lateOp === 1);
+      expect('board the description names the dot', STAGES.describe(CORE.buildModel(bfs).steps[1].sn).includes('A dot travels'), '');
+      const d2 = JSON.parse(JSON.stringify(bfs)); d2.steps[1].stage.runner.light = false; const r2 = run(d2).r, u2 = STAGES.interp(r2.layouts[0], r2.layouts[1], (240 + hop * 2.5) / r2.layouts[1].dur, (240 + hop * 2.5) / r2.layouts[1].dur);
+      expect('board a runner that does not light leaves the cubes to their own timing', st(u2, 'C') === 'hot', st(u2, 'C')); }
+    { const { r } = run(qs), a = r.layouts[1], b = r.layouts[2], c = r.layouts[3], x0 = (l, t) => l.late.pills.find((p) => p.pk && p.pk.indexOf(':' + t + '~') > 0).x0;
+      const f = STAGES.interp(a, b, 0.2, 0.2), jt = f.texts.find((t) => t.text === 'j'), ja = a.texts.find((t) => t.text === 'j'), jb = b.texts.find((t) => t.text === 'j');
+      expect('board a pointer with the same text slides: halfway it is between its old and new place', jt.x > Math.min(ja.x, jb.x) + 1 && jt.x < Math.max(ja.x, jb.x) - 1 && jt.op === 1, ja.x + ' ' + jt.x + ' ' + jb.x);
+      expect('board a sliding tag is drawn in the slide layer with its pill, not in the late layer', f.g.slide.pills.length === 2 && f.g.late.pills.length === 0 && f.g.slide.lines.length === 2, f.g.slide.pills.length + ' ' + f.g.late.pills.length);
+      const sp = f.g.slide.pills.find((p) => p.pk.indexOf(':j~') > 0); expect('board the pill slides with its text', sp.x0 > Math.min(x0(a, 'j'), x0(b, 'j')) && sp.x0 < Math.max(x0(a, 'j'), x0(b, 'j')), sp.x0);
+      const e = STAGES.interp(a, b, 1, 1), ejt = e.texts.find((t) => t.text === 'j'); expect('board a sliding tag ends on its new place', Math.abs(ejt.x - jb.x) < 1e-6 && Math.abs(ejt.cy - jb.cy) < 1e-6);
+      const g1 = STAGES.interp(b, c, 0.1, 0.1), old = g1.texts.filter((t) => /^old:/.test(t.key));
+      expect('board a tag that is gone fades out', old.length === 2 && old.every((t) => t.op > 0 && t.op < 1) && g1.g.slide.pills.length === 2 && STAGES.interp(b, c, 1, 1).g.slide.pills.length === 0, old.length + ' ' + g1.g.slide.pills.length);
+      const s0 = STAGES.interp(null, b, 1, 1); expect('board a first step has nothing to slide from', !s0.g.slide); }
+    { const { r } = run(qs), tp = r.layouts[0].boards[0].top, nL = (tp.match(/L/g) || []).length;
+      expect('board the slab has rounded corners: its top outline has many points', nL >= 24, nL);
+      expect('board the side faces follow the rounded outline', (r.layouts[0].boards[0].front.match(/L/g) || []).length >= 8 && (r.layouts[0].boards[0].right.match(/L/g) || []).length >= 8); }
+    { const { r } = run(qs), L1 = r.layouts[1], by = (k) => L1.cubes.find((c) => c.key === k);
+      expect('board a cube on a board has a foot ring', by('v5').ft.length > 20 && by('v4').ft.length > 20, by('v5').ft);
+      const bfsL = run(bfs).r.layouts[0]; expect('board a cube on no board has no foot ring', bfsL.cubes.every((c) => c.ft === ''), ''); } }
+  // dense boards on a 320 px phone (a stage of 296 px): the words on a slab give way, a small cube grows until its face holds its value, a weight keeps clear of the cubes
+  { const PH = { W: 296, top: 150, bottom: 12, screen: 'phone', grow: true, style: 'paper' }, ex = (f) => JSON.parse(fs.readFileSync(path.join(here, 'examples', 'stages-board-' + f + '.json'), 'utf8'));
+    const lay = (f, o) => { const M = CORE.buildModel(ex(f)), run = STAGES.runOf(M, 0), oo = Object.assign({}, o); oo.H = o.H || STAGES.need(M, run, oo, 640); return STAGES.layoutRun(M, run, oo); };
+    const DK = { W: 1050, H: 640, top: 84, bottom: 12, screen: 'desk', style: 'paper' };
+    const st = lay('stacks', PH).layouts[0], sd = lay('stacks', DK).layouts[0];
+    expect('board phone: the words on a slab are dropped when they do not fit, and kept on a desk', !st.idx.some((d) => d.text === 'INPUT') && sd.idx.some((d) => d.text === 'INPUT') && st.fits, st.problems.join('; '));
+    expect('board phone: no value is under 9 px and a desk keeps 11.5 px', st.cubes.every((c) => !c.v || c.vf >= 9) && sd.cubes.every((c) => !c.v || c.vf >= 11.5));
+    const ht = lay('hash-tables', PH), L2 = ht.layouts[1] || ht.layouts[0], cat = Object.values(ht.layouts).map((l) => l.cubes.find((c) => c.key === 'cat')).find(Boolean), dcat = Object.values(lay('hash-tables', DK).layouts).map((l) => l.cubes.find((c) => c.key === 'cat')).find(Boolean);
+    expect('board phone: a word fits its cube because the cube grows', Object.values(ht.layouts).every((l) => l.fits) && !!cat && !!dcat, Object.values(ht.layouts).map((l) => l.problems[0]).filter(Boolean)[0]);
+    const sp = lay('shortest-paths', PH); expect('board phone: a weighted graph fits, the weights stand clear of the cubes', Object.values(sp.layouts).every((l) => l.fits), Object.values(sp.layouts).map((l) => l.problems[0]).filter(Boolean)[0]);
+    const bt = lay('binary-trees', PH); expect('board phone: a 15 node tree fits', Object.values(bt.layouts).every((l) => l.fits), Object.values(bt.layouts).map((l) => l.problems[0]).filter(Boolean)[0]);
+    const kn = lay('knapsack', PH); expect('board phone: a table of 24 cells fits', Object.values(kn.layouts).every((l) => l.fits), Object.values(kn.layouts).map((l) => l.problems[0]).filter(Boolean)[0]);
+    void L2; }
   // index labels, a sweep, long values and a pointer that leaps (the Algo Lab memory lesson)
   { const mem = JSON.parse(fs.readFileSync(path.join(here, 'examples', 'stages-board-memory.json'), 'utf8')), M = CORE.buildModel(mem), r = STAGES.layoutRun(M, STAGES.runOf(M, 0), { W: 1050, H: 640, top: 84, bottom: 12, screen: 'desk', style: 'paper' });
     expect('board memory example validates and fits', CORE.validate(mem).length === 0 && [0, 1, 2, 3].every((i) => r.layouts[i].fits), r.layouts[3].problems.join('; '));

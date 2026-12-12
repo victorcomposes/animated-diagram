@@ -11,8 +11,8 @@
       '<marker id="b-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="b-mk" d="M0 0L10 5L0 10z"/></marker>' +
       '<marker id="b-arr3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="b-mk3" d="M0 0L10 5L0 10z"/></marker>' +
       '<marker id="b-arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="b-mk2" d="M0 0L10 5L0 10z"/></marker>';
-    var gBase = SV('g', { class: 'b-base' }, g), gBands = SV('g', { class: 'b-bands' }, g), gCubes = SV('g', { class: 'b-cubes' }, g), gStat = SV('g', { class: 'b-stat' }, g), gLate = SV('g', { class: 'b-late' }, g), gIdx = SV('g', { class: 'b-idxs' }, g);
-    var cubes = Object.create(null), sigBase = '', sigBands = '', sigStat = '', sigLate = '', sigIdx = ''; // no prototype: an author's cube id may be "constructor"
+    var gBase = SV('g', { class: 'b-base' }, g), gBands = SV('g', { class: 'b-bands' }, g), gCubes = SV('g', { class: 'b-cubes' }, g), gStat = SV('g', { class: 'b-stat' }, g), gLate = SV('g', { class: 'b-late' }, g), gSlide = SV('g', { class: 'b-slide' }, g), gRun = SV('g', { class: 'b-run' }, g), gIdx = SV('g', { class: 'b-idxs' }, g);
+    var cubes = Object.create(null), sigBase = '', sigBands = '', sigStat = '', sigLate = '', sigSlide = '', sigIdx = '', runEl = SV('circle', { class: 'b-runner', r: 6.5 }, gRun); // no prototype: an author's cube id may be "constructor"
     function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
     function line(l, cls, marker) { return '<line class="' + cls + '"' + (marker ? ' marker-end="url(#' + (cls.indexOf('b-ink2') > 0 ? 'b-arr3' : 'b-arr') + ')"' : '') + ' x1="' + f2(l.x1) + '" y1="' + f2(l.y1) + '" x2="' + f2(l.x2) + '" y2="' + f2(l.y2) + '"/>'; }
     function rect(r, cls, rx) { return '<rect class="' + cls + '" x="' + f2(r.x0) + '" y="' + f2(r.y0) + '" width="' + f2(r.x1 - r.x0) + '" height="' + f2(r.y1 - r.y0) + '" rx="' + rx + '"/>'; }
@@ -63,18 +63,31 @@
           l.badges.map(function (q) { return rect(q, 'b-badge' + (q.q ? ' q' : ''), 7); }).join('');
       }
       gLate.style.opacity = d.lateOp;
+      // the tags that slide from one step to the next, redrawn at each frame while they move, each at its own strength
+      var sd = d.slide, ssg = sd ? JSON.stringify(sd) : '';
+      if (ssg !== sigSlide) {
+        sigSlide = ssg;
+        function op(q) { return q.op < 1 ? ' style="opacity:' + f2(q.op) + '"' : ''; }
+        gSlide.innerHTML = sd ? sd.lines.map(function (q) { return '<g' + op(q) + '>' + line(q, LINE_CLS[q.cls] || 'b-ln', q.head) + '</g>'; }).join('') +
+          sd.dots.map(function (q) { return '<circle class="b-dot ' + q.cls + '" cx="' + f2(q.x) + '" cy="' + f2(q.y) + '" r="' + q.r + '"' + op(q) + '/>'; }).join('') +
+          sd.pills.map(function (q) { return '<g' + op(q) + '>' + rect(q, 'b-pill' + (q.acc ? ' acc' : ''), 9) + '</g>'; }).join('') : '';
+      }
+      // the runner: one small dot that travels along a path during the step
+      var rn = d.runner;
+      runEl.style.display = rn ? '' : 'none';
+      if (rn) { runEl.setAttribute('cx', f2(rn.x)); runEl.setAttribute('cy', f2(rn.y)); runEl.setAttribute('r', f2(rn.r)); runEl.style.opacity = rn.op; }
       // the cubes
       var used = Object.create(null);
       d.cubes.forEach(function (c) {
         var e = cubes[c.key];
         if (!e) {
           var cg = SV('g', { class: 'bc' }, gCubes);
-          e = cubes[c.key] = { g: cg, sh: SV('path', { class: 'bc-sh' }, cg), l: SV('path', { class: 'bc-l' }, cg), r: SV('path', { class: 'bc-r' }, cg), t: SV('path', { class: 'bc-t' }, cg), p: SV('g', { class: 'bc-p' }, cg), v: SV('text', { class: 'bc-v', 'text-anchor': 'middle' }, cg), sig: '', st: '', shs: '' };
+          e = cubes[c.key] = { g: cg, ft: SV('path', { class: 'bc-ft' }, cg), sh: SV('path', { class: 'bc-sh' }, cg), l: SV('path', { class: 'bc-l' }, cg), r: SV('path', { class: 'bc-r' }, cg), t: SV('path', { class: 'bc-t' }, cg), p: SV('g', { class: 'bc-p' }, cg), v: SV('text', { class: 'bc-v', 'text-anchor': 'middle' }, cg), sig: '', st: '', shs: '' };
         }
         used[c.key] = 1;
-        var sig = c.faces.l + c.faces.r + c.faces.t + c.v + c.vx + c.vy + c.vf + c.sd;
+        var sig = c.faces.l + c.faces.r + c.faces.t + c.v + c.vx + c.vy + c.vf + c.sd + c.ft;
         if (e.sig !== sig) {
-          e.sig = sig; e.l.setAttribute('d', c.faces.l); e.r.setAttribute('d', c.faces.r); e.t.setAttribute('d', c.faces.t); e.sh.setAttribute('d', c.sd);
+          e.sig = sig; e.ft.setAttribute('d', c.ft); e.l.setAttribute('d', c.faces.l); e.r.setAttribute('d', c.faces.r); e.t.setAttribute('d', c.faces.t); e.sh.setAttribute('d', c.sd);
           e.p.innerHTML = c.ps.map(function (q) { return '<path class="bc-pl" d="' + q.l + '"/><path class="bc-pt" d="' + q.t + '"/><circle class="bc-dot" cx="' + f2(q.dot[0]) + '" cy="' + f2(q.dot[1]) + '" r="3.4"/>'; }).join('');
           e.v.textContent = c.v; e.v.setAttribute('transform', 'matrix(.866 .5 0 1 ' + f2(c.vx) + ' ' + f2(c.vy) + ')'); e.v.setAttribute('font-size', c.vf); e.v.setAttribute('y', f2(c.vf * 0.33));
         }

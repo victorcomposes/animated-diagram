@@ -70,7 +70,8 @@
           { "from": "C", "to": "F" },
           { "from": "E", "to": "F" }
         ],
-        "badges": { "A": 0, "B": 1, "C": 1 }
+        "badges": { "A": 0, "B": 1, "C": 1 },
+        "runner": { "path": ["A", "B", "A", "C"], "light": true }
       },
       "code": [4, 5, 6, 7],
       "counters": [
@@ -108,7 +109,8 @@
           { "from": "C", "to": "F" },
           { "from": "E", "to": "F" }
         ],
-        "badges": { "A": 0, "B": 1, "C": 1, "D": 2, "E": 2 }
+        "badges": { "A": 0, "B": 1, "C": 1, "D": 2, "E": 2 },
+        "runner": { "path": ["B", "D", "B", "E"], "light": true }
       },
       "code": [4, 5, 6, 7],
       "counters": [
@@ -140,7 +142,8 @@
           { "from": "C", "to": "F", "hot": true },
           { "from": "E", "to": "F" }
         ],
-        "badges": { "A": 0, "B": 1, "C": 1, "D": 2, "E": 2, "F": 2 }
+        "badges": { "A": 0, "B": 1, "C": 1, "D": 2, "E": 2, "F": 2 },
+        "runner": { "path": ["C", "F"], "light": true }
       },
       "code": [6],
       "counters": [
