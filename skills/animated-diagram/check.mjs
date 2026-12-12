@@ -6,6 +6,7 @@
 // no two visible texts overlap, no text covers an icon, no text is too small, clipped, cut mid-word or outside
 // its box, and no console error happens during the whole run.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
@@ -20,10 +21,29 @@ const shots = path.resolve(shotsArg);
 if (!fs.existsSync(html)) { console.error(`check: file not found: ${html}`); process.exit(2); }
 fs.mkdirSync(shots, { recursive: true });
 
-const SESSION = process.env.CHROME_DEVTOOLS_AXI_SESSION || 'adiag';
-const env = { ...process.env, CHROME_DEVTOOLS_AXI_SESSION: SESSION };
 const isWin = process.platform === 'win32';
+// Each run owns a session and a Chrome profile folder, so concurrent runs do not share a browser and cleanup finds exactly what this run started.
+const SESSION = process.env.CHROME_DEVTOOLS_AXI_SESSION || `adiag-${process.pid}`;
+const PROFILE = fs.mkdtempSync(path.join(os.tmpdir(), 'adiag-profile-'));
+const env = { ...process.env, CHROME_DEVTOOLS_AXI_SESSION: SESSION, CHROME_DEVTOOLS_AXI_USER_DATA_DIR: PROFILE };
 const q = (s) => (/[\s"&|<>^()]/.test(s) || s === '' ? '"' + s.replace(/"/g, '\\"') + '"' : s);
+
+// Runs once at the end, however the run ends (normal end, process.exit, signal, thrown error): stop the browser, kill any Chrome that still
+// uses this run's profile folder, then delete the folder. A failed run used to leave Chrome processes and a profile folder behind.
+let cleaned = false;
+function cleanup() {
+  if (cleaned) return;
+  cleaned = true;
+  try { axi(['stop'], { timeout: 30000 }); } catch {}
+  try {
+    if (isWin) spawnSync('powershell', ['-NoProfile', '-Command', `Get-CimInstance Win32_Process -Filter "Name='chrome.exe'" | Where-Object { $_.CommandLine -like '*${PROFILE.replace(/'/g, "''")}*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`], { timeout: 30000 });
+    else spawnSync('pkill', ['-f', PROFILE], { timeout: 10000 });
+  } catch {}
+  try { fs.rmSync(PROFILE, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }); } catch {}
+}
+process.on('exit', cleanup);
+for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => process.exit(130));
+process.on('uncaughtException', (e) => { console.error('check: crashed: ' + ((e && e.stack) || e)); process.exit(1); });
 
 function axi(args, opts = {}) {
   const r = isWin

@@ -1057,6 +1057,6 @@ Each FAIL line names the frame, such as `390x844-dark step03-p1`, and the text i
 
 - The page loads fonts from Google Fonts only. It falls back to system fonts offline.
 - The page respects `prefers-reduced-motion` and jumps to end states.
-- `check.mjs` uses the browser session `adiag`. Set `CHROME_DEVTOOLS_AXI_SESSION` to use another, for example to run two checks at once.
+- `check.mjs` starts its own browser session (`adiag-<pid>`) with its own temporary Chrome profile, so two checks can run at once. When the run ends for any reason it stops the browser, kills any Chrome that uses that profile and deletes the profile folder. Set `CHROME_DEVTOOLS_AXI_SESSION` to choose the session name.
 - Test hooks for scripts: `?theme=dark`, `?step=3`, `?step=3&at=mid`, `?view=seq`, `?autoplay=0`, `?reduce=1`.
 - Embed mode for a host page that frames the page in an iframe: `?embed=1`. It does nothing outside a frame. In a frame the page hides its own theme toggle and takes `postMessage({ type: 'ad:theme', theme: 'light' | 'dark' | 'auto' })` from its parent. It posts `{ type: 'ad:step', step, total }` to the parent on each step change, with `step` counted from 1. It posts `{ type: 'ad:key', key: 'k' | '/' }` for Ctrl+K and `/`, so the host's search keys still work. A step panel that needs scrolling fades at the bottom and shows a More below button.
