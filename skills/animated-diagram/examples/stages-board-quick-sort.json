@@ -506,74 +506,68 @@
         ],
         "cubes": [
           {
-            "id": "v1",
+            "id": "s1",
             "x": 0,
             "y": 0,
             "value": 1,
             "state": "found",
-            "move": "arc",
-            "order": 0
+            "order": 1
           },
           {
-            "id": "v2",
+            "id": "s2",
             "x": 1,
             "y": 0,
             "value": 2,
             "state": "found",
-            "move": "arc",
             "order": 1
           },
           {
-            "id": "v3",
+            "id": "s3",
             "x": 2,
             "y": 0,
             "value": 3,
             "state": "found",
-            "move": "arc",
-            "order": 2
+            "order": 1
           },
           {
-            "id": "v4",
+            "id": "s4",
             "x": 3,
             "y": 0,
             "value": 4,
-            "state": "found"
+            "state": "found",
+            "order": 1
           },
           {
-            "id": "v5",
+            "id": "s5",
             "x": 4,
             "y": 0,
             "value": 5,
             "state": "found",
-            "move": "arc",
-            "order": 3
+            "order": 1
           },
           {
-            "id": "v6",
+            "id": "s6",
             "x": 5,
             "y": 0,
             "value": 6,
             "state": "found",
-            "move": "arc",
-            "order": 4
+            "order": 1
           },
           {
-            "id": "v7",
+            "id": "s7",
             "x": 6,
             "y": 0,
             "value": 7,
             "state": "found",
-            "move": "arc",
-            "order": 4
+            "order": 1
           },
           {
-            "id": "v8",
+            "id": "s8",
             "x": 7,
             "y": 0,
             "value": 8,
             "state": "found",
-            "move": "arc",
-            "order": 4
+            "order": 1
           }
         ],
         "bands": [
@@ -635,56 +629,56 @@
         ],
         "cubes": [
           {
-            "id": "v1",
+            "id": "s1",
             "x": 0,
             "y": 0,
             "value": 1,
             "state": "found"
           },
           {
-            "id": "v2",
+            "id": "s2",
             "x": 1,
             "y": 0,
             "value": 2,
             "state": "found"
           },
           {
-            "id": "v3",
+            "id": "s3",
             "x": 2,
             "y": 0,
             "value": 3,
             "state": "found"
           },
           {
-            "id": "v4",
+            "id": "s4",
             "x": 3,
             "y": 0,
             "value": 4,
             "state": "found"
           },
           {
-            "id": "v5",
+            "id": "s5",
             "x": 4,
             "y": 0,
             "value": 5,
             "state": "found"
           },
           {
-            "id": "v6",
+            "id": "s6",
             "x": 5,
             "y": 0,
             "value": 6,
             "state": "found"
           },
           {
-            "id": "v7",
+            "id": "s7",
             "x": 6,
             "y": 0,
             "value": 7,
             "state": "found"
           },
           {
-            "id": "v8",
+            "id": "s8",
             "x": 7,
             "y": 0,
             "value": 8,
@@ -698,7 +692,7 @@
           }
         ],
         "callout": {
-          "at": "v4",
+          "at": "s4",
           "text": "sorted in place",
           "hot": true
         }

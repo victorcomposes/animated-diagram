@@ -649,7 +649,7 @@
   }
   function gOf(L, over) {
     var g = {
-      op: 1, baseOp: 1, lateOp: 1, boards: L.boards, idx: L.idx, edges: L.edges, flows: L.flows, bands: L.bands, stat: L.stat.pills,
+      op: 1, baseOp: 1, lateOp: 1, idxOp: 1, boards: L.boards, idx: L.idx, edges: L.edges, flows: L.flows, bands: L.bands, stat: L.stat.pills,
       cubes: L.cubes.map(function (c) { return cubeOut(c, c.x, c.y, c.op, c.state, 0); }),
       late: { lines: L.late.lines, dots: L.late.dots, pills: L.late.pills, badges: L.late.badges }
     };
@@ -689,7 +689,8 @@
       } else cubes.push(cubeOut(n, n.x, n.y - drop * (1 - q), clamp01(q / 0.75) * n.op, n.state, 0));
     });
     if (a) a.cubes.forEach(function (o) { if (!cb[o.key]) cubes.push(cubeOut(o, o.x, o.y - drop * 0.5 * clamp01(p / 0.7), o.op * (1 - clamp01(p / 0.7)), o.state, 0)); });
-    var g = gOf(b, { cubes: sortCubes(cubes), lateOp: lateOp, baseOp: a ? 1 : clamp01(raw / 0.3) });
+    var fly = 0; cubes.forEach(function (c) { fly = Math.max(fly, c.sy - (c.sy > 4 && c.so >= 0.85 ? 4 : 0)); });
+    var g = gOf(b, { cubes: sortCubes(cubes), lateOp: lateOp, baseOp: a ? 1 : clamp01(raw / 0.3), idxOp: 1 - 0.88 * clamp01(fly / (0.5 * u)) }); // the numbers and words on a board front dim while a cube flies over them
     return { kind: 'board', bars: [], lines: [], texts: textsOf(b, lateOp, a ? 1 : clamp01(raw / 0.3)), g: g };
   }
 

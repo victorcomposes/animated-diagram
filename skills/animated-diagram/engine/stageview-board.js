@@ -48,7 +48,7 @@
           var cs = n.text.split(''), adv = n.font * 0.6 + n.ls;
           return cs.map(function (ch, i) { var a = (i - (cs.length - 1) / 2) * adv; return '<text class="' + n.cls + '" transform="matrix(.866 .5 0 1 ' + f2(n.x + a * 0.866) + ' ' + f2(n.y + a * 0.5) + ')" y="' + f2(n.font * 0.33) + '" text-anchor="middle" font-size="' + n.font + '">' + esc(ch) + '</text>'; }).join('');
         }).join(''); }
-      gIdx.style.opacity = d.baseOp;
+      gIdx.style.opacity = d.baseOp * d.idxOp;
       // pills that stay from step to step (the weights of the edges of a graph)
       var ss = JSON.stringify(d.stat);
       if (ss !== sigStat) { sigStat = ss; gStat.innerHTML = d.stat.map(function (q) { return rect(q, 'b-pill', 9); }).join(''); }
