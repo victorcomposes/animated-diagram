@@ -957,10 +957,10 @@ li:not(:last-child) > .st::after { content: ""; position: absolute; left: 19px; 
 /* stage board: an isometric board of cubes. The tokens are the same in both styles, so cubes look alike everywhere. Outlines and pills follow the page style. */
 :root { --b-acc: #e25c42; --b-acc-fill: #cc4529; }
 .f-board { --b-top: #f4efe7; --b-l: #d9d1c4; --b-r: #e8e1d6; --b-board: #ece6dc; --b-side: #2b2b2e; --b-ok: #4a9f7a; --b-ok-soft: #d5eadf; --b-ink: #1d1d1f; --b-hot-t: #f6b8a8; --b-hot-l: #f0a08c; }
-[data-theme="dark"] .f-board { --b-top: #e9e4dc; --b-l: #b9b2a6; --b-r: #cfc8bc; --b-board: #2a2e35; --b-side: #0c0d10; --b-ok: #6cc497; --b-ok-soft: #20392d; --b-ink: #ece9e3; }
+[data-theme="dark"] .f-board { --b-top: #e9e4dc; --b-l: #b9b2a6; --b-r: #cfc8bc; --b-board: #e6e3dc; --b-side: #0c0d10; --b-ok: #6cc497; --b-ok-soft: #20392d; --b-ink: #ece9e3; }
 .f-board path, .f-board line { stroke-linejoin: round; }
 .f-board .bd-f { fill: var(--b-side); } .f-board .bd-r { fill: url(#b-hatch); } .f-board .bd-t { fill: var(--b-board); }
-.f-board .bd path, .f-board .bc path { stroke: var(--b-ink); stroke-width: 1.3; }
+.f-board .bd path, .f-board .bc path { stroke: var(--b-ob); stroke-width: 1.3; }
 .f-board .b-h1 { fill: #f6b8a8; } .f-board .b-h2 { fill: var(--b-acc); } .f-board .b-mk { fill: var(--b-acc); }
 .f-board .bc-plain .bc-t, .f-board .bc-out .bc-t { fill: var(--b-top); } .f-board .bc-plain .bc-l, .f-board .bc-out .bc-l { fill: var(--b-l); } .f-board .bc-plain .bc-r, .f-board .bc-out .bc-r { fill: var(--b-r); }
 .f-board .bc-hot .bc-t { fill: var(--b-hot-t); } .f-board .bc-hot .bc-l { fill: var(--b-hot-l); } .f-board .bc-hot .bc-r { fill: url(#b-hatch); }
@@ -973,8 +973,28 @@ li:not(:last-child) > .st::after { content: ""; position: absolute; left: 19px; 
 .f-board .b-ln.b-arr { stroke: var(--b-acc); stroke-width: 2.5; } .f-board .b-ln.b-acc2 { stroke: var(--b-acc); stroke-width: 2; } .f-board .b-ln.b-ink2 { stroke: var(--b-ink); stroke-width: 2; } .f-board .b-ln.b-ink1 { stroke: var(--b-ink); stroke-width: 1.3; }
 .f-board .b-dot.acc { fill: var(--b-acc); } .f-board .b-dot.ink { fill: var(--b-ink); }
 .f-board .b-pill { fill: var(--pill-bg); stroke: var(--stroke); stroke-width: 1.3; } .f-board .b-pill.acc { fill: var(--b-acc-fill); stroke: var(--b-acc-fill); }
-.f-board .b-badge { fill: var(--b-acc-fill); }
+.f-board .b-badge { fill: var(--b-acc-fill); } .f-board .b-badge.q { fill: var(--pill-bg); stroke: var(--stroke); stroke-width: 1.3; }
 .ft-bp { fill: var(--head); font-weight: 700; } .ft-bpa, .ft-bb { fill: #fff; font-weight: 700; } .ft-bn { fill: var(--muted); }
+/* board: found cubes, stacked cubes, list nodes, flows, bands, slots, a rim tray, group boxes, weighted and directed edges */
+.f-board { --b-blush-t: #f0cdc1; --b-blush-l: #e6b8a9; --b-ob: #1d1d1f; --b-lead: var(--b-ink); }
+[data-theme="dark"] .f-board { --b-ob: #25272c; --b-lead: #8b8e96; }
+.f-board .b-ln.b-ink2 { stroke: var(--b-lead); } .f-board .b-ln.b-ink1 { stroke: var(--b-lead); } .f-board .b-dot.ink { fill: var(--b-lead); } .f-board .b-mk3 { fill: var(--b-lead); }
+.f-board .bc-found .bc-t { fill: var(--b-acc); } .f-board .bc-found .bc-l { fill: var(--b-l); } .f-board .bc-found .bc-r { fill: url(#b-hatch); }
+.f-board .bc path.bc-sh { fill: var(--b-side); stroke: none; }
+.f-board .bc-node .bc-r { fill: url(#b-hatch); }
+.f-board .bc-pt { fill: var(--b-blush-t); } .f-board .bc-pl { fill: var(--b-blush-l); } .f-board .bc-dot { fill: #1d1d1f; stroke: none; }
+.f-board .bc-hot .bc-pt { fill: var(--b-hot-t); } .f-board .bc-hot .bc-pl { fill: var(--b-hot-l); }
+.f-board .bc-found .bc-pt { fill: var(--b-acc); } .f-board .bc-found .bc-pl { fill: var(--b-hot-l); }
+.f-board .bc-done .bc-pt { fill: var(--b-ok-soft); } .f-board .bc-done .bc-pl { fill: var(--b-ok); }
+.f-board .bd-rim { fill: url(#b-hatch); } .f-board .bd-well { fill: var(--b-side); }
+.f-board .bd path.bd-slot { fill: var(--b-blush-t); stroke: var(--b-acc); stroke-width: 1.1; } .f-board .bd path.bd-slot.hot { fill: var(--b-hot-t); }
+.f-board .b-flow { fill: var(--b-top); stroke: var(--b-ob); stroke-width: 1.3; }
+.f-board .b-band { fill: url(#b-hatch); stroke: var(--b-acc); stroke-width: 1.4; } .f-board .b-band.hot { stroke-width: 2.2; }
+.f-board .b-btx { font-family: var(--f-mono); font-weight: 700; fill: #f4efe7; }
+.f-board .bc-out .bc-t, .f-board .bc-out .bc-pt { fill: color-mix(in srgb, var(--b-top) 30%, var(--stage)); } .f-board .bc-out .bc-l, .f-board .bc-out .bc-pl { fill: color-mix(in srgb, var(--b-l) 30%, var(--stage)); } .f-board .bc-out .bc-r { fill: color-mix(in srgb, var(--b-r) 30%, var(--stage)); }
+.f-board .bc-out path { stroke: color-mix(in srgb, var(--b-ob) 35%, var(--stage)); } .f-board .bc-out .bc-v { fill: color-mix(in srgb, #1d1d1f 30%, var(--b-l)); } .f-board .bc-out .bc-dot { fill: color-mix(in srgb, #1d1d1f 35%, var(--stage)); }
+.f-board .b-edge.cold { opacity: .35; } .f-board .b-mk2 { fill: var(--b-l); }
+.f-board .b-ln.b-dash { stroke: var(--b-ink); stroke-width: 1.4; stroke-dasharray: 6 5; }
 
 /* side panels of a lesson step: code, counters, memory and the guess. They sit in the narrative panel, under the text. */
 .sp { margin-top: 16px; }

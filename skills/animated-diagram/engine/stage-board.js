@@ -1,5 +1,6 @@
 /* animated-diagram stage "board": an isometric board of cubes, for algorithm lessons. Pure (no DOM), shared by build.mjs, selftest.mjs and the browser.
- * Cubes, flat boards, edges, arrows, a null tag, pointer tags, one callout pill, badges and board labels. A cube keeps its id from step to step and slides there.
+ * Cubes (also stacked, and two-part list nodes), flat boards (with text, slots and a rim), edges (weighted, dim, directed), arrows, flows between boards, a null tag, pointer tags,
+ * labels, bands, dashed group boxes, one callout pill, badges and board labels. A cube keeps its id from step to step and slides there.
  * One drawing scale and one origin for the whole run, so a cube keeps its place when it stays. The drawing is in screen pixels: pills and badges keep their text size
  * when the drawing shrinks, and grow a little when it grows. Text that sits on a cube or a board is drawn by the view, skewed onto its face. */
 (function (root, factory) {
@@ -7,29 +8,44 @@
   else root.AD_STAGE_BOARD = factory(function () { return root.AD_CORE; });
 })(typeof self !== 'undefined' ? self : this, function (core) {
   'use strict';
-  var LIM = { boards: 4, cubes: 80, edges: 24, arrows: 12, pointers: 4, badges: 12, id: 24, value: 6, label: 12, note: 16, ptr: 12, callout: 28, badge: 4, tag: 12, goal: 28, unit: 12, coord: 30, index: 12, size: 1.5 };
-  var STATES = ['plain', 'hot', 'out', 'done'];
+  var CORE_C = null; function C0() { return CORE_C || (CORE_C = core()); } // require() costs a file lookup, so the core is fetched once
+  var LIM = { boards: 8, cubes: 80, edges: 40, arrows: 24, flows: 8, pointers: 4, badges: 12, labels: 16, bands: 8, groups: 4, slots: 64, members: 40, id: 24, value: 6, label: 12, note: 16, ptr: 12, callout: 28, badge: 4, tag: 12, goal: 28, unit: 12, coord: 30, index: 12, size: 1.5, text: 14, weight: 4, order: 4, zmin: -2, zmax: 12 };
+  var STATES = ['plain', 'hot', 'out', 'done', 'found'];
+  var SHAPES = ['cube', 'node', 'dnode'], MOVES = ['slide', 'arc'], SIDES = ['left', 'top', 'right', 'bottom'];
   var KEYS = {
-    board: ['type', 'unit', 'boards', 'cubes', 'edges', 'arrows', 'null', 'pointers', 'callout', 'badges', 'tag', 'goal'],
-    boardplate: ['id', 'from', 'to', 'index', 'label', 'note'],
-    boardcube: ['id', 'x', 'y', 'value', 'state', 'size', 'height'],
-    boardedge: ['from', 'to', 'hot'],
-    boardarrow: ['from', 'to'],
-    boardptr: ['at', 'text'],
+    board: ['type', 'unit', 'boards', 'cubes', 'edges', 'arrows', 'flows', 'null', 'pointers', 'labels', 'bands', 'groups', 'callout', 'badges', 'marks', 'tag', 'goal'],
+    boardplate: ['id', 'from', 'to', 'index', 'label', 'note', 'text', 'thick', 'slots', 'rim', 'well'],
+    boardcube: ['id', 'x', 'y', 'z', 'value', 'state', 'size', 'height', 'shape', 'move', 'order'],
+    boardedge: ['from', 'to', 'hot', 'cold', 'arrow', 'weight'],
+    boardarrow: ['from', 'to', 'back', 'quiet'],
+    boardflow: ['from', 'to'],
+    boardptr: ['at', 'text', 'quiet'],
+    boardlabel: ['at', 'text', 'side', 'hot'],
+    boardband: ['from', 'to', 'y', 'text', 'hot'],
+    boardgroup: ['of', 'label', 'height'],
+    boardslots: ['at', 'cols', 'rows', 'step', 'size', 'hot'],
     boardcall: ['at', 'text', 'hot']
   };
   var ALIAS = {
-    board: { kind: 'type', units: 'unit', board: 'boards', plates: 'boards', slabs: 'boards', blocks: 'cubes', cells: 'cubes', items: 'cubes', nodes: 'cubes', links: 'edges', lines: 'edges', connections: 'edges', pointer: 'pointers', markers: 'pointers', pins: 'pointers', callouts: 'callout', note: 'callout', speech: 'callout', distances: 'badges', dist: 'badges', badge: 'badges', nul: 'null', nil: 'null', target: 'goal', objective: 'goal', question: 'goal' },
-    boardplate: { name: 'label', title: 'label', text: 'label', count: 'note', caption: 'note', sub: 'note', numbers: 'index', indexes: 'index', start: 'from', end: 'to', corner: 'from', key: 'id' },
-    boardcube: { k: 'id', key: 'id', name: 'id', v: 'value', text: 'value', label: 'value', number: 'value', st: 'state', status: 'state', look: 'state', s: 'size', width: 'size', h: 'height' },
-    boardedge: { a: 'from', source: 'from', start: 'from', b: 'to', target: 'to', end: 'to', highlight: 'hot', active: 'hot', lit: 'hot', on: 'hot' },
-    boardarrow: { a: 'from', source: 'from', start: 'from', b: 'to', target: 'to', end: 'to' },
+    board: { kind: 'type', units: 'unit', board: 'boards', plates: 'boards', slabs: 'boards', blocks: 'cubes', cells: 'cubes', items: 'cubes', nodes: 'cubes', links: 'edges', lines: 'edges', connections: 'edges', pointer: 'pointers', markers: 'pointers', pins: 'pointers', callouts: 'callout', note: 'callout', speech: 'callout', distances: 'badges', dist: 'badges', badge: 'badges', guesses: 'marks', estimates: 'marks', nul: 'null', nil: 'null', target: 'goal', objective: 'goal', question: 'goal', tags: 'labels', pills: 'labels', ranges: 'bands', windows: 'bands', highlights: 'bands', boxes: 'groups', group: 'groups', flow: 'flows', moves: 'flows' },
+    boardplate: { name: 'label', title: 'label', count: 'note', caption: 'note', sub: 'note', numbers: 'index', indexes: 'index', start: 'from', end: 'to', corner: 'from', key: 'id', words: 'text', print: 'text', height: 'thick', thickness: 'thick', buckets: 'slots', cells: 'slots', tray: 'rim', hole: 'well' },
+    boardcube: { k: 'id', key: 'id', name: 'id', v: 'value', text: 'value', label: 'value', number: 'value', st: 'state', status: 'state', look: 'state', s: 'size', width: 'size', h: 'height', level: 'z', layer: 'z', stack: 'z', kind: 'shape', type: 'shape', motion: 'move', how: 'move', step: 'order', delay: 'order', seq: 'order' },
+    boardedge: { a: 'from', source: 'from', start: 'from', b: 'to', target: 'to', end: 'to', highlight: 'hot', active: 'hot', lit: 'hot', on: 'hot', dim: 'cold', faded: 'cold', directed: 'arrow', head: 'arrow', cost: 'weight', w: 'weight', length: 'weight' },
+    boardarrow: { a: 'from', source: 'from', start: 'from', b: 'to', target: 'to', end: 'to', prev: 'back', backward: 'back' },
+    boardflow: { a: 'from', source: 'from', start: 'from', b: 'to', target: 'to', end: 'to' },
     boardptr: { cube: 'at', on: 'at', target: 'at', node: 'at', label: 'text', name: 'text' },
+    boardlabel: { cube: 'at', on: 'at', target: 'at', point: 'at', label: 'text', name: 'text', direction: 'side', where: 'side', accent: 'hot', highlight: 'hot' },
+    boardband: { start: 'from', end: 'to', row: 'y', label: 'text', name: 'text', accent: 'hot', highlight: 'hot' },
+    boardgroup: { cubes: 'of', members: 'of', ids: 'of', title: 'label', name: 'label', text: 'label', levels: 'height', top: 'height' },
+    boardslots: { start: 'at', corner: 'at', columns: 'cols', count: 'cols', pitch: 'step', gap: 'step', lit: 'hot', highlight: 'hot' },
     boardcall: { cube: 'at', on: 'at', target: 'at', label: 'text', name: 'text', accent: 'hot', highlight: 'hot' }
   };
   var VALUE_ALIAS = {
     stage: { cubes: 'board', blocks: 'board', isometric: 'board', iso: 'board', algorithm: 'board', grid: 'board' },
-    boardstate: { active: 'hot', lit: 'hot', current: 'hot', highlighted: 'hot', red: 'hot', finished: 'done', green: 'done', complete: 'done', dim: 'out', ruled: 'out', faded: 'out', eliminated: 'out', normal: 'plain', default: 'plain', none: 'plain' }
+    boardstate: { active: 'hot', lit: 'hot', current: 'hot', highlighted: 'hot', red: 'hot', finished: 'done', green: 'done', complete: 'done', dim: 'out', ruled: 'out', faded: 'out', eliminated: 'out', normal: 'plain', default: 'plain', none: 'plain', pivot: 'found', chosen: 'found', answer: 'found', solid: 'found', strong: 'found' },
+    boardshape: { box: 'cube', plain: 'cube', list: 'node', linked: 'node', single: 'node', double: 'dnode', doubly: 'dnode', twoway: 'dnode' },
+    boardmove: { glide: 'slide', straight: 'slide', swap: 'arc', lift: 'arc', jump: 'arc', hop: 'arc', over: 'arc' },
+    boardside: { above: 'top', up: 'top', below: 'bottom', down: 'bottom', l: 'left', r: 'right' }
   };
   var ID_RE = /^[A-Za-z][A-Za-z0-9_-]*$/;
 
@@ -38,6 +54,7 @@
   function check(st, sw, h) {
     var err = h.err, ids = [], cubes = Object.create(null); // no prototype: an author's cube id may be "constructor"
     function num(v) { return typeof v === 'number' && isFinite(v); }
+    function bool(o, k, where) { if (o[k] !== undefined && typeof o[k] !== 'boolean') err(where + ': "' + k + '" must be true or false without quotes, got ' + h.typeName(o[k]) + '.'); }
     function blank(o, k, where, what) { if (typeof o[k] === 'string' && o[k] !== '' && !o[k].trim()) err(where + ': "' + k + '" is blank. ' + what); }
     function listOf(v, where, field, max, example) {
       if (v === undefined) return null;
@@ -59,13 +76,15 @@
       h.str(o, k, where, { max: max });
       blank(o, k, where, what || 'Write the text, or remove the field.');
     }
+    function whole(o, k, where, lo, hi, what) { if (o[k] !== undefined && (!num(o[k]) || o[k] % 1 || o[k] < lo || o[k] > hi)) err(where + ': "' + k + '" must be a whole number from ' + lo + ' to ' + hi + ' (' + what + '), got ' + (typeof o[k] === 'number' ? o[k] : h.typeName(o[k])) + '.'); }
+    function range(o, k, where, lo, hi, what) { if (o[k] !== undefined && (!num(o[k]) || o[k] < lo || o[k] > hi)) err(where + ': "' + k + '" must be a number from ' + lo + ' to ' + hi + (what ? ' (' + what + ')' : '') + ', got ' + (typeof o[k] === 'number' ? o[k] : h.typeName(o[k])) + '.'); }
     h.checkKeys(st, 'board', sw);
     h.str(st, 'unit', sw, { max: LIM.unit });
     blank(st, 'unit', sw, 'Name the unit, for example "n", or remove the field.');
     // cubes first: every other list names them
     var cl = listOf(st.cubes, sw, 'cubes', LIM.cubes, '[{"id": "c0", "x": 0, "y": 0, "value": 4}]'), at = Object.create(null);
     if (st.cubes === undefined) { if (h.aliasFor(st, 'board', 'cubes') === undefined) err(sw + ': missing required field "cubes" (1 to ' + LIM.cubes + ' cubes), for example "cubes": [{"id": "c0", "x": 0, "y": 0, "value": 4}].'); }
-    else if (cl && !cl.length) err(sw + ': "cubes" is empty. Give at least one cube.');
+    else if (cl && !cl.length && !(Array.isArray(st.boards) && st.boards.length)) err(sw + ': "cubes" is empty. Give at least one cube, or give the stage a board and leave the cubes empty only when nothing stands on it yet.');
     (cl || []).forEach(function (c, i) {
       var cw = sw + ', cube ' + (i + 1);
       if (!h.isObj(c)) { err(cw + ' must be an object like {"id": "c0", "x": 0, "y": 0, "value": 4}, got ' + h.typeName(c) + '.'); return; }
@@ -79,10 +98,14 @@
         else if (!num(c[k])) err(cw + ': "' + k + '" must be a number, got ' + h.typeName(c[k]) + '.' + (typeof c[k] === 'string' && isFinite(+c[k]) ? ' Remove the quotes: "' + k + '": ' + (+c[k]) + '.' : ''));
         else if (Math.abs(c[k]) > LIM.coord) err(cw + ': "' + k + '" is ' + c[k] + '. Keep positions between -' + LIM.coord + ' and ' + LIM.coord + '.');
       });
-      if (num(c.x) && num(c.y)) { var key = c.x + ',' + c.y; if (at[key] !== undefined) err(cw + ': it stands on the same place as cube ' + at[key] + ' (x ' + c.x + ', y ' + c.y + '). Move one of them.'); else at[key] = i + 1; }
+      range(c, 'z', cw, LIM.zmin, LIM.zmax, 'the level: 1 stands on one cube, 2 on two');
+      if (num(c.x) && num(c.y)) { var key = c.x + ',' + c.y + ',' + (num(c.z) ? c.z : 0); if (at[key] !== undefined) err(cw + ': it stands on the same place as cube ' + at[key] + ' (x ' + c.x + ', y ' + c.y + (num(c.z) && c.z ? ', z ' + c.z : '') + '). Move one of them.'); else at[key] = i + 1; }
       if (c.value !== undefined && typeof c.value !== 'string' && !num(c.value)) err(cw + ': "value" must be a short text or a number, got ' + h.typeName(c.value) + '.');
       else if (c.value !== undefined && String(c.value).length > LIM.value) err(cw + ': "value" is ' + String(c.value).length + ' characters, the limit is ' + LIM.value + '. Shorten it.');
       h.oneOf(c, 'state', STATES, cw, 'boardstate');
+      h.oneOf(c, 'shape', SHAPES, cw, 'boardshape');
+      h.oneOf(c, 'move', MOVES, cw, 'boardmove');
+      whole(c, 'order', cw, 0, LIM.order, 'which move of the step this cube makes: 0 first, 1 after it');
       ['size', 'height'].forEach(function (k) {
         if (c[k] === undefined) return;
         if (!num(c[k])) err(cw + ': "' + k + '" must be a number, got ' + h.typeName(c[k]) + '.');
@@ -96,13 +119,32 @@
       if (!h.isObj(b)) { err(bw + ' must be an object like {"from": [-0.1, -0.1], "to": [7, 1.5]}, got ' + h.typeName(b) + '.'); return; }
       h.checkKeys(b, 'boardplate', bw);
       if (b.id !== undefined) { if (typeof b.id !== 'string' || !ID_RE.test(b.id) || b.id.length > LIM.id) err(bw + ': "id" must be a short word of letters, digits, "-" or "_" that starts with a letter, got ' + JSON.stringify(b.id) + '.'); else if (bids.indexOf(b.id) >= 0) err(bw + ': duplicate id "' + b.id + '".'); else bids.push(b.id); }
+      else bids.push('b' + (i + 1));
       var f = b.from === undefined ? (h.aliasFor(b, 'boardplate', 'from') === undefined ? (err(bw + ': missing required field "from" (the back corner, [x, y]).'), null) : null) : pair(b.from, bw, 'from');
       var t = b.to === undefined ? (h.aliasFor(b, 'boardplate', 'to') === undefined ? (err(bw + ': missing required field "to" (the front corner, [x, y]).'), null) : null) : pair(b.to, bw, 'to');
       if (f && t && (t[0] <= f[0] || t[1] <= f[1])) err(bw + ': "to" ' + JSON.stringify(t) + ' must lie beyond "from" ' + JSON.stringify(f) + ' in both x and y.');
       if (b.index !== undefined && (!num(b.index) || b.index % 1 || b.index < 1 || b.index > LIM.index)) err(bw + ': "index" must be a whole number from 1 to ' + LIM.index + ' (how many cells are numbered 0, 1, 2 along the front), got ' + (typeof b.index === 'number' ? b.index : h.typeName(b.index)) + '.');
       text(b, 'label', bw, LIM.label, 'Name the board, or remove the field.');
       text(b, 'note', bw, LIM.note, 'Write the count, or remove the field.');
+      text(b, 'text', bw, LIM.text, 'Write the words printed on the front, or remove the field.');
       if (b.note !== undefined && b.label === undefined) err(bw + ': has a "note" but no "label". The note stands under the label.');
+      range(b, 'thick', bw, 0.15, 1.2, 'how tall the front face is, default 0.35');
+      range(b, 'rim', bw, 0.2, 3, 'the width of the hatched ring, in cells');
+      if (b.well !== undefined) { if (!Array.isArray(b.well) || b.well.length < 2 || b.well.length > 3 || b.well.some(function (v) { return !num(v); }) || (b.well.length === 3 && (b.well[2] < 0.3 || b.well[2] > 6))) err(bw + ': "well" must be [x, y] or [x, y, side]: the centre of the dark hole in the floor, and its side in cells (0.3 to 6, default 1.2), got ' + (Array.isArray(b.well) ? JSON.stringify(b.well).slice(0, 30) : h.typeName(b.well)) + '.'); }
+      if (b.slots !== undefined) {
+        var sl = b.slots, sw2 = bw + ', slots';
+        if (!h.isObj(sl)) err(bw + ': "slots" must be an object like {"at": [0, 0], "cols": 7}, got ' + h.typeName(sl) + '.');
+        else {
+          h.checkKeys(sl, 'boardslots', sw2);
+          if (sl.at === undefined) err(sw2 + ': missing required field "at" (where the first cube of the row would stand, [x, y]).'); else pair(sl.at, sw2, 'at');
+          if (sl.cols === undefined) err(sw2 + ': missing required field "cols" (how many cells along x).'); else whole(sl, 'cols', sw2, 1, 32, 'how many cells along x');
+          whole(sl, 'rows', sw2, 1, 8, 'how many cells along y, default 1');
+          if (sl.step !== undefined) { if (!Array.isArray(sl.step) || sl.step.length !== 2 || sl.step.some(function (v) { return !num(v) || v < 0.5 || v > 5; })) err(sw2 + ': "step" must be [x, y], the distance from one cell to the next, numbers from 0.5 to 5, default [1, 1], got ' + (Array.isArray(sl.step) ? JSON.stringify(sl.step).slice(0, 30) : h.typeName(sl.step)) + '.'); }
+          range(sl, 'size', sw2, 0.3, 3, 'the side of a cell, default 0.88');
+          if (num(sl.cols) && sl.cols * (num(sl.rows) ? sl.rows : 1) > LIM.slots) err(sw2 + ': ' + sl.cols * (num(sl.rows) ? sl.rows : 1) + ' cells. The limit is ' + LIM.slots + '.');
+          if (sl.hot !== undefined && (!Array.isArray(sl.hot) || sl.hot.some(function (v) { return !num(v) || v % 1 || v < 0; }))) err(sw2 + ': "hot" must be an array of cell numbers like [0, 3], counted from 0 along x then y.');
+        }
+      }
     });
     // edges and arrows
     [['edges', 'boardedge', LIM.edges, 'Edge', '{"from": "A", "to": "B"}'], ['arrows', 'boardarrow', LIM.arrows, 'Arrow', '{"from": "a", "to": "b"}']].forEach(function (d) {
@@ -113,9 +155,26 @@
         h.checkKeys(e, d[1], ew);
         ['from', 'to'].forEach(function (k) { if (e[k] === undefined) { if (h.aliasFor(e, d[1], k) === undefined) err(ew + ': missing required field "' + k + '" (a cube id).'); } else ref(e[k], ew, k); });
         if (e.from !== undefined && e.from === e.to) err(ew + ': "from" and "to" are both "' + e.from + '". Join two different cubes.');
-        var key = e.from + '>' + e.to; if (seen[key]) err(ew + ': a second ' + d[3].toLowerCase() + ' from "' + e.from + '" to "' + e.to + '". Remove it.'); seen[key] = 1;
-        if (d[0] === 'edges' && e.hot !== undefined && typeof e.hot !== 'boolean') err(ew + ': "hot" must be true or false without quotes, got ' + h.typeName(e.hot) + '.');
+        var key = e.from + '>' + e.to + (e.back ? '<' : ''); if (seen[key]) err(ew + ': a second ' + d[3].toLowerCase() + ' from "' + e.from + '" to "' + e.to + '". Remove it.'); seen[key] = 1;
+        if (d[0] === 'edges') {
+          ['hot', 'cold', 'arrow'].forEach(function (k) { bool(e, k, ew); });
+          if (e.weight !== undefined && typeof e.weight !== 'string' && !num(e.weight)) err(ew + ': "weight" must be a short text or a number, got ' + h.typeName(e.weight) + '.');
+          else if (e.weight !== undefined && String(e.weight).length > LIM.weight) err(ew + ': "weight" is ' + String(e.weight).length + ' characters, the limit is ' + LIM.weight + '. Shorten it.');
+          if (e.hot && e.cold) err(ew + ': an edge cannot be both "hot" and "cold".');
+        } else { bool(e, 'back', ew); bool(e, 'quiet', ew); }
       });
+    });
+    // flows: a flat arrow on the floor from one board to another
+    var fl = listOf(st.flows, sw, 'flows', LIM.flows, '[{"from": "in", "to": "tray"}]');
+    (fl || []).forEach(function (e, i) {
+      var fw = sw + ', flow ' + (i + 1);
+      if (!h.isObj(e)) { err(fw + ' must be an object like {"from": "in", "to": "tray"}, got ' + h.typeName(e) + '.'); return; }
+      h.checkKeys(e, 'boardflow', fw);
+      ['from', 'to'].forEach(function (k) {
+        if (e[k] === undefined) { if (h.aliasFor(e, 'boardflow', k) === undefined) err(fw + ': missing required field "' + k + '" (a board id; give the board an "id", or use "b1", "b2" for the first, second board).'); }
+        else if (typeof e[k] !== 'string' || bids.indexOf(e[k]) < 0) err(fw + ': "' + k + '" is ' + JSON.stringify(e[k]) + ', which is not a board of this step.' + (bids.length ? ' Boards: ' + bids.map(function (x) { return '"' + x + '"'; }).join(', ') + '.' : ' This step has no boards.'));
+      });
+      if (e.from !== undefined && e.from === e.to) err(fw + ': "from" and "to" are both "' + e.from + '". Join two different boards.');
     });
     if (st['null'] !== undefined) ref(st['null'], sw, 'null');
     // pointers
@@ -127,6 +186,50 @@
       if (p.at === undefined) { if (h.aliasFor(p, 'boardptr', 'at') === undefined) err(pw + ': missing required field "at" (a cube id).'); } else ref(p.at, pw, 'at');
       h.str(p, 'text', pw, { req: true, max: LIM.ptr, kind: 'boardptr', what: 'the tag, for example "left"' });
       blank(p, 'text', pw, 'Write the tag.');
+      bool(p, 'quiet', pw);
+    });
+    // labels: a pill with a leader, on a cube or on a point of the floor
+    var ll = listOf(st.labels, sw, 'labels', LIM.labels, '[{"at": "c0", "text": "depth 0", "side": "left"}]');
+    (ll || []).forEach(function (p, i) {
+      var pw = sw + ', label ' + (i + 1);
+      if (!h.isObj(p)) { err(pw + ' must be an object like {"at": "c0", "text": "depth 0", "side": "left"}, got ' + h.typeName(p) + '.'); return; }
+      h.checkKeys(p, 'boardlabel', pw);
+      if (p.at === undefined) { if (h.aliasFor(p, 'boardlabel', 'at') === undefined) err(pw + ': missing required field "at" (a cube id, or a point [x, y] on the floor, or [x, y, z]).'); }
+      else if (Array.isArray(p.at)) { if ((p.at.length !== 2 && p.at.length !== 3) || p.at.some(function (v) { return !num(v) || Math.abs(v) > LIM.coord; })) err(pw + ': "at" as a point must be [x, y] or [x, y, z], numbers between -' + LIM.coord + ' and ' + LIM.coord + ', got ' + JSON.stringify(p.at).slice(0, 30) + '.'); }
+      else ref(p.at, pw, 'at');
+      h.str(p, 'text', pw, { req: true, max: 2 * LIM.text + 1, kind: 'boardlabel', what: 'the words in the pill, for example "depth 0"; a \n starts a second line' });
+      if (typeof p.text === 'string' && (p.text.split('\n').length > 2 || p.text.split('\n').some(function (t) { return t.length > LIM.text; }))) err(pw + ': "text" may have 2 lines of ' + LIM.text + ' characters or fewer, split by "\n".');
+      blank(p, 'text', pw, 'Write the words in the pill.');
+      h.oneOf(p, 'side', SIDES, pw, 'boardside');
+      bool(p, 'hot', pw);
+    });
+    // bands: a hatched strip on the floor in front of consecutive cells of a row
+    var bnl = listOf(st.bands, sw, 'bands', LIM.bands, '[{"from": 0, "to": 3, "text": "left half"}]');
+    (bnl || []).forEach(function (p, i) {
+      var pw = sw + ', band ' + (i + 1);
+      if (!h.isObj(p)) { err(pw + ' must be an object like {"from": 0, "to": 3}, got ' + h.typeName(p) + '.'); return; }
+      h.checkKeys(p, 'boardband', pw);
+      ['from', 'to'].forEach(function (k) {
+        if (p[k] === undefined) { if (h.aliasFor(p, 'boardband', k) === undefined) err(pw + ': missing required field "' + k + '" (the column of a cell, the x of a cube).'); }
+        else if (!num(p[k]) || Math.abs(p[k]) > LIM.coord) err(pw + ': "' + k + '" must be a number between -' + LIM.coord + ' and ' + LIM.coord + ', got ' + (typeof p[k] === 'number' ? p[k] : h.typeName(p[k])) + '.');
+      });
+      if (num(p.from) && num(p.to) && p.to < p.from) err(pw + ': "to" ' + p.to + ' is before "from" ' + p.from + '.');
+      range(p, 'y', pw, -LIM.coord, LIM.coord, 'the row of the cubes, default 0');
+      text(p, 'text', pw, LIM.text, 'Write the words, or remove the field.');
+      bool(p, 'hot', pw);
+    });
+    // groups: a dashed box round some cubes
+    var gl = listOf(st.groups, sw, 'groups', LIM.groups, '[{"of": ["c0", "c1"], "label": "Stack (LIFO)"}]');
+    (gl || []).forEach(function (p, i) {
+      var pw = sw + ', group ' + (i + 1);
+      if (!h.isObj(p)) { err(pw + ' must be an object like {"of": ["c0", "c1"], "label": "Stack (LIFO)"}, got ' + h.typeName(p) + '.'); return; }
+      h.checkKeys(p, 'boardgroup', pw);
+      var of = p.of === undefined ? h.aliasFor(p, 'boardgroup', 'of') : p.of;
+      if (of === undefined) err(pw + ': missing required field "of" (an array of cube ids).');
+      else if (!Array.isArray(of) || !of.length) err(pw + ': "of" must be an array of cube ids like ["c0", "c1"], got ' + h.typeName(of) + '.');
+      else { if (of.length > LIM.members) err(pw + ': "of" has ' + of.length + ' ids. The limit is ' + LIM.members + '.'); of.forEach(function (v) { ref(v, pw, 'of'); }); }
+      text(p, 'label', pw, LIM.text, 'Write the title, or remove the field.');
+      range(p, 'height', pw, 1, LIM.zmax + 1, 'the top of the box in levels, so a box stays as tall as the pile can grow');
     });
     // one callout
     if (st.callout !== undefined) {
@@ -134,26 +237,29 @@
       if (!h.isObj(c2)) err(sw + ': "callout" must be an object like {"at": "c3", "text": "target 14"}, got ' + h.typeName(c2) + '.');
       else {
         h.checkKeys(c2, 'boardcall', cw2);
-        if (c2.at === undefined) { if (h.aliasFor(c2, 'boardcall', 'at') === undefined) err(cw2 + ': missing required field "at" (a cube id).'); } else ref(c2.at, cw2, 'at');
+        if (c2.at === undefined) { if (h.aliasFor(c2, 'boardcall', 'at') === undefined) err(cw2 + ': missing required field "at" (a cube id, or a point [x, y] or [x, y, z] on the floor).'); }
+        else if (Array.isArray(c2.at)) { if ((c2.at.length !== 2 && c2.at.length !== 3) || c2.at.some(function (v) { return !num(v) || Math.abs(v) > LIM.coord; })) err(cw2 + ': "at" as a point must be [x, y] or [x, y, z], numbers between -' + LIM.coord + ' and ' + LIM.coord + '.'); }
+        else ref(c2.at, cw2, 'at');
         h.str(c2, 'text', cw2, { req: true, max: LIM.callout, kind: 'boardcall', what: 'the words in the pill' });
         blank(c2, 'text', cw2, 'Write the words in the pill.');
-        if (c2.hot !== undefined && typeof c2.hot !== 'boolean') err(cw2 + ': "hot" must be true or false without quotes, got ' + h.typeName(c2.hot) + '.');
+        bool(c2, 'hot', cw2);
       }
     }
-    // badges: an object keyed by cube id
-    if (st.badges !== undefined) {
-      if (!h.isObj(st.badges)) err(sw + ': "badges" must be an object keyed by cube id, like {"A": 0, "B": 1}, got ' + h.typeName(st.badges) + '.');
+    // badges and marks: an object keyed by cube id
+    ['badges', 'marks'].forEach(function (bf) {
+      if (st[bf] === undefined) return;
+      if (!h.isObj(st[bf])) err(sw + ': "' + bf + '" must be an object keyed by cube id, like {"A": 0, "B": 1}, got ' + h.typeName(st[bf]) + '.');
       else {
-        var bk = Object.keys(st.badges);
-        if (bk.length > LIM.badges) err(sw + ': "badges" has ' + bk.length + ' entries. The limit is ' + LIM.badges + '.');
+        var bk = Object.keys(st[bf]);
+        if (bk.length > LIM.badges) err(sw + ': "' + bf + '" has ' + bk.length + ' entries. The limit is ' + LIM.badges + '.');
         bk.forEach(function (k) {
-          ref(k, sw + ', badges', 'key');
-          var v = st.badges[k];
-          if (typeof v !== 'string' && !num(v)) err(sw + ', badge "' + k + '": the text must be a short text or a number, got ' + h.typeName(v) + '.');
-          else if (String(v).length > LIM.badge) err(sw + ', badge "' + k + '": the text is ' + String(v).length + ' characters, the limit is ' + LIM.badge + '. Shorten it.');
+          ref(k, sw + ', ' + bf, 'key');
+          var v = st[bf][k];
+          if (typeof v !== 'string' && !num(v)) err(sw + ', ' + bf.slice(0, -1) + ' "' + k + '": the text must be a short text or a number, got ' + h.typeName(v) + '.');
+          else if (String(v).length > LIM.badge) err(sw + ', ' + bf.slice(0, -1) + ' "' + k + '": the text is ' + String(v).length + ' characters, the limit is ' + LIM.badge + '. Shorten it.');
         });
       }
-    }
+    });
     text(st, 'tag', sw, LIM.tag, 'Write the tag, or remove the field.');
     text(st, 'goal', sw, LIM.goal, 'Write the goal, or remove the field.');
     return ids;
@@ -162,16 +268,24 @@
   // The stage with every default filled in (the caller adds type and unit).
   function norm(st) {
     function pt(v) { return [Number(v[0]), Number(v[1])]; }
-    var badges = [], bo = st.badges || {};
-    Object.keys(bo).forEach(function (k) { badges.push({ at: k, text: String(bo[k]) }); });
+    var badges = [], bo = st.badges || {}, mo = st.marks || {};
+    Object.keys(bo).forEach(function (k) { badges.push({ at: k, text: String(bo[k]), quiet: false }); });
+    Object.keys(mo).forEach(function (k) { badges.push({ at: k, text: String(mo[k]), quiet: true }); });
     return {
-      boards: (st.boards || []).map(function (b, i) { var f = pt(b.from), t = pt(b.to); return { id: b.id || 'b' + (i + 1), x0: f[0], y0: f[1], x1: t[0], y1: t[1], index: b.index || 0, label: b.label || '', note: b.note || '' }; }),
-      cubes: (st.cubes || []).map(function (c) { return { id: c.id, x: c.x, y: c.y, value: c.value === undefined ? '' : String(c.value), state: c.state || 'plain', s: c.size || 0.8, h: c.height || 0.8 }; }),
-      edges: (st.edges || []).map(function (e) { return { from: e.from, to: e.to, hot: !!e.hot }; }),
-      arrows: (st.arrows || []).map(function (e) { return { from: e.from, to: e.to }; }),
+      boards: (st.boards || []).map(function (b, i) {
+        var f = pt(b.from), t = pt(b.to), sl = b.slots;
+        return { id: b.id || 'b' + (i + 1), x0: f[0], y0: f[1], x1: t[0], y1: t[1], index: b.index || 0, label: b.label || '', note: b.note || '', text: b.text || '', thick: b.thick || 0.35, rim: b.rim || 0, well: b.well ? [Number(b.well[0]), Number(b.well[1]), Number(b.well[2] || 1.2)] : null, slots: sl ? { at: pt(sl.at), cols: sl.cols, rows: sl.rows || 1, step: sl.step ? pt(sl.step) : [1, 1], size: sl.size || 0.88, hot: (sl.hot || []).slice() } : null };
+      }),
+      cubes: (st.cubes || []).map(function (c) { return { id: c.id, x: c.x, y: c.y, z: c.z || 0, value: c.value === undefined ? '' : String(c.value), state: c.state || 'plain', s: c.size || 0.8, h: c.height || 0.8, shape: c.shape || 'cube', move: c.move || 'slide', order: c.order || 0 }; }),
+      edges: (st.edges || []).map(function (e) { return { from: e.from, to: e.to, hot: !!e.hot, cold: !!e.cold, arrow: !!e.arrow, weight: e.weight === undefined ? '' : String(e.weight) }; }),
+      arrows: (st.arrows || []).map(function (e) { return { from: e.from, to: e.to, back: !!e.back, quiet: !!e.quiet }; }),
+      flows: (st.flows || []).map(function (e) { return { from: e.from, to: e.to }; }),
       nul: st['null'] || '',
-      pointers: (st.pointers || []).map(function (p) { return { at: p.at, text: p.text }; }),
-      callout: st.callout ? { at: st.callout.at, text: st.callout.text, hot: !!st.callout.hot } : null,
+      pointers: (st.pointers || []).map(function (p) { return { at: p.at, text: p.text, quiet: !!p.quiet }; }),
+      labels: (st.labels || []).map(function (p) { return { at: Array.isArray(p.at) ? [Number(p.at[0]), Number(p.at[1]), Number(p.at[2] || 0)] : p.at, text: p.text, side: p.side || 'top', hot: !!p.hot }; }),
+      bands: (st.bands || []).map(function (p) { return { from: p.from, to: p.to, y: p.y || 0, text: p.text || '', hot: !!p.hot }; }),
+      groups: (st.groups || []).map(function (p) { return { of: p.of.slice(), label: p.label || '', height: p.height || 0 }; }),
+      callout: st.callout ? { at: Array.isArray(st.callout.at) ? [Number(st.callout.at[0]), Number(st.callout.at[1]), Number(st.callout.at[2] || 0)] : st.callout.at, text: st.callout.text, hot: !!st.callout.hot } : null,
       badges: badges,
       tag: st.tag || '',
       goal: st.goal || ''
@@ -179,9 +293,9 @@
   }
 
   /* ---------- small helpers ---------- */
-  var SQ = 0.8660254, U0 = 46, THICK = 0.35, DUR = 800;
-  function esize(o) { var C = core(); return C.scaleScreen(C.SCREENS[o.screen] || C.SCREENS.desk, 1); }
-  function measureOf(o) { var C = core(); return o.measure || function (t, px, f) { return C.estW(t, px, f, o.style || 'paper'); }; }
+  var SQ = 0.8660254, U0 = 46, THICK = 0.35, DUR = 800, LEVEL = 0.9, PTR = 0.55, LIFT = 0.9, MOVE = 800, SLOT = 720;
+  function esize(o) { var C = C0(); return C.scaleScreen(C.SCREENS[o.screen] || C.SCREENS.desk, 1); }
+  function measureOf(o) { var C = C0(); return o.measure || function (t, px, f) { return C.estW(t, px, f, o.style || 'paper'); }; }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function clamp01(v) { return clamp(v, 0, 1); }
   function lerp(a, b, p) { return a + (b - a) * p; }
@@ -195,6 +309,16 @@
   function extJoin(e, f) { if (f.x1 >= f.x0) { extAdd(e, f.x0, f.y0); extAdd(e, f.x1, f.y1); } }
   function path(pts) { return 'M' + pts.map(function (q) { return f1(q[0]) + ' ' + f1(q[1]); }).join('L') + 'Z'; }
   function polyBox(pts) { var e = newExt(); pts.forEach(function (q) { extAdd(e, q[0], q[1]); }); return e; }
+  // Spots a label may take, nearest first: [how far out along its leader, how far along the side]. Built once.
+  var SPOTS = (function () { var l = []; for (var e = 0; e <= 96; e += 6) for (var a = -72; a <= 72; a += 6) l.push([e, a, e + Math.abs(a) * 1.3]); return l.sort(function (p, q) { return p[2] - q[2]; }); })();
+  function easeIO(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+  // The size of a cube along x and y, and where the value and the pointer parts of a list node stand (in cells, from the cube's own corner).
+  function dimsOf(c) {
+    var s = c.s, pw = PTR * s;
+    if (c.shape === 'node') return { sx: s + pw, sy: s, v0: 0, vw: s, parts: [{ x0: s, x1: s + pw, dy: 0.5 }] };
+    if (c.shape === 'dnode') return { sx: s + 2 * pw, sy: s, v0: pw, vw: s, parts: [{ x0: 0, x1: pw, dy: 0.68 }, { x0: pw + s, x1: s + 2 * pw, dy: 0.32 }] };
+    return { sx: s, sy: s, v0: 0, vw: s, parts: [] };
+  }
 
   /* ---------- one step on a drawing scale ---------- */
   // k = { sc, u, ox, oy, ms, scr, screen }. Everything is in pixels, relative to the origin (ox, oy) of the drawing.
@@ -202,70 +326,131 @@
     var u = k.u, ms = k.ms, sc = k.sc, ox = k.ox, oy = k.oy;
     var px = Math.round((k.scr.pill + 1.5) * clamp(sc, 1, 1.25) * 10) / 10, lh = Math.round(px * 1.3), pillH = Math.round(px * 2), padX = Math.round(px * 0.72), bs = Math.round(px * 1.86);
     var pxn = Math.round((k.scr.sub + 1) * clamp(sc, 1, 1.2) * 10) / 10, pxi = Math.round(Math.max(k.scr.sub, 12 * sc) * 10) / 10;
-    var B = { boards: [], idx: [], edges: [], cubes: [], lines: [], dots: [], pills: [], badges: [], texts: [], hexes: Object.create(null), boardPolys: [], misfits: [], ext: newExt(), px: px, pillH: pillH };
+    var B = { boards: [], idx: [], edges: [], flows: [], bands: [], cubes: [], lines: [], dots: [], pills: [], spills: [], badges: [], texts: [], hexes: Object.create(null), boardPolys: [], misfits: [], ext: newExt(), px: px, pillH: pillH, maxOrder: 0 };
     function pt(x, y, z) { var p = Pj(u, x, y, z); return [ox + p[0], oy + p[1]]; }
     function poly(ps) { return ps.map(function (q) { return pt(q[0], q[1], q[2]); }); }
+    function grow(ps) { ps.forEach(function (q) { extAdd(B.ext, q[0], q[1]); }); }
     var cubeBy = Object.create(null); sn.cubes.forEach(function (c) { cubeBy[c.id] = c; });
-    var allObs = []; // boxes a late pill must keep clear of, filled as pills are placed
+    var G = Object.create(null); // per cube: where it stands, how big it is, where its top is
+    sn.cubes.forEach(function (c) { var d = dimsOf(c), zz = c.z * LEVEL; G[c.id] = { d: d, gx: c.x + 0.1, gy: c.y + 0.1, zz: zz, top: zz + c.h, s: c.s, h: c.h }; });
+    var allObs = [], hexBox = Object.create(null); // allObs: boxes a late pill must keep clear of, filled as pills are placed
+    function topC(id, fx, fy) { var g = G[id]; return pt(g.gx + g.d.sx * fx, g.gy + g.s * fy, g.top); } // a point on the top face of a cube
+    function dotOf(id, part) { var g = G[id], p = g.d.parts[part]; return pt(g.gx + (p.x0 + p.x1) / 2, g.gy + g.s * p.dy, g.top); }
 
     // boards
     sn.boards.forEach(function (b) {
-      var fr = poly([[b.x0, b.y1, -THICK], [b.x1, b.y1, -THICK], [b.x1, b.y1, 0], [b.x0, b.y1, 0]]), rt = poly([[b.x1, b.y0, -THICK], [b.x1, b.y1, -THICK], [b.x1, b.y1, 0], [b.x1, b.y0, 0]]), tp = poly([[b.x0, b.y0, 0], [b.x1, b.y0, 0], [b.x1, b.y1, 0], [b.x0, b.y1, 0]]);
-      B.boards.push({ key: b.id, front: path(fr), right: path(rt), top: path(tp), box: polyBox(fr.concat(rt, tp)) });
+      var th = b.thick, fr = poly([[b.x0, b.y1, -th], [b.x1, b.y1, -th], [b.x1, b.y1, 0], [b.x0, b.y1, 0]]), rt = poly([[b.x1, b.y0, -th], [b.x1, b.y1, -th], [b.x1, b.y1, 0], [b.x1, b.y0, 0]]), tp = poly([[b.x0, b.y0, 0], [b.x1, b.y0, 0], [b.x1, b.y1, 0], [b.x0, b.y1, 0]]);
+      var item = { key: b.id, front: path(fr), right: path(rt), top: path(tp), rim: '', well: '', slots: [], box: polyBox(fr.concat(rt, tp)) };
+      if (b.rim) { // a hatched ring on the top, inset a little from the edge
+        var m = 0.3, r = b.rim, o1 = [[b.x0 + m, b.y0 + m], [b.x1 - m, b.y0 + m], [b.x1 - m, b.y1 - m], [b.x0 + m, b.y1 - m]], i1 = [[b.x0 + m + r, b.y0 + m + r], [b.x1 - m - r, b.y0 + m + r], [b.x1 - m - r, b.y1 - m - r], [b.x0 + m + r, b.y1 - m - r]];
+        if (i1[1][0] > i1[0][0] && i1[2][1] > i1[0][1]) item.rim = path(poly(o1.map(function (q) { return [q[0], q[1], 0]; }))) + path(poly(i1.map(function (q) { return [q[0], q[1], 0]; })));
+        else item.rim = path(poly(o1.map(function (q) { return [q[0], q[1], 0]; })));
+      }
+      if (b.well) { var hs = b.well[2] / 2; item.well = path(poly([[b.well[0] - hs, b.well[1] - hs, 0], [b.well[0] + hs, b.well[1] - hs, 0], [b.well[0] + hs, b.well[1] + hs, 0], [b.well[0] - hs, b.well[1] + hs, 0]])); }
+      if (b.slots) for (var r2 = 0; r2 < b.slots.rows; r2++) for (var c2 = 0; c2 < b.slots.cols; c2++) {
+        var sz = b.slots.size, sx0 = b.slots.at[0] + c2 * b.slots.step[0] + 0.5 - sz / 2, sy0 = b.slots.at[1] + r2 * b.slots.step[1] + 0.5 - sz / 2;
+        item.slots.push({ d: path(poly([[sx0, sy0, 0], [sx0 + sz, sy0, 0], [sx0 + sz, sy0 + sz, 0], [sx0, sy0 + sz, 0]])), hot: b.slots.hot.indexOf(r2 * b.slots.cols + c2) >= 0 });
+      }
+      B.boards.push(item);
       B.boardPolys.push(fr, rt, tp);
-      fr.concat(rt, tp).forEach(function (q) { extAdd(B.ext, q[0], q[1]); });
+      grow(fr.concat(rt, tp));
       for (var i = 0; i < b.index; i++) { // the numbers on the front of the board
-        var q = pt(i + 0.5, b.y1, -0.17);
-        B.idx.push({ x: q[0], y: q[1], text: String(i), font: pxi });
+        var q = pt(i + 0.5, b.y1, -th / 2);
+        B.idx.push({ x: q[0], y: q[1], text: String(i), font: pxi, cls: 'b-idx', ls: 0 });
         extAdd(B.ext, q[0] - pxi * 0.45, q[1] - pxi * 0.5); extAdd(B.ext, q[0] + pxi * 0.45, q[1] + pxi * 0.9);
         allObs.push({ x0: q[0] - pxi * 0.45, x1: q[0] + pxi * 0.45, y0: q[1] - pxi * 0.5, y1: q[1] + pxi * 0.9, key: 'idx:' + b.id + ':' + i }); // a tag on the board front keeps clear of the numbers
       }
+      if (b.text) { // words printed on the front face
+        var fs = Math.round(clamp(th * u * 0.56, 9, 17) * 10) / 10, ls = fs * 0.14, qc = pt((b.x0 + b.x1) / 2, b.y1, -th / 2), tw = ms(b.text, fs, 'monoB') + ls * b.text.length, room = (b.x1 - b.x0) * u * SQ;
+        B.idx.push({ x: qc[0], y: qc[1], text: b.text, font: fs, cls: 'b-btx', ls: Math.round(ls * 10) / 10 });
+        if (tw * SQ > room - 6) B.misfits.push('the text "' + b.text + '" does not fit the front of the board ' + b.id);
+        allObs.push({ x0: qc[0] - tw * SQ / 2 - 2, x1: qc[0] + tw * SQ / 2 + 2, y0: qc[1] - tw * 0.25 - fs * 0.7, y1: qc[1] + tw * 0.25 + fs * 0.7, key: 'btx:' + b.id }); // a tag keeps clear of the words
+      }
+    });
+    var boardBy = Object.create(null); sn.boards.forEach(function (b) { boardBy[b.id] = b; });
+    // flows: a flat arrow on the floor between two boards, along the line of their centres
+    sn.flows.forEach(function (f, i) {
+      var A = boardBy[f.from], C = boardBy[f.to], ca = [(A.x0 + A.x1) / 2, (A.y0 + A.y1) / 2], cb = [(C.x0 + C.x1) / 2, (C.y0 + C.y1) / 2], dx = cb[0] - ca[0], dy = cb[1] - ca[1], len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
+      function edgeT(R, c) { var tx = ux ? Math.max((R.x0 - c[0]) / ux, (R.x1 - c[0]) / ux) : 1e9, ty = uy ? Math.max((R.y0 - c[1]) / uy, (R.y1 - c[1]) / uy) : 1e9; return Math.min(tx, ty); } // how far from the centre the ray leaves the rectangle
+      var t0 = edgeT(A, ca) + 0.22, t1 = len - edgeT(C, cb) - 0.22; // distances along the line, from the centre of the first board
+      if (t1 - t0 < 0.6) t1 = t0 + 0.6;
+      var hw = 0.11, hl = 0.42, hh = 0.3, nx = -uy, ny = ux, sa = [ca[0] + ux * t0, ca[1] + uy * t0], sb = [ca[0] + ux * (t1 - hl), ca[1] + uy * (t1 - hl)], tip = [ca[0] + ux * t1, ca[1] + uy * t1];
+      var pts = [[sa[0] + nx * hw, sa[1] + ny * hw], [sb[0] + nx * hw, sb[1] + ny * hw], [sb[0] + nx * hh, sb[1] + ny * hh], tip, [sb[0] - nx * hh, sb[1] - ny * hh], [sb[0] - nx * hw, sb[1] - ny * hw], [sa[0] - nx * hw, sa[1] - ny * hw]];
+      var sp = poly(pts.map(function (q) { return [q[0], q[1], 0]; }));
+      B.flows.push({ key: 'flow:' + i, d: path(sp) }); grow(sp);
     });
     // cubes
     sn.cubes.forEach(function (c) {
-      var s = c.s, h = c.h, a = pt(c.x + 0.1, c.y + 0.1, 0), L = function (x, y, z) { return Pj(u, x, y, z); };
-      var fl = [L(0, s, 0), L(s, s, 0), L(s, s, h), L(0, s, h)], fr = [L(s, 0, 0), L(s, s, 0), L(s, s, h), L(s, 0, h)], ft = [L(0, 0, h), L(s, 0, h), L(s, s, h), L(0, s, h)];
-      var hex = [L(0, s, 0), L(s, s, 0), L(s, 0, 0), L(s, 0, h), L(0, 0, h), L(0, s, h)].map(function (q) { return [a[0] + q[0], a[1] + q[1]]; });
-      var fp = L(s * 0.5, s, h * 0.5), vf = c.value.length > 2 ? 15 * sc : 21 * sc;
-      var vfloor = k.screen === 'phone' ? 9.5 : 11.5, faceW = s * u * SQ;
+      var g = G[c.id], d = g.d, s = c.s, h = c.h, sx = d.sx, a = pt(g.gx, g.gy, g.zz), L = function (x, y, z) { return Pj(u, x, y, z); }, v0 = d.v0, v1 = d.v0 + d.vw;
+      var fl = [L(v0, s, 0), L(v1, s, 0), L(v1, s, h), L(v0, s, h)], fr = [L(sx, 0, 0), L(sx, s, 0), L(sx, s, h), L(sx, 0, h)], ft = [L(v0, 0, h), L(v1, 0, h), L(v1, s, h), L(v0, s, h)];
+      var hx = [L(0, s, 0), L(sx, s, 0), L(sx, 0, 0), L(sx, 0, h), L(0, 0, h), L(0, s, h)], hex = hx.map(function (q) { return [a[0] + q[0], a[1] + q[1]]; });
+      var ps = d.parts.map(function (p) { return { l: path([L(p.x0, s, 0), L(p.x1, s, 0), L(p.x1, s, h), L(p.x0, s, h)]), t: path([L(p.x0, 0, h), L(p.x1, 0, h), L(p.x1, s, h), L(p.x0, s, h)]), dot: L((p.x0 + p.x1) / 2, s * p.dy, h) }; });
+      var fp = L(v0 + d.vw * 0.5, s, h * 0.5), vf = c.value.length > 2 ? 15 * sc : 21 * sc;
+      var vfloor = k.screen === 'phone' ? 9.5 : 11.5, faceW = d.vw * u * SQ;
       if (c.value !== '') vf = Math.min(vf, (faceW - 1) / (0.62 * SQ * c.value.length), (h * u - 2)); // shrinks to fit its face, not below the floor
       vf = Math.round(Math.max(vf, vfloor) * 10) / 10;
-      var item = { key: c.id, x: a[0], y: a[1], op: c.state === 'out' ? 0.32 : 1, state: c.state, faces: { l: path(fl), r: path(fr), t: path(ft) }, v: c.value, vx: fp[0], vy: fp[1], vf: vf };
+      var item = { key: c.id, x: a[0], y: a[1], dp: g.gx + g.gy + (sx + s) / 2 + g.zz * 0.02, g: [g.gx, g.gy], op: 1, state: c.state, mv: c.move, ord: c.order, stk: g.zz > 0.01, nd: c.shape !== 'cube', faces: { l: path(fl), r: path(fr), t: path(ft) }, ps: ps, sd: path(hx), v: c.value, vx: fp[0], vy: fp[1], vf: vf };
       if (c.value !== '' && (ms(c.value, vf, 'monoB') * SQ > faceW + 0.5 || vf > h * u - 1)) B.misfits.push('the value "' + c.value + '" does not fit its cube "' + c.id + '"');
-      B.cubes.push(item); B.hexes[c.id] = hex;
-      hex.forEach(function (q) { extAdd(B.ext, q[0], q[1]); });
+      B.cubes.push(item); B.hexes[c.id] = hex; hexBox[c.id] = polyBox(hex); B.maxOrder = Math.max(B.maxOrder, c.order);
+      grow(hex);
     });
-    // edges: on the ground, between the centres of two cubes
-    sn.edges.forEach(function (e) {
-      var A = cubeBy[e.from], Bq = cubeBy[e.to], p1 = pt(A.x + 0.1 + A.s / 2, A.y + 0.1 + A.s / 2, 0), p2 = pt(Bq.x + 0.1 + Bq.s / 2, Bq.y + 0.1 + Bq.s / 2, 0);
-      B.edges.push({ key: e.from + '-' + e.to, x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1], hot: e.hot });
-      extAdd(B.ext, p1[0], p1[1]); extAdd(B.ext, p2[0], p2[1]);
-    });
-    // arrows between cubes
-    sn.arrows.forEach(function (e) {
-      var A = cubeBy[e.from], Bq = cubeBy[e.to], p1 = pt(A.x + 0.1 + A.s, A.y + 0.1 + A.s / 2, A.h * 0.5625), p2 = pt(Bq.x + 0.05, Bq.y + 0.1 + Bq.s / 2, Bq.h * 0.5625);
-      B.lines.push({ x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1], cls: 'arr', head: true });
-      extAdd(B.ext, p1[0], p1[1]); extAdd(B.ext, p2[0], p2[1]);
-    });
-    // a pill: its box and its text
-    function pill(key, text, acc, cx, cy, own, noExt) {
-      var tw = ms(text, px, 'monoB'), w = tw + padX * 2, P = { key: key, acc: acc, x0: cx - w / 2, x1: cx + w / 2, y0: cy - pillH / 2, y1: cy + pillH / 2, own: own || '' };
-      B.pills.push(P);
-      B.texts.push({ key: key, text: text, cls: acc ? 'bpa' : 'bp', px: px, font: 'monoB', x: cx, cy: cy, anchor: 'middle', own: own || '', box: { x0: cx - tw / 2, x1: cx + tw / 2, y0: cy - lh / 2, y1: cy + lh / 2 } });
+    // a pill: its box and its text. stat: it belongs to the drawing and stays from step to step (no fade with the late layer)
+    function heightOf(text) { var n = String(text).split('\n').length; return n === 1 ? pillH : lh * n + (pillH - lh); } // a pill of two lines is taller
+    function pill(key, text, acc, cx, cy, own, noExt, stat) {
+      var ls = String(text).split('\n'), n = ls.length, hh = heightOf(text), tw = Math.max.apply(null, ls.map(function (t) { return ms(t, px, 'monoB'); })), w = tw + padX * 2, P = { key: key, acc: acc, x0: cx - w / 2, x1: cx + w / 2, y0: cy - hh / 2, y1: cy + hh / 2, own: own || '' };
+      (stat ? B.spills : B.pills).push(P);
+      ls.forEach(function (t, i) {
+        var ty = cy + (i - (n - 1) / 2) * lh, tw1 = ms(t, px, 'monoB');
+        B.texts.push({ key: i ? key + '#' + i : key, text: t, cls: acc ? 'bpa' : 'bp', px: px, font: 'monoB', x: cx, cy: ty, anchor: 'middle', own: own || '', stat: !!stat, box: { x0: cx - tw1 / 2, x1: cx + tw1 / 2, y0: ty - lh / 2, y1: ty + lh / 2 } });
+      });
       if (!noExt) extBox(B.ext, P);
       allObs.push(P);
       return P;
     }
-    function movePill(P, dy) { P.y0 += dy; P.y1 += dy; var t = B.texts.filter(function (x) { return x.key === P.key; })[0]; t.cy += dy; t.box.y0 += dy; t.box.y1 += dy; }
-    function hitsCube(box, pad) { var C = core(); for (var id in B.hexes) if (C.polyHitsBox(B.hexes[id], box, pad)) return id; return null; }
+    function hitsCube(box, pad) { var C = C0(); for (var id in B.hexes) { var hb = hexBox[id]; if (hb.x1 + pad < box.x0 || hb.x0 - pad > box.x1 || hb.y1 + pad < box.y0 || hb.y0 - pad > box.y1) continue; if (C.polyHitsBox(B.hexes[id], box, pad)) return id; } return null; } // the box of a cube is the quick test, the polygon the exact one
     function free(box) { // the nearest reason a box may not stand here: a cube or a pill that is already placed
       if (hitsCube(box, 2)) return false;
       for (var i = 0; i < allObs.length; i++) if (hit(box, allObs[i], 4)) return false;
       return true;
     }
+    // edges: on the ground, between the centres of two cubes. A directed edge stops short of the cubes and ends in a head. A weight stands in the middle.
+    sn.edges.forEach(function (e) {
+      var A = G[e.from], Bq = G[e.to], p1 = pt(A.gx + A.d.sx / 2, A.gy + A.s / 2, 0), p2 = pt(Bq.gx + Bq.d.sx / 2, Bq.gy + Bq.s / 2, 0);
+      var item = { key: e.from + '-' + e.to, x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1], hot: e.hot, cold: e.cold, head: false };
+      if (e.arrow) {
+        var dx = p2[0] - p1[0], dy = p2[1] - p1[1], dl = Math.hypot(dx, dy) || 1, cut = Math.min(u * 0.62, dl * 0.4);
+        item.head = true; item.x2 = p2[0] - dx / dl * cut; item.y2 = p2[1] - dy / dl * cut; item.x1 = p1[0] + dx / dl * cut * 0.35; item.y1 = p1[1] + dy / dl * cut * 0.35;
+      }
+      B.edges.push(item);
+      extAdd(B.ext, p1[0], p1[1]); extAdd(B.ext, p2[0], p2[1]);
+      if (e.weight !== '') pill('wt:' + e.from + '-' + e.to, e.weight, false, (p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2, '', false, true);
+    });
+    // arrows between cubes. A plain cube gives a pointer from the side of one cube to the side of the next. A list node gives it from the dot of its pointer part to the left edge of the next node.
+    sn.arrows.forEach(function (e) {
+      var A = G[e.from], Bq = G[e.to], ca = cubeBy[e.from], cb = cubeBy[e.to], p1, p2;
+      if (ca.shape === 'cube' && cb.shape === 'cube') { p1 = pt(A.gx + A.d.sx, A.gy + A.s / 2, A.h * 0.5625 + A.zz); p2 = pt(Bq.gx - 0.05, Bq.gy + Bq.s / 2, Bq.h * 0.5625 + Bq.zz); }
+      else {
+        var pi = e.back ? 0 : ca.shape === 'dnode' ? 1 : 0, par = A.d.parts[pi], fy = par ? par.dy : 0.5;
+        p1 = par ? dotOf(e.from, pi) : pt(A.gx + A.d.sx, A.gy + A.s * fy, A.top);
+        p2 = e.back ? pt(Bq.gx + Bq.d.sx - 0.02, Bq.gy + Bq.s * fy, Bq.top) : pt(Bq.gx, Bq.gy + Bq.s * fy, Bq.top);
+      }
+      B.lines.push({ x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1], cls: e.quiet ? 'ink' : 'arr', head: true });
+      extAdd(B.ext, p1[0], p1[1]); extAdd(B.ext, p2[0], p2[1]);
+    });
+    // bands: a hatched strip on the floor in front of the cells of a row
+    sn.bands.forEach(function (bd, i) {
+      var y0 = bd.y + 0.97, y1 = bd.y + 1.25, x0 = bd.from + 0.1, x1 = bd.to + 0.9, sp = poly([[x0, y0, 0], [x1, y0, 0], [x1, y1, 0], [x0, y1, 0]]);
+      B.bands.push({ key: 'bnd:' + i, d: path(sp), hot: bd.hot }); grow(sp);
+      if (bd.text) {
+        var an = pt((x0 + x1) / 2, y1, 0), tc = pt((x0 + x1) / 2, y1 + 0.95, -0.35), bw = ms(bd.text, px, 'monoB') + padX * 2, cy = tc[1];
+        for (var s5 = 0; s5 < 80; s5++) { if (free({ x0: tc[0] - bw / 2, x1: tc[0] + bw / 2, y0: cy - pillH / 2, y1: cy + pillH / 2 })) break; cy += 6; }
+        B.lines.push({ x1: an[0], y1: an[1], x2: tc[0], y2: cy - pillH / 2, cls: 'acc2' }); B.dots.push({ x: an[0], y: an[1], r: 3, cls: 'acc' });
+        pill('band:' + i, bd.text, bd.hot, tc[0], cy, '');
+      }
+    });
     // null: a tag at the end of a chain
     if (sn.nul) {
-      var nc = cubeBy[sn.nul], s0 = pt(nc.x + 0.1 + nc.s, nc.y + 0.1 + nc.s / 2, nc.h * 0.5625), e0 = pt(nc.x + 1.9, nc.y + 0.1 + nc.s / 2, nc.h * 0.5625), qn = [e0[0] - 14, e0[1]], nw = ms('null', px, 'monoB') + padX * 2;
+      var nc = cubeBy[sn.nul], ng = G[nc.id], np = ng.d.parts[0], s0 = np ? dotOf(nc.id, 0) : pt(ng.gx + ng.d.sx, ng.gy + ng.s / 2, ng.h * 0.5625 + ng.zz), e0 = np ? [s0[0] + 1.35 * u * SQ, s0[1] + 1.35 * u * 0.5] : pt(nc.x + 1.9, ng.gy + ng.s / 2, ng.h * 0.5625 + ng.zz), qn = [e0[0] - 14, e0[1]], nw = ms('null', px, 'monoB') + padX * 2;
       for (var s4 = 0; s4 < 60; s4++) { if (free({ x0: qn[0] + 5, x1: qn[0] + 5 + nw, y0: qn[1] - pillH / 2, y1: qn[1] + pillH / 2 })) break; qn[0] += 6; } // the tag moves along its arrow until it stands clear of the cubes
       B.lines.push({ x1: s0[0], y1: s0[1], x2: qn[0], y2: qn[1], cls: 'ink', head: true });
       extAdd(B.ext, s0[0], s0[1]); extAdd(B.ext, qn[0], qn[1]);
@@ -273,38 +458,72 @@
     }
     // badges
     sn.badges.forEach(function (b) {
-      var c = cubeBy[b.at], m = pt(c.x + 0.1 + c.s / 2, c.y + 0.1 + c.s / 2, c.h), off = Math.max(c.s * u * 0.5 + bs / 2 + 3, 34 * sc), cy = m[1] - off;
+      var c = cubeBy[b.at], m = topC(b.at, 0.5, 0.5), off = Math.max(c.s * u * 0.5 + bs / 2 + 3, 34 * sc), cy = m[1] - off;
       for (var s3 = 0; s3 < 60; s3++) { if (free({ x0: m[0] - bs / 2, x1: m[0] + bs / 2, y0: cy - bs / 2, y1: cy + bs / 2 })) break; cy -= 6; } // a badge that would stand on a cube or a badge moves up until it is clear
-      var R = { key: 'bdg:' + b.at, x0: m[0] - bs / 2, x1: m[0] + bs / 2, y0: cy - bs / 2, y1: cy + bs / 2, own: c.id };
+      var R = { key: (b.quiet ? 'mrk:' : 'bdg:') + b.at, x0: m[0] - bs / 2, x1: m[0] + bs / 2, y0: cy - bs / 2, y1: cy + bs / 2, own: c.id, q: b.quiet };
       B.badges.push(R); extBox(B.ext, R); allObs.push(R);
-      B.texts.push({ key: R.key, text: b.text, cls: 'bb', px: px, font: 'monoB', x: m[0], cy: cy, anchor: 'middle', own: c.id, box: { x0: m[0] - ms(b.text, px, 'monoB') / 2, x1: m[0] + ms(b.text, px, 'monoB') / 2, y0: cy - lh / 2, y1: cy + lh / 2 } });
+      B.texts.push({ key: R.key, text: b.text, cls: b.quiet ? 'bp' : 'bb', px: px, font: 'monoB', x: m[0], cy: cy, anchor: 'middle', own: c.id, box: { x0: m[0] - ms(b.text, px, 'monoB') / 2, x1: m[0] + ms(b.text, px, 'monoB') / 2, y0: cy - lh / 2, y1: cy + lh / 2 } });
     });
     // pointers: on the board front for a cube on a numbered board, else above the cube
     var above = Object.create(null), ptrs = [];
     sn.pointers.forEach(function (p, i) {
-      var c = cubeBy[p.at], cx = c.x + 0.1 + c.s / 2, cy = c.y + 0.1 + c.s / 2, bd = null;
-      sn.boards.forEach(function (b) { if (!bd && b.index && cx >= b.x0 && cx <= b.x1 && cy >= b.y0 && cy <= b.y1) bd = b; });
-      if (bd) { var d0 = pt(cx, bd.y1, 0), pc = pt(cx, bd.y1 + 1.3, -0.35); ptrs.push({ i: i, p: p, front: true, dot: d0, cx: pc[0], cy: pc[1] }); }
-      else { var top = pt(cx, cy, c.h), L = Math.max(1.5 * u, pillH / 2 + 12); above[c.id] = Math.max(above[c.id] || 0, L); ptrs.push({ i: i, p: p, front: false, dot: top, cx: top[0], cy: top[1] - L }); }
+      var c = cubeBy[p.at], g = G[c.id], cx = g.gx + g.d.sx / 2, cy = g.gy + g.s / 2, bd = null;
+      sn.boards.forEach(function (b) { if (!bd && b.index && g.zz < 0.01 && cx >= b.x0 && cx <= b.x1 && cy >= b.y0 && cy <= b.y1) bd = b; });
+      if (bd) { var d0 = pt(cx, bd.y1, 0), pc = pt(cx, bd.y1 + 1.3, -bd.thick); ptrs.push({ i: i, p: p, front: true, dot: d0, cx: pc[0], cy: pc[1] }); }
+      else { var top = pt(cx, cy, g.top), L = Math.max(1.5 * u, pillH / 2 + 12); above[c.id] = Math.max(above[c.id] || 0, L); ptrs.push({ i: i, p: p, front: false, dot: top, cx: top[0], cy: top[1] - L }); }
     });
     ptrs.forEach(function (q) {
       // a pill that would stand on a cube or on another pill moves along its leader until it is clear: two tags on one cube stand one above the other
       var qw = ms(q.p.text, px, 'monoB') + padX * 2;
       for (var s1 = 0; s1 < 80; s1++) { if (free({ x0: q.cx - qw / 2, x1: q.cx + qw / 2, y0: q.cy - pillH / 2, y1: q.cy + pillH / 2 })) break; q.cy += q.front ? 6 : -6; }
       if (!q.front) above[q.p.at] = Math.max(above[q.p.at] || 0, q.dot[1] - q.cy);
-      B.lines.push({ x1: q.dot[0], y1: q.dot[1], x2: q.cx, y2: q.cy + (q.front ? -pillH / 2 : pillH / 2), cls: 'acc2' });
-      if (q.front) B.dots.push({ x: q.dot[0], y: q.dot[1], r: 3.5, cls: 'acc' });
-      pill('ptr:' + q.i, q.p.text, true, q.cx, q.cy, q.p.at);
+      B.lines.push({ x1: q.dot[0], y1: q.dot[1], x2: q.cx, y2: q.cy + (q.front ? -pillH / 2 : pillH / 2), cls: q.p.quiet ? 'ink1' : 'acc2' });
+      if (q.front) B.dots.push({ x: q.dot[0], y: q.dot[1], r: 3.5, cls: q.p.quiet ? 'ink' : 'acc' });
+      pill('ptr:' + q.i, q.p.text, !q.p.quiet, q.cx, q.cy, q.p.at);
+    });
+    // groups: a dashed box (top outline and the two side edges) round some cubes, with a title
+    var glab = [];
+    sn.groups.forEach(function (gr, i) {
+      var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, zb = 1e9, zt = -1e9, pad = 0.14;
+      gr.of.forEach(function (id) { var g = G[id]; x0 = Math.min(x0, g.gx); y0 = Math.min(y0, g.gy); x1 = Math.max(x1, g.gx + g.d.sx); y1 = Math.max(y1, g.gy + g.s); zb = Math.min(zb, g.zz); zt = Math.max(zt, g.top); });
+      x0 -= pad; y0 -= pad; x1 += pad; y1 += pad; zt = gr.height ? Math.max(zt, gr.height * LEVEL) : zt + 0.3;
+      var T = [pt(x0, y0, zt), pt(x1, y0, zt), pt(x1, y1, zt), pt(x0, y1, zt)];
+      for (var j = 0; j < 4; j++) { var p1 = T[j], p2 = T[(j + 1) % 4]; B.lines.push({ x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1], cls: 'dash' }); }
+      var lb = pt(x0, y1, zb), rb = pt(x1, y0, zb);
+      B.lines.push({ x1: T[3][0], y1: T[3][1], x2: lb[0], y2: lb[1], cls: 'dash' }, { x1: T[1][0], y1: T[1][1], x2: rb[0], y2: rb[1], cls: 'dash' });
+      if (gr.label) glab.push({ key: 'grp:' + i, text: gr.label, at: T[3], side: 'left', hot: false, own: gr.of[0] });
+    });
+    // labels: a pill and a leader on a cube or on a point of the floor. The pill moves out along its leader until it is clear.
+    var labs = sn.labels.map(function (lb, i) {
+      var an;
+      if (Array.isArray(lb.at)) an = pt(lb.at[0], lb.at[1], lb.at[2]);
+      else { var g = G[lb.at]; an = lb.side === 'left' ? pt(g.gx, g.gy + g.s, g.zz + g.h / 2) : lb.side === 'right' ? pt(g.gx + g.d.sx, g.gy, g.zz + g.h / 2) : lb.side === 'bottom' ? pt(g.gx + g.d.sx, g.gy + g.s, g.zz) : pt(g.gx + g.d.sx / 2, g.gy + g.s / 2, g.top); }
+      return { key: 'lab:' + i, text: lb.text, at: an, side: lb.side, hot: lb.hot, own: Array.isArray(lb.at) ? '' : lb.at };
+    }).concat(glab);
+    labs.forEach(function (lb) {
+      var ph = heightOf(lb.text), w = Math.max.apply(null, lb.text.split('\n').map(function (t) { return ms(t, px, 'monoB'); })) + padX * 2, dir = { left: [-1, 0], right: [1, 0], top: [0, -1], bottom: [0, 1] }[lb.side], horiz = dir[0] !== 0, cx, cy, box, j;
+      // the nearest free spot: out along the leader, or a little along the side. A pill that cannot stand clear stays where it first stood.
+      for (j = 0; j < SPOTS.length; j++) {
+        var ex = 18 + SPOTS[j][0], al = SPOTS[j][1];
+        cx = lb.at[0] + (horiz ? dir[0] * (ex + w / 2) : al); cy = lb.at[1] + (horiz ? al : dir[1] * (ex + ph / 2));
+        box = { x0: cx - w / 2, x1: cx + w / 2, y0: cy - ph / 2, y1: cy + ph / 2 };
+        if (free(box)) break;
+      }
+      if (j === SPOTS.length) { cx = lb.at[0] + (horiz ? dir[0] * (18 + w / 2) : 0); cy = lb.at[1] + (horiz ? 0 : dir[1] * (18 + ph / 2)); }
+      var ex2 = horiz ? cx - dir[0] * w / 2 : cx + Math.max(-w / 2 + 6, Math.min(w / 2 - 6, lb.at[0] - cx)), ey = horiz ? cy : cy - dir[1] * ph / 2;
+      B.lines.push({ x1: lb.at[0], y1: lb.at[1], x2: ex2, y2: ey, cls: lb.hot ? 'acc2' : 'ink1' });
+      B.dots.push({ x: lb.at[0], y: lb.at[1], r: 3.2, cls: lb.hot ? 'acc' : 'ink' });
+      pill(lb.key, lb.text, lb.hot, cx, cy, lb.own);
     });
     // callout: one pill with a leader
     if (sn.callout) {
-      var cc = cubeBy[sn.callout.at], ct = pt(cc.x + 0.1 + cc.s / 2, cc.y + 0.1 + cc.s / 2, cc.h), CL = Math.max(2.2 * u, pillH / 2 + 12);
-      if (above[cc.id]) CL = Math.max(CL, above[cc.id] + pillH + 8);
+      var cat = sn.callout.at, cpt = Array.isArray(cat), cc = cpt ? null : cubeBy[cat], ct = cpt ? pt(cat[0], cat[1], cat[2]) : topC(cc.id, 0.5, 0.5), CL = Math.max(2.2 * u, pillH / 2 + 12);
+      if (cc && above[cc.id]) CL = Math.max(CL, above[cc.id] + pillH + 8);
       var cw3 = ms(sn.callout.text, px, 'monoB') + padX * 2;
       for (var s2 = 0; s2 < 80; s2++) { if (free({ x0: ct[0] - cw3 / 2, x1: ct[0] + cw3 / 2, y0: ct[1] - CL - pillH / 2, y1: ct[1] - CL + pillH / 2 })) break; CL += 6; }
       B.lines.push({ x1: ct[0], y1: ct[1], x2: ct[0], y2: ct[1] - CL + pillH / 2, cls: 'ink1' });
       B.dots.push({ x: ct[0], y: ct[1], r: 3, cls: 'ink' });
-      pill('callout', sn.callout.text, sn.callout.hot, ct[0], ct[1] - CL, cc.id);
+      pill('callout', sn.callout.text, sn.callout.hot, ct[0], ct[1] - CL, cc ? cc.id : '');
     }
     // the tag of the lesson: top left of the drawing, kept clear of everything
     if (sn.tag) {
@@ -317,7 +536,7 @@
     // board labels: a pill and a count under the front of the board. A label that would stand on a cube or a pill moves down until it is clear.
     sn.boards.forEach(function (b) {
       if (!b.label) return;
-      var lw = ms(b.label, px, 'monoB') + padX * 2, nw2 = b.note ? ms(b.note, pxn, 'mono') : 0, lc = pt((b.x0 + b.x1) / 2, b.y1 + 0.9, -0.35), top = lc[1] + 2, cy = top + pillH / 2, noteCy = top + pillH + 6 + Math.round(pxn * 1.3) / 2;
+      var lw = ms(b.label, px, 'monoB') + padX * 2, nw2 = b.note ? ms(b.note, pxn, 'mono') : 0, lc = pt((b.x0 + b.x1) / 2, b.y1 + 0.9, -b.thick), top = lc[1] + 2, cy = top + pillH / 2, noteCy = top + pillH + 6 + Math.round(pxn * 1.3) / 2;
       var wide = Math.max(lw, nw2), nh0 = Math.round(pxn * 1.3), moved = 0, shift = 0, cands = [], dxs = [0], q0;
       for (q0 = 8; q0 <= Math.max(48, wide); q0 += 8) dxs.push(-q0, q0);
       for (var dy0 = 0; dy0 <= 150; dy0 += 6) dxs.forEach(function (dx) { cands.push([dx, dy0, Math.abs(dx) * 0.7 + dy0]); });
@@ -373,8 +592,8 @@
     var res = { mode: 'iso', layouts: {} }, sc = S.sc;
     S.r1.B.forEach(function (B, i) {
       var L = {
-        type: 'board', step: steps[i].si, run: run.from, mode: 'iso', size: 'u' + Math.round(U0 * sc), bars: [], lines: [], texts: B.texts, dropped: [], minBar: 0, area: area, W: o.W, H: o.H, scr: o.screen, used: S.used, need: o.top + S.used + o.bottom, first: null, dur: DUR,
-        G: { sc: sc, u: U0 * sc, ox: S.dx, oy: S.dy, px: B.px, pillH: B.pillH }, boards: B.boards, idx: B.idx, edges: B.edges, cubes: B.cubes, late: { lines: B.lines, dots: B.dots, pills: B.pills, badges: B.badges }, hexes: B.hexes, misfits: B.misfits
+        type: 'board', step: steps[i].si, run: run.from, mode: 'iso', size: 'u' + Math.round(U0 * sc), bars: [], lines: [], texts: B.texts, dropped: [], minBar: 0, area: area, W: o.W, H: o.H, scr: o.screen, used: S.used, need: o.top + S.used + o.bottom, first: null, dur: MOVE + B.maxOrder * SLOT, maxOrder: B.maxOrder,
+        G: { sc: sc, u: U0 * sc, ox: S.dx, oy: S.dy, px: B.px, pillH: B.pillH }, boards: B.boards, idx: B.idx, edges: B.edges, flows: B.flows, bands: B.bands, cubes: B.cubes, late: { lines: B.lines, dots: B.dots, pills: B.pills, badges: B.badges }, stat: { pills: B.spills }, hexes: B.hexes, misfits: B.misfits
       };
       L.problems = problems(L, area); L.fits = !L.problems.length;
       res.layouts[steps[i].si] = L;
@@ -383,12 +602,12 @@
   }
   // Does the goal pill of a step stand on a cube, a board or another pill?
   function goalHits(B) {
-    var g = null, C = core(), i;
-    B.pills.forEach(function (p) { if (p.key === 'goal') g = p; });
+    var g = null, C = core(), i, pl = B.pills.concat(B.spills);
+    pl.forEach(function (p) { if (p.key === 'goal') g = p; });
     if (!g) return false;
     for (var id in B.hexes) if (C.polyHitsBox(B.hexes[id], g, 4)) return true;
     for (i = 0; i < B.boardPolys.length; i++) if (C.polyHitsBox(B.boardPolys[i], g, 4)) return true;
-    for (i = 0; i < B.pills.length; i++) if (B.pills[i] !== g && hit(g, B.pills[i], 4)) return true;
+    for (i = 0; i < pl.length; i++) if (pl[i] !== g && hit(g, pl[i], 4)) return true;
     for (i = 0; i < B.badges.length; i++) if (hit(g, B.badges[i], 4)) return true;
     return false;
   }
@@ -406,12 +625,12 @@
     function inside(b, what) { if (b.x0 < area.x0 - eps || b.x1 > area.x1 + eps || b.y0 < area.y0 - eps || b.y1 > area.y1 + eps) out.push(what + ' is outside the stage'); }
     L.misfits.forEach(function (m) { out.push(m); });
     L.texts.forEach(function (t) { inside(t.box, '"' + t.text + '"'); });
-    L.late.pills.forEach(function (p) { inside(p, 'the pill "' + textOf(L, p.key) + '"'); });
+    L.late.pills.concat(L.stat.pills).forEach(function (p) { inside(p, 'the pill "' + textOf(L, p.key) + '"'); });
     L.late.badges.forEach(function (p) { inside(p, 'the badge "' + textOf(L, p.key) + '"'); });
     L.boards.forEach(function (b) { inside(b.box, 'the board ' + b.key); });
     Object.keys(L.hexes).forEach(function (id) { var e = polyBox(L.hexes[id]); inside(e, 'the cube "' + id + '"'); });
     L.idx.forEach(function (d) { inside({ x0: d.x - d.font * 0.45, x1: d.x + d.font * 0.45, y0: d.y - d.font * 0.5, y1: d.y + d.font * 0.9 }, 'the number ' + d.text); });
-    var boxes = L.late.pills.concat(L.late.badges);
+    var boxes = L.late.pills.concat(L.late.badges, L.stat.pills);
     for (i = 0; i < boxes.length; i++) {
       for (j = i + 1; j < boxes.length; j++) if (hit(boxes[i], boxes[j], 0)) out.push('"' + textOf(L, boxes[i].key) + '" overlaps "' + textOf(L, boxes[j].key) + '"');
       for (var id in L.hexes) if (C.polyHitsBox(L.hexes[id], boxes[i], 0)) out.push('"' + textOf(L, boxes[i].key) + '" covers the cube "' + id + '"');
@@ -423,46 +642,61 @@
 
   /* ---------- motion ---------- */
   var EMPTYF = { kind: 'board', bars: [], texts: [], lines: [], g: null };
+  // One cube as the view draws it. The same list of fields for a rest frame and a frame in motion, so the end of a move equals the rest frame.
+  function cubeOut(n, x, y, op, state, lift) {
+    var sd = (n.stk ? 4 : 0) + lift, so = Math.max(n.stk ? 0.85 : 0, Math.min(0.5, lift / 20));
+    return { key: n.key, x: x, y: y, dp: n.dp, op: op, state: state, nd: n.nd, faces: n.faces, ps: n.ps, sd: n.sd, sy: sd, so: so, v: n.v, vx: n.vx, vy: n.vy, vf: n.vf };
+  }
   function gOf(L, over) {
     var g = {
-      op: 1, baseOp: 1, lateOp: 1, boards: L.boards, idx: L.idx, edges: L.edges,
-      cubes: L.cubes.map(function (c) { return { key: c.key, x: c.x, y: c.y, op: c.op, state: c.state, faces: c.faces, v: c.v, vx: c.vx, vy: c.vy, vf: c.vf }; }),
+      op: 1, baseOp: 1, lateOp: 1, boards: L.boards, idx: L.idx, edges: L.edges, flows: L.flows, bands: L.bands, stat: L.stat.pills,
+      cubes: L.cubes.map(function (c) { return cubeOut(c, c.x, c.y, c.op, c.state, 0); }),
       late: { lines: L.late.lines, dots: L.late.dots, pills: L.late.pills, badges: L.late.badges }
     };
     return Object.assign(g, over || {});
   }
-  function sortCubes(cs) { return cs.sort(function (a, b) { return a.y - b.y || a.x - b.x; }); }
-  function textsOf(L, op) { return L.texts.map(function (t) { return { key: t.key, text: t.text, cls: t.cls, px: t.px, x: t.x, cy: t.cy, anchor: t.anchor, own: t.own, op: op, font: t.font }; }); }
+  function sortCubes(cs) { return cs.sort(function (a, b) { return a.dp - b.dp || a.y - b.y || a.x - b.x; }); }
+  function textsOf(L, op, sop) { return L.texts.map(function (t) { return { key: t.key, text: t.text, cls: t.cls, px: t.px, x: t.x, cy: t.cy, anchor: t.anchor, own: t.own, op: t.stat ? sop : op, font: t.font }; }); }
   function frameOf(L) {
     if (!L) return EMPTYF;
     var g = gOf(L); sortCubes(g.cubes);
-    return { kind: 'board', bars: [], lines: [], texts: textsOf(L, 1), g: g };
+    return { kind: 'board', bars: [], lines: [], texts: textsOf(L, 1, 1), g: g };
   }
   function scaled(f, k) { // the whole drawing at opacity k
     return { kind: 'board', bars: [], lines: [], texts: f.texts.map(function (t) { return Object.assign({}, t, { op: t.op * k }); }), g: f.g && Object.assign({}, f.g, { op: k }) };
   }
   // The frame between layout a and layout b of one run. p moves things (eased), raw is the plain progress that times the rest.
-  // A cube that stays slides to its new place. A new cube drops in and fades in. A cube that goes fades out where it stood.
-  // The arrows, pills and badges of the old step go at once, and those of the new step fade in over the second half. a is null on entry.
+  // A cube that stays slides to its new place (or lifts, arcs over and lands, when its "move" is "arc"). A new cube drops in and fades in. A cube that goes lifts off and fades out.
+  // When some cube has an "order", the moves play one after another: the step lasts longer, and each cube moves in its own slot.
+  // The arrows, pills and badges of the old step go at once, and those of the new step fade in after the last move. a is null on entry.
   function interp(a, b, p, raw) {
     if (!b) return EMPTYF;
     if (a && a.run !== b.run) return raw < 0.4 ? scaled(frameOf(a), 1 - raw / 0.4) : scaled(frameOf(b), clamp01((raw - 0.4) / 0.6));
-    var lateOp = clamp01((raw - 0.5) / 0.5), drop = 30 * (b.G ? clamp(b.G.sc, 0.6, 1.3) : 1);
+    var mo = b.maxOrder || 0, total = MOVE + mo * SLOT, u = b.G ? b.G.u : U0;
+    var lateOp = clamp01((raw * total - (mo * SLOT + MOVE * 0.5)) / (MOVE * 0.5)), drop = b.G ? Math.max(30 * clamp(b.G.sc, 0.6, 1.3), 1.25 * u) : 30;
+    function slot(order) { return mo ? clamp01((raw * total - order * SLOT) / MOVE) : raw; } // the plain progress of one cube
+    function ease(order) { return mo ? easeIO(slot(order)) : p; }
     var ca = a ? byKey(a.cubes, 'key') : Object.create(null), cb = byKey(b.cubes, 'key'), cubes = [];
     b.cubes.forEach(function (n) {
-      var o = ca[n.key];
-      if (o) cubes.push({ key: n.key, x: lerp(o.x, n.x, p), y: lerp(o.y, n.y, p), op: lerp(o.op, n.op, p), state: raw < 0.5 ? o.state : n.state, faces: n.faces, v: n.v, vx: n.vx, vy: n.vy, vf: n.vf });
-      else cubes.push({ key: n.key, x: n.x, y: n.y - drop * (1 - p), op: clamp01(p / 0.75) * n.op, state: n.state, faces: n.faces, v: n.v, vx: n.vx, vy: n.vy, vf: n.vf });
+      var o = ca[n.key], q = ease(n.ord);
+      if (o) {
+        var x = lerp(o.x, n.x, q), y = lerp(o.y, n.y, q), lift = 0, moved = Math.abs(o.x - n.x) + Math.abs(o.y - n.y) > 0.5;
+        if (n.mv === 'arc' && moved && q > 0 && q < 1) {
+          var dgx = n.g[0] - o.g[0], dgy = n.g[1] - o.g[1], dl = Math.hypot(dgx, dgy), s = Math.sin(Math.PI * q), off = Pj(u, dl ? -dgy / dl * 0.6 * s : 0, dl ? dgx / dl * 0.6 * s : 0, LIFT * s);
+          x += off[0]; y += off[1]; lift = LIFT * s * u;
+        }
+        cubes.push(cubeOut(n, x, y, lerp(o.op, n.op, q), slot(n.ord) < 0.5 ? o.state : n.state, lift));
+      } else cubes.push(cubeOut(n, n.x, n.y - drop * (1 - q), clamp01(q / 0.75) * n.op, n.state, 0));
     });
-    if (a) a.cubes.forEach(function (o) { if (!cb[o.key]) cubes.push({ key: o.key, x: o.x, y: o.y, op: o.op * (1 - clamp01(p / 0.7)), state: o.state, faces: o.faces, v: o.v, vx: o.vx, vy: o.vy, vf: o.vf }); });
+    if (a) a.cubes.forEach(function (o) { if (!cb[o.key]) cubes.push(cubeOut(o, o.x, o.y - drop * 0.5 * clamp01(p / 0.7), o.op * (1 - clamp01(p / 0.7)), o.state, 0)); });
     var g = gOf(b, { cubes: sortCubes(cubes), lateOp: lateOp, baseOp: a ? 1 : clamp01(raw / 0.3) });
-    return { kind: 'board', bars: [], lines: [], texts: textsOf(b, lateOp), g: g };
+    return { kind: 'board', bars: [], lines: [], texts: textsOf(b, lateOp, a ? 1 : clamp01(raw / 0.3)), g: g };
   }
 
   /* ---------- text alternative ---------- */
   function describe(sn) {
     var out = ['Isometric board of ' + sn.cubes.length + ' cube' + (sn.cubes.length === 1 ? '' : 's') + '.'];
-    sn.boards.forEach(function (b) { if (b.label) out.push('Stack ' + b.label + (b.note ? ': ' + b.note : '') + '.'); });
+    sn.boards.forEach(function (b) { if (b.label) out.push('Stack ' + b.label + (b.note ? ': ' + b.note : '') + '.'); else if (b.text) out.push('Board ' + b.text + '.'); });
     var by = Object.create(null); sn.cubes.forEach(function (c) { by[c.id] = c; });
     function name(c) { return c.value !== '' ? 'the cube ' + c.value : 'cube ' + c.id; }
     var withValue = sn.cubes.filter(function (c) { return c.value !== ''; });
@@ -471,12 +705,15 @@
       var hot = sn.cubes.filter(function (c) { return c.state === 'hot'; }).length;
       if (hot) out.push(hot + ' of them are highlighted.');
     }
-    if (sn.edges.length) out.push('Edges: ' + sn.edges.map(function (e) { return e.from + ' to ' + e.to + (e.hot ? ' (highlighted)' : ''); }).join(', ') + '.');
-    if (sn.arrows.length) out.push('Pointers between cubes: ' + sn.arrows.map(function (e) { return name(by[e.from]) + ' points to ' + name(by[e.to]); }).join(', ') + '.');
+    if (sn.edges.length) out.push('Edges: ' + sn.edges.map(function (e) { return e.from + (e.arrow ? ' to ' : ' - ') + e.to + (e.weight !== '' ? ' (' + e.weight + ')' : '') + (e.hot ? ' (highlighted)' : ''); }).join(', ') + '.');
+    if (sn.arrows.length) out.push('Pointers between cubes: ' + sn.arrows.map(function (e) { return name(by[e.from]) + ' points ' + (e.back ? 'back ' : '') + 'to ' + name(by[e.to]); }).join(', ') + '.');
     if (sn.nul) out.push(name(by[sn.nul]) + ' points to null.');
     sn.pointers.forEach(function (p) { out.push('Tag "' + p.text + '" is on ' + name(by[p.at]) + '.'); });
-    if (sn.callout) out.push('Callout on ' + name(by[sn.callout.at]) + ': ' + sn.callout.text + '.');
-    if (sn.badges.length) out.push('Badges: ' + sn.badges.map(function (b) { return b.at + ' ' + b.text; }).join(', ') + '.');
+    sn.labels.forEach(function (p) { out.push('Label "' + p.text.replace(/\n/g, ' ') + '"' + (typeof p.at === 'string' ? ' on ' + name(by[p.at]) : '') + '.'); });
+    sn.groups.forEach(function (p) { out.push('A box round ' + p.of.length + ' cube' + (p.of.length === 1 ? '' : 's') + (p.label ? ': ' + p.label : '') + '.'); });
+    sn.bands.forEach(function (p) { out.push('Range from cell ' + p.from + ' to cell ' + p.to + (p.text ? ': ' + p.text : '') + '.'); });
+    if (sn.callout) out.push('Callout' + (typeof sn.callout.at === 'string' ? ' on ' + name(by[sn.callout.at]) : '') + ': ' + sn.callout.text + '.');
+    [['Badges', false], ['Marks', true]].forEach(function (d) { var l = sn.badges.filter(function (b) { return b.quiet === d[1]; }); if (l.length) out.push(d[0] + ': ' + l.map(function (b) { return b.at + ' ' + b.text; }).join(', ') + '.'); });
     if (sn.tag) out.push(sn.tag + '.');
     if (sn.goal) out.push('Goal: ' + sn.goal + '.');
     return out.join(' ').replace(/\.\./g, '.');
