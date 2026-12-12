@@ -28,11 +28,11 @@
     {
       "title": "What is a stack?",
       "tag": "Concept",
-      "body": "A stack is a pile. You can add to the top and take from the top, and that is all.\n\nSo the last item you put on is the first one you get back. That is LIFO: last in, first out.",
+      "body": "A stack is a pile of items. You may only add at the top and remove from the top.\n\nThe item you added last is therefore the first to come back. People call this LIFO, short for last in, first out.",
       "callout": {
         "kind": "idea",
         "title": "Picture it",
-        "text": "A pile of plates. Nobody pulls one out from the middle."
+        "text": "Plates in a cupboard. You take the top plate and never one from the middle."
       },
       "stage": {
         "type": "board",
@@ -196,11 +196,11 @@
     {
       "title": "Push",
       "tag": "Operation",
-      "body": "push(x) puts a new item on top. Here 40 leaves the input plate and lands on the pile.\n\nNothing underneath has to move, so a push costs the same whether the stack holds three items or three million.",
+      "body": "push(x) adds item x to the top. Here the 40 moves from the input plate onto the pile.\n\nThe items below stay where they are. A push takes the same effort for a stack of three items and a stack of three million.",
       "callout": {
         "kind": "tip",
         "title": "Cost",
-        "text": "O(1): one step, however tall the stack is."
+        "text": "O(1). A push is one step at any height."
       },
       "stage": {
         "type": "board",
@@ -374,11 +374,11 @@
     {
       "title": "Top",
       "tag": "Operation",
-      "body": "top() tells you what is on top without taking it off. You will also see it called peek.\n\nThe stack is exactly as it was afterwards.",
+      "body": "top() reports the item on top and leaves it there. Some books call it peek.\n\nThe stack is the same after the call as before.",
       "callout": {
         "kind": "tip",
         "title": "Cost",
-        "text": "O(1): the top is always in the same place."
+        "text": "O(1). The top is always at one known spot."
       },
       "stage": {
         "type": "board",
@@ -500,7 +500,7 @@
         ],
         "callout": {
           "at": "b40",
-          "text": "top() → 40"
+          "text": "top() returns 40"
         }
       },
       "code": [
@@ -555,11 +555,11 @@
     {
       "title": "Pop",
       "tag": "Operation",
-      "body": "pop() removes the top item and hands it back. It is the only way to take anything out of a stack.\n\n40 was the last block in, so it is the first one out.",
+      "body": "pop() takes the top item off the stack and returns it. A stack gives no other way to remove an item.\n\nThe 40 went on last, so it comes off first.",
       "callout": {
         "kind": "warn",
         "title": "Watch out",
-        "text": "Popping an empty stack is an error. Check empty() first."
+        "text": "Calling pop() on an empty stack fails. Test empty() before you pop."
       },
       "stage": {
         "type": "board",
@@ -681,7 +681,7 @@
         ],
         "callout": {
           "at": "b40",
-          "text": "pop() → 40"
+          "text": "pop() returns 40"
         }
       },
       "code": [
@@ -738,11 +738,11 @@
     {
       "title": "Last in, first out",
       "tag": "Idea",
-      "body": "Pop again and 30 comes out. The blocks went in as 10, 20, 30, 40 and they are leaving as 40, 30, and so on.\n\nA stack always gives things back in the reverse of the order they arrived.",
+      "body": "Pop again and 30 comes off. The blocks went in as 10, 20, 30, 40. They come out as 40, 30, and so on.\n\nThe output order is always the reverse of the input order.",
       "callout": {
         "kind": "idea",
         "title": "Notice",
-        "text": "To reach 10 at the bottom, everything above it has to come off first."
+        "text": "10 is at the bottom, so every item above it must leave first."
       },
       "stage": {
         "type": "board",
@@ -863,7 +863,7 @@
         ],
         "callout": {
           "at": "b30",
-          "text": "pop() → 30"
+          "text": "pop() returns 30"
         }
       },
       "code": [
@@ -920,11 +920,11 @@
     {
       "title": "Where you meet them",
       "tag": "In practice",
-      "body": "Each time a function calls another, the computer pushes a frame onto the call stack. When the function returns, its frame is popped and the caller carries on.\n\nUndo history and the Back button of a browser work the same way.",
+      "body": "When a function calls another function, the computer pushes a frame onto the call stack. When the called function returns, the machine pops that frame and the caller resumes.\n\nAn undo history and the Back button of a browser use the same idea.",
       "callout": {
         "kind": "idea",
-        "title": "By the way",
-        "text": "Stack overflow is this stack running out of room, usually from recursion that never stops."
+        "title": "Side note",
+        "text": "A stack overflow means the call stack has run out of space. A recursion with no stopping point usually causes it."
       },
       "stage": {
         "type": "board",

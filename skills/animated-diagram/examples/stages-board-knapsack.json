@@ -26,7 +26,7 @@
     {
       "title": "What to pack",
       "tag": "Problem",
-      "body": "A bag holds 5 kg. There are three items, each with a weight and a value. Each item can be taken once or left behind. Which choice is worth the most?\n\nTrying every combination doubles with each item. So ask a smaller question many times: the best value from the first few items, in a bag of a given size. The table has one cell for each answer.\n\nWith no items, the answer is 0 for every size.",
+      "body": "A bag can carry 5 kg. Three items are on offer, each with a weight and a value. Each item goes in once or stays out. Which choice has the highest total value?\n\nTesting every combination is hopeless, because the count doubles with each extra item. So solve many small cases instead. Each case asks for the best value using only the first few items and a bag of one given size. Each case gets a cell in the table.\n\nWith no items, every bag size is worth 0.",
       "stage": {
         "type": "board",
         "unit": "table",
@@ -169,7 +169,7 @@
     {
       "title": "One item",
       "tag": "Fill",
-      "body": "Now allow item A, 2 kg and worth 3. In a bag of 0 or 1 kg it does not fit, so the best is still 0.\n\nFrom 2 kg upward it fits, and taking it beats taking nothing. So the row reads 3 from there on.",
+      "body": "Now item A may be used. It weighs 2 kg and is worth 3. A bag of 0 or 1 kg is too small, so those cells stay at 0.\n\nFrom 2 kg on, A fits and 3 beats 0. So every cell from there on holds 3.",
       "stage": {
         "type": "board",
         "unit": "table",
@@ -366,7 +366,7 @@
     {
       "title": "Take it or leave it",
       "tag": "Decision",
-      "body": "Add item B, 3 kg and worth 4, and look at the 5 kg bag. There are two choices.\n\nLeave B: the answer is the cell above, 3. Take B: that is 4, plus the best value that fits in the 2 kg left over. The row above already knows it: 3.\n\n4 + 3 = 7 beats 3. Every cell of the table comes from this same comparison.",
+      "body": "Next comes item B, 3 kg and worth 4. Look at the cell for the 5 kg bag. It has two options.\n\nSkip B and keep the value above it, which is 3. Take B and earn 4, plus the best value for the 2 kg that remain. The row above gives that as 3.\n\nThe total 4 + 3 = 7 is larger than 3, so 7 wins. Every cell in the table is decided by a comparison like this one.",
       "stage": {
         "type": "board",
         "unit": "table",
@@ -615,11 +615,11 @@
     {
       "title": "The last row",
       "tag": "Fill",
-      "body": "Item C weighs 4 kg and is worth 5. In the 5 kg bag, taking it leaves 1 kg, and the best value for 1 kg is 0. So taking it gives 5. Leaving it keeps the 7 from above.\n\n7 wins. The bottom right cell is the answer to the whole problem.",
+      "body": "Now C, which weighs 4 kg and is worth 5. Put it in the 5 kg bag and 1 kg is left, which holds nothing of value. That route totals 5. Leaving C out totals 7, copied from above.\n\n7 is the bigger total. The cell in the bottom right corner is the answer to the whole problem.",
       "callout": {
         "kind": "tip",
         "title": "Notice",
-        "text": "Each row reads only the row above it."
+        "text": "To fill a row, you need only the one before."
       },
       "stage": {
         "type": "board",
@@ -902,7 +902,7 @@
     {
       "title": "Which items, though?",
       "tag": "Trace back",
-      "body": "The table gives the value, not the items. To find the items, walk back from the answer. If a cell equals the cell above it, that item was left. If not, it was taken: go up one row and left by its weight.\n\n7 equals the 7 above it, so C was left. That 7 differs from the 3 above it, so B was taken, leaving 2 kg. And 3 differs from 0, so A was taken.",
+      "body": "The table holds a value, not a list of items. To recover the items, start at the answer and walk back. When a cell matches the cell above it, that item stayed out. When it differs, the item went in. Then step up a row and left by the weight of the item.\n\nHere 7 matches the 7 above, so C stayed out. Next, 7 differs from the 3 above, so B went in and 2 kg remain. Last, 3 differs from 0, so A went in.",
       "stage": {
         "type": "board",
         "unit": "table",
@@ -1173,7 +1173,7 @@
         ],
         "callout": {
           "at": "c12",
-          "text": "pack A and B",
+          "text": "take A and B",
           "hot": true
         }
       },
@@ -1205,11 +1205,11 @@
     {
       "title": "What it cost",
       "tag": "Result",
-      "body": "Three items and six bag sizes make 24 cells, and each cell is one comparison. With 100 items and a 1,000 kg bag it is 100,000 cells. Trying every combination would never finish.\n\nThis shape, a table over how much of the input and how much room, turns up in budgeting, cutting stock and scheduling.",
+      "body": "With three items and six bag sizes the table has 24 cells, and each cell costs one comparison. With 100 items and a 1,000 kg bag it has 100,000 cells. Trying every combination would never end.\n\nThe same table design fits any problem with a limited budget, such as buying within a price cap or cutting stock to length.",
       "callout": {
         "kind": "tip",
         "title": "Cost",
-        "text": "O(items x capacity) in time and space. One row of space if only the value is wanted."
+        "text": "Time and space are both O(items x capacity). Keeping one row cuts the space if you only need the value."
       },
       "stage": {
         "type": "board",

@@ -25,11 +25,11 @@
     {
       "title": "One node, two children",
       "tag": "Concept",
-      "body": "A linked-list node points at one other node. Give a node two pointers, left and right, and the list becomes a tree.\n\nA is the root. Nothing points at it. B and C are its children, and A is their parent.",
+      "body": "Take a linked-list node and give it two pointers instead of one. Call them left and right. The list now branches, and the structure is a tree.\n\nA is the root, the top node, and nothing points to it. B and C hang below it as its children. A is the parent of both.",
       "callout": {
         "kind": "idea",
-        "title": "Picture it",
-        "text": "A family tree with the oldest ancestor at the top."
+        "title": "Think of",
+        "text": "A family tree. The oldest ancestor sits at the top."
       },
       "stage": {
         "type": "board",
@@ -66,7 +66,7 @@
         ],
         "callout": {
           "at": "a",
-          "text": "the root",
+          "text": "root node",
           "hot": true
         }
       },
@@ -83,12 +83,12 @@
         },
         {
           "label": "Leaves",
-          "note": "no children",
+          "note": "leaf nodes",
           "value": 2
         },
         {
           "label": "Height",
-          "note": "longest way down",
+          "note": "deepest path",
           "value": 1
         }
       ]
@@ -96,7 +96,7 @@
     {
       "title": "It keeps branching",
       "tag": "Concept",
-      "body": "Each child can have two children of its own, and so on down.\n\nA node with no children is a leaf. D, E, F and G are the leaves here. Every path down from the root ends at one.",
+      "body": "Every child may have two children of its own, and this goes on down the tree.\n\nA node with no children is a leaf. In this tree D, E, F and G are leaves. Any walk down from the root finishes on one of them.",
       "stage": {
         "type": "board",
         "unit": "tree7",
@@ -176,7 +176,7 @@
         ],
         "callout": {
           "at": "d",
-          "text": "a leaf",
+          "text": "leaf",
           "hot": true
         }
       },
@@ -187,12 +187,12 @@
         },
         {
           "label": "Leaves",
-          "note": "no children",
+          "note": "leaf nodes",
           "value": 4
         },
         {
           "label": "Height",
-          "note": "longest way down",
+          "note": "deepest path",
           "value": 2
         }
       ]
@@ -200,7 +200,7 @@
     {
       "title": "Depth and height",
       "tag": "Measure",
-      "body": "The depth of a node is how many branches lie between it and the root. The root has depth 0 and its children have depth 1.\n\nThe height of the tree is the depth of its deepest leaf. Here it is 2. Most of what a tree costs depends on its height.",
+      "body": "Depth counts the branches between a node and the root. The root has depth 0 and its children have depth 1.\n\nHeight is the depth of the deepest leaf. Here that is 2. Height matters a great deal, because the cost of most tree work grows with it.",
       "stage": {
         "type": "board",
         "unit": "tree7",
@@ -299,12 +299,12 @@
         },
         {
           "label": "Leaves",
-          "note": "no children",
+          "note": "leaf nodes",
           "value": 4
         },
         {
           "label": "Height",
-          "note": "longest way down",
+          "note": "deepest path",
           "value": 2
         }
       ]
@@ -312,7 +312,7 @@
     {
       "title": "Trees inside trees",
       "tag": "Concept",
-      "body": "Look only at B and everything below it. That is a tree too, with B as its root. It is a subtree.\n\nEvery node is the root of its own subtree. This is why so much tree code is recursive. Do the job for a node, then for its left subtree, then for its right subtree.",
+      "body": "Pick B and take everything beneath it. That group forms a tree of its own, rooted at B. We call it a subtree.\n\nAny node roots its own subtree. That is why tree code is so often recursive. Handle the node, then repeat for the left subtree, then for the right subtree.",
       "stage": {
         "type": "board",
         "unit": "tree7",
@@ -395,7 +395,7 @@
         ],
         "callout": {
           "at": "b",
-          "text": "a subtree",
+          "text": "subtree of B",
           "hot": true
         }
       },
@@ -406,12 +406,12 @@
         },
         {
           "label": "Leaves",
-          "note": "no children",
+          "note": "leaf nodes",
           "value": 2
         },
         {
           "label": "Height",
-          "note": "longest way down",
+          "note": "deepest path",
           "value": 1
         }
       ]
@@ -419,11 +419,11 @@
     {
       "title": "How much fits",
       "tag": "Growth",
-      "body": "Each level holds twice as many nodes as the one above: 1, 2, 4, 8. One more level roughly doubles the whole tree.\n\nA full tree of height 3 holds 15 nodes. A tree of height 20 holds over two million. A lot of data sits only a few steps from the root.",
+      "body": "A level can hold twice as many nodes as the level above it. The counts go 1, 2, 4, 8. Each extra level about doubles the tree.\n\nA full tree of height 3 has 15 nodes. At height 20 it has more than two million. A huge amount of data is only a few hops from the root.",
       "callout": {
         "kind": "tip",
         "title": "Remember",
-        "text": "n nodes fit in a height of about log2 n. Tree speed comes from this."
+        "text": "With n nodes the height can be as low as about log2 n. That is the source of the speed of a tree."
       },
       "stage": {
         "type": "board",
@@ -608,12 +608,12 @@
         },
         {
           "label": "Leaves",
-          "note": "no children",
+          "note": "leaf nodes",
           "value": 8
         },
         {
           "label": "Height",
-          "note": "longest way down",
+          "note": "deepest path",
           "value": 3
         }
       ]
@@ -621,7 +621,7 @@
     {
       "title": "Not always tidy",
       "tag": "Watch out",
-      "body": "Nothing says a binary tree must be full. Binary only promises at most two children.\n\nThis tree has five nodes and is as tall as the fifteen-node tree was. With one child everywhere, a tree turns into a linked list.",
+      "body": "A binary tree does not have to be full. The word binary only sets a limit: each node has two children at most.\n\nThis tree has five nodes yet it is as tall as the fifteen-node tree. In the extreme case every node has one child, and the tree is really a linked list.",
       "stage": {
         "type": "board",
         "unit": "tree15",
@@ -705,12 +705,12 @@
         },
         {
           "label": "Leaves",
-          "note": "no children",
+          "note": "leaf nodes",
           "value": 2
         },
         {
           "label": "Height",
-          "note": "longest way down",
+          "note": "deepest path",
           "value": 3
         }
       ]

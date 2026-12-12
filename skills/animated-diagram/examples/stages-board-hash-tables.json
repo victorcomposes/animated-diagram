@@ -27,7 +27,7 @@
     {
       "title": "Find without searching",
       "tag": "Problem",
-      "body": "An array finds things instantly, but only by index: what is in cell 4? Real questions are about names: is cat in here? Answering that from a list means checking item by item.\n\nA hash table gets the speed of an index for any kind of key. It starts as a plain array of buckets.",
+      "body": "An array answers by position: what is in cell 4? Real questions use names: is cat stored? With a plain list you must check every item to find out.\n\nA hash table gives you position-style speed for any key. At first it is just an array of buckets.",
       "stage": {
         "type": "board",
         "unit": "hash",
@@ -95,11 +95,11 @@
     {
       "title": "Turn the key into a number",
       "tag": "Hash",
-      "body": "The trick is a hash function. It is a fixed recipe that turns a key into a number. Here the recipe adds up the code numbers of the letters. For cat that is 99 + 97 + 116 = 312.\n\nThere is no bucket 312, so keep only the remainder after dividing by the number of buckets: 312 mod 7 = 4.",
+      "body": "A hash function is a fixed rule that maps a key to a number. Our rule adds the character codes of the letters. For cat the sum is 99 + 97 + 116 = 312.\n\nThere is no bucket 312, so divide by the number of buckets and keep the remainder. 312 mod 7 = 4.",
       "callout": {
         "kind": "idea",
-        "title": "The one rule",
-        "text": "The same key must always give the same number. Nothing random, nothing that changes."
+        "title": "Key requirement",
+        "text": "A key must always map to the same number. The rule may not use chance or change over time."
       },
       "stage": {
         "type": "board",
@@ -189,7 +189,7 @@
     {
       "title": "Store it there",
       "tag": "Put",
-      "body": "The hash says bucket 4, so cat goes in bucket 4. No other bucket was even looked at.",
+      "body": "The hash is 4, so cat goes into bucket 4. No other bucket needed a visit.",
       "stage": {
         "type": "board",
         "unit": "hash",
@@ -271,7 +271,7 @@
     {
       "title": "More keys",
       "tag": "Put",
-      "body": "Each key is hashed the same way and goes straight to its own bucket. Dog goes to 6 and owl goes to 2.\n\nThe buckets fill in no particular order. A hash table does not keep its keys sorted, or in the order they arrived.",
+      "body": "Every key takes the same route through the hash function and lands in its own bucket. Dog lands in 6 and owl lands in 2.\n\nThe order of the buckets has nothing to do with the order of the keys. A hash table does not sort its keys and does not remember their arrival order.",
       "stage": {
         "type": "board",
         "unit": "hash",
@@ -368,11 +368,11 @@
     {
       "title": "Look one up",
       "tag": "Lookup",
-      "body": "Is dog in the table? Hash it again. The recipe has not changed, so the answer is 6 again. Look in bucket 6, and there it is.\n\nOne bucket checked, however many keys are stored. That is the whole point.",
+      "body": "Is dog stored? Hash it again. The rule is unchanged, so the result is 6 again. Bucket 6 holds dog.\n\nWe checked one bucket, and the number of stored keys made no difference. This is the main benefit.",
       "callout": {
         "kind": "tip",
         "title": "Cost",
-        "text": "O(1) on average, for storing and for finding. A list would be O(n)."
+        "text": "Average cost is O(1) for adding and for finding. A list needs O(n)."
       },
       "stage": {
         "type": "board",
@@ -493,11 +493,11 @@
     {
       "title": "A miss is just as quick",
       "tag": "Lookup",
-      "body": "Is ant in the table? It hashes to 1, and bucket 1 is empty. If ant were stored, that is the only place it could be.\n\nSo it is not here. One look answered that too.",
+      "body": "Is ant stored? Its hash is 1 and bucket 1 is empty. If ant had been added, bucket 1 is the only place it could be.\n\nSo ant is absent, and again a single look settled it.",
       "callout": {
         "kind": "idea",
         "title": "Next",
-        "text": "Two different keys can hash to the same bucket. What happens then is the next lesson."
+        "text": "Two keys can share a bucket. How to handle that is the topic of the next lesson."
       },
       "stage": {
         "type": "board",

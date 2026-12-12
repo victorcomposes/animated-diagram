@@ -32,7 +32,7 @@
     {
       "title": "Pick a pivot",
       "tag": "Idea",
-      "body": "Merge sort splits the row blindly and does its work when it joins the halves.\n\nQuick sort does the work first. It splits by value, so nothing needs joining.\n\nChoose one item as the pivot. Here it is the last item, 4. The aim is small items on its left and big items on its right.",
+      "body": "Merge sort cuts the row in half without looking at the values. It does its real work later, when it joins the halves.\n\nQuick sort works the other way round. It sorts items into groups by value first, so there is nothing to join afterwards.\n\nPick one item to be the pivot. Here we take the last one, which is 4. Small items must end up on its left. Big items must end up on its right.",
       "stage": {
         "type": "board",
         "unit": "row",
@@ -102,7 +102,7 @@
         ],
         "callout": {
           "at": "v4",
-          "text": "the pivot",
+          "text": "our pivot",
           "hot": true
         }
       },
@@ -116,19 +116,19 @@
           "hot": true
         },
         {
-          "label": "Smaller, on its left",
-          "value": "none yet"
+          "label": "Below the pivot",
+          "value": "nothing yet"
         },
         {
-          "label": "Bigger, on its right",
-          "value": "none yet"
+          "label": "Above the pivot",
+          "value": "nothing yet"
         }
       ]
     },
     {
       "title": "Smaller ones go left",
       "tag": "Partition",
-      "body": "Scan along with j. Cell i marks where the next small item should go.\n\n5 is bigger than the pivot, so leave it. 2 is smaller, so swap it into cell i and move i along.",
+      "body": "Walk j along the row. Cell i is the next free spot on the small side.\n\nThe 5 is larger than 4, so it stays put. The 2 is smaller than 4, so it swaps places with the item in cell i. Then i moves one cell right.",
       "stage": {
         "type": "board",
         "unit": "row",
@@ -227,13 +227,13 @@
           "hot": true
         },
         {
-          "label": "Smaller, on its left",
+          "label": "Below the pivot",
           "chips": [
             "2"
           ]
         },
         {
-          "label": "Bigger, on its right",
+          "label": "Above the pivot",
           "chips": [
             "5"
           ]
@@ -243,7 +243,7 @@
     {
       "title": "Keep scanning",
       "tag": "Partition",
-      "body": "8 stays. 3 is small, so swap it into cell i. 7 stays. 1 is small, so swap it. 6 stays.\n\nEverything before i is now smaller than the pivot. Everything from i up to the pivot is bigger. Neither side is sorted, and that is fine.",
+      "body": "The scan reaches 8, 3, 7, 1 and 6. Only 3 and 1 are below the pivot, so only those two swap into cell i. The others stay.\n\nNow every item left of i is below 4. Every item from i up to the pivot is above it. Neither group is in order yet, and it does not need to be.",
       "stage": {
         "type": "board",
         "unit": "row",
@@ -347,7 +347,7 @@
           "hot": true
         },
         {
-          "label": "Smaller, on its left",
+          "label": "Below the pivot",
           "chips": [
             "2",
             "3",
@@ -355,7 +355,7 @@
           ]
         },
         {
-          "label": "Bigger, on its right",
+          "label": "Above the pivot",
           "chips": [
             "5",
             "7",
@@ -368,7 +368,7 @@
     {
       "title": "The pivot drops into place",
       "tag": "Partition",
-      "body": "Finally swap the pivot into cell i, between the two groups.\n\n4 now stands where it will stand in the sorted row. Three smaller items come before it and four bigger items after it. It never moves again.",
+      "body": "Last, swap the pivot with the item in cell i. This puts it between the two groups.\n\nThe 4 now sits where it belongs in the finished row. Three items below 4 are on its left and four items above 4 are on its right. No later step will touch it.",
       "stage": {
         "type": "board",
         "unit": "row",
@@ -451,7 +451,7 @@
         ],
         "callout": {
           "at": "v4",
-          "text": "in its final place",
+          "text": "locked in place",
           "hot": true
         }
       },
@@ -466,7 +466,7 @@
           "hot": true
         },
         {
-          "label": "Smaller, on its left",
+          "label": "Below the pivot",
           "chips": [
             "2",
             "3",
@@ -474,7 +474,7 @@
           ]
         },
         {
-          "label": "Bigger, on its right",
+          "label": "Above the pivot",
           "chips": [
             "7",
             "8",
@@ -487,7 +487,7 @@
     {
       "title": "The same again, each side",
       "tag": "Recurse",
-      "body": "Now sort the left group and the right group the same way. Pick a pivot, partition, repeat.\n\nEach partition puts one more item in its final place and leaves two smaller problems. When a piece is one item, the row is sorted. Nothing needs joining.",
+      "body": "Repeat the same plan on the left group and on the right group. Each one gets its own pivot and its own partition.\n\nEvery partition fixes one more item in its home cell and leaves two smaller jobs. Once every group holds a single item, the row is sorted. No joining step is needed.",
       "stage": {
         "type": "board",
         "unit": "row",
@@ -589,7 +589,7 @@
           "hot": true
         },
         {
-          "label": "Smaller, on its left",
+          "label": "Below the pivot",
           "chips": [
             "1",
             "2",
@@ -597,7 +597,7 @@
           ]
         },
         {
-          "label": "Bigger, on its right",
+          "label": "Above the pivot",
           "chips": [
             "5",
             "6",
@@ -610,7 +610,7 @@
     {
       "title": "Fast, usually",
       "tag": "Cost",
-      "body": "When the pivot lands near the middle, the row halves each time. That gives log n levels of n work, like merge sort, but in place and with less copying.\n\nWhen the pivot is always the smallest or the biggest, one side is empty and nothing halves. A sorted row does exactly that if you pick the last item.",
+      "body": "A pivot near the middle halves the row each time. That means about log n rounds with n items of work in each, as in merge sort. Quick sort does it in place and copies less.\n\nA pivot at an extreme is the bad case. One side comes out empty and the row barely shrinks. If the row is already sorted and you always take the last item, every round is like that.",
       "stage": {
         "type": "board",
         "unit": "row",
@@ -693,7 +693,7 @@
         ],
         "callout": {
           "at": "s4",
-          "text": "sorted in place",
+          "text": "all in one row",
           "hot": true
         }
       },
@@ -704,7 +704,7 @@
           "hot": true
         },
         {
-          "label": "Smaller, on its left",
+          "label": "Below the pivot",
           "chips": [
             "1",
             "2",
@@ -712,7 +712,7 @@
           ]
         },
         {
-          "label": "Bigger, on its right",
+          "label": "Above the pivot",
           "chips": [
             "5",
             "6",
@@ -724,7 +724,7 @@
       "callout": {
         "kind": "tip",
         "title": "Cost",
-        "text": "O(n log n) on average, O(n squared) at worst. A random pivot makes the worst case very unlikely."
+        "text": "Average case O(n log n). Worst case O(n squared). Choosing the pivot at random makes the worst case rare."
       }
     }
   ]

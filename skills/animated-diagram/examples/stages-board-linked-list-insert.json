@@ -31,11 +31,11 @@
     {
       "title": "A chain of nodes",
       "tag": "Concept",
-      "body": "A linked list keeps each value in its own node. Next to the value, the node stores a pointer to the node that comes after it.\n\nThe list itself remembers only where the first node is. That is the head. The last node points at nothing.",
+      "body": "In a linked list each value sits in its own node. The node also holds a pointer to the next node.\n\nThe list stores just one thing, the location of the first node. That is the head. The last node has no next node, so its pointer is empty.",
       "callout": {
         "kind": "idea",
         "title": "Picture it",
-        "text": "A treasure hunt. Each clue tells you where to find the next one."
+        "text": "A scavenger hunt. Every clue names the place of the following clue."
       },
       "stage": {
         "type": "board",
@@ -154,11 +154,11 @@
     {
       "title": "Follow the pointers",
       "tag": "Traversal",
-      "body": "Nodes have no index numbers. To reach the third one you start at the head and hop along the pointers, one node at a time.\n\nLook at the table. The nodes are not even next to each other in memory. Only the pointers put them in order.",
+      "body": "A node has no position number. To reach the third node, start at the head and follow one pointer per hop.\n\nThe table shows the nodes scattered across memory. The pointers alone fix their order.",
       "callout": {
         "kind": "tip",
         "title": "Cost",
-        "text": "Reaching item k takes k hops: O(n). An array jumps straight there."
+        "text": "Item k takes k hops, so O(n). An array goes straight to it."
       },
       "stage": {
         "type": "board",
@@ -288,11 +288,11 @@
     {
       "title": "A new node",
       "tag": "Insert 1 of 3",
-      "body": "Add 33 after 27. First make a node for it.\n\nIt can live anywhere in memory. Nothing points at it yet, so it is not part of the list. It hangs off to one side.",
+      "body": "We add 33 after 27. The first job is to create a node for 33.\n\nThat node may be placed anywhere in memory. No pointer leads to it yet, so the list does not include it. It floats beside the row.",
       "callout": {
         "kind": "idea",
         "title": "Notice",
-        "text": "Nobody had to make room for it. The other nodes stay where they are."
+        "text": "No room had to be made. Every other node stays in its place."
       },
       "stage": {
         "type": "board",
@@ -447,11 +447,11 @@
     {
       "title": "Point it forward",
       "tag": "Insert 2 of 3",
-      "body": "Copy the pointer of 27 into the new node, so 33 points at 45.\n\nThe list still runs 12, 27, 45. Nothing is broken, and nothing can see 33 yet.",
+      "body": "Copy the pointer from 27 into the new node. Now 33 points to 45.\n\nThe list still reads 12, 27, 45. Nothing broke. No pointer leads to 33 so far.",
       "callout": {
         "kind": "warn",
         "title": "Order matters",
-        "text": "Do this first. Re-point 27 first and you lose the only way to reach 45."
+        "text": "This step is first. If 27 changes first, nothing is left that leads to 45."
       },
       "stage": {
         "type": "board",
@@ -601,11 +601,11 @@
     {
       "title": "Re-link",
       "tag": "Insert 3 of 3",
-      "body": "Now point 27 at the new node. 33 is part of the list, so it takes its place in line: 12, 27, 33, 45.\n\nThe drawing makes room for it, but no node changed address. Two pointer writes did it all. An array would have had to move 45 in memory.",
+      "body": "Now make 27 point to the new node. Following the pointers gives 12, 27, 33, 45, so 33 is in the list.\n\nThe picture opens a gap for it, but no node moved in memory. Two pointer writes did the whole job. An array would have shifted 45 along.",
       "callout": {
         "kind": "tip",
         "title": "Cost",
-        "text": "O(1) once you are standing at the spot."
+        "text": "O(1), once you stand at the right node."
       },
       "stage": {
         "type": "board",
@@ -754,11 +754,11 @@
     {
       "title": "Delete by bypass",
       "tag": "Delete",
-      "body": "To remove 27, point the node before it straight past it. 12 now points at 33.\n\n27 still points at 33, but nothing points at 27. It drops out of the line, and the list closes up without it.",
+      "body": "To delete 27, make the node before it skip it. 12 now points to 33.\n\n27 still points to 33, yet no pointer leads to 27. It has left the chain and the list closes the gap.",
       "callout": {
         "kind": "tip",
         "title": "Cost",
-        "text": "One pointer write: O(1), again once you are at the spot."
+        "text": "A single pointer write, so O(1) again, once you reach the spot."
       },
       "stage": {
         "type": "board",
@@ -913,11 +913,11 @@
     {
       "title": "What you trade",
       "tag": "Recap",
-      "body": "The unreachable node drifts off to be cleaned up. The list is now 12, 33, 45.\n\nLinked lists make adding and removing cheap. They pay for it with slow lookups and one extra pointer per item.",
+      "body": "No pointer leads to the old node, so it is cleaned away later. The list now reads 12, 33, 45.\n\nA linked list makes inserts and deletes cheap. The price is slow lookup and an extra pointer in every node.",
       "callout": {
         "kind": "idea",
         "title": "Rule of thumb",
-        "text": "Lots of inserting and removing in the middle: a linked list. Lots of give me item k: an array."
+        "text": "Many inserts and deletes in the middle: pick a linked list. Many reads of item k: pick an array."
       },
       "stage": {
         "type": "board",
