@@ -59,10 +59,16 @@
       sync(tanks, d.tanks, function () {
         var gg = SV('g', null, gTanks), pl = SV('g', { class: 'tk-pl' }, gg);
         var plt = SV('path', { class: 'tk-plt' }, pl), pll = SV('path', { class: 'tk-pll' }, pl), plr = SV('path', { class: 'tk-plr' }, pl);
-        var glassB = SV('path', { class: 'tk-gb' }, gg), inner = SV('ellipse', { class: 'tk-in' }, gg), liq = SV('path', { class: 'tk-l' }, gg), liqS = SV('path', { class: 'tk-ls', fill: 'url(#tk-sh)' }, gg), sur = SV('ellipse', { class: 'tk-s' }, gg);
-        var glassS = SV('path', { class: 'tk-gs', fill: 'url(#tk-sh)' }, gg), v = SV('path', { class: 'tk-v' }, gg), rimE = SV('ellipse', { class: 'tk-r' }, gg), mark = SV('path', { class: 'tk-m' }, gg), markB = SV('path', { class: 'tk-m back' }, gg), tag = SV('rect', { class: 'tk-tg' }, gg), glow = SV('path', { class: 'tk-gl' }, gg);
-        var cid = 'tkc' + (uid++), fg = SV('g', { class: 'tk-f' }, gFlags), fr = SV('rect', { class: 'tk-fr' }, fg), ft = SV('path', { class: 'tk-ft' }, fg);
-        return { g: gg, plt: plt, pll: pll, plr: plr, glassB: glassB, inner: inner, liq: liq, liqS: liqS, sur: sur, glassS: glassS, v: v, rimE: rimE, mark: mark, markB: markB, tag: tag, glow: glow, fg: fg, fr: fr, ft: ft, sig: '', rm: function () { gg.remove(); fg.remove(); } };
+        // mv moves the tipped tank sideways. rotB and rotF turn the back and the front of the glass about the plinth edge, and the liquid stands between them.
+        var cid = 'tkc' + (uid++), mv = SV('g', null, gg), rotB = SV('g', null, mv);
+        var glassB = SV('path', { class: 'tk-gb' }, rotB), inner = SV('ellipse', { class: 'tk-in' }, rotB), liq = SV('path', { class: 'tk-l' }, mv), liqS = SV('path', { class: 'tk-ls', fill: 'url(#tk-sh)' }, mv), sur = SV('ellipse', { class: 'tk-s' }, mv);
+        // a tipped tank has a level surface in the world: the liquid is a flat slab cut by the turned glass
+        var cp = SV('clipPath', { id: cid }, defs), cpp = SV('path', null, cp), liqT = SV('g', { 'clip-path': 'url(#' + cid + ')', class: 'tk-lt' }, mv), liqR = SV('rect', { class: 'tk-l' }, liqT), liqL = SV('line', { class: 'tk-sl' }, liqT);
+        var gh = SV('g', { class: 'tk-gh' }, mv), ghE = SV('path', null, gh), ghA = SV('path', { class: 'tk-gha' }, gh); // the ghost level lies under the front of the glass, so the tag of the mark covers it
+        var rotF = SV('g', null, mv), glassS = SV('path', { class: 'tk-gs', fill: 'url(#tk-sh)' }, rotF), v = SV('path', { class: 'tk-v' }, rotF), rimE = SV('ellipse', { class: 'tk-r' }, rotF), mark = SV('path', { class: 'tk-m' }, rotF), markB = SV('path', { class: 'tk-m back' }, rotF), tag = SV('rect', { class: 'tk-tg' }, rotF), glow = SV('path', { class: 'tk-gl' }, rotF);
+        var pour = SV('path', { class: 'tk-po' }, gg), land = SV('ellipse', { class: 'tk-sp' }, gg), spl = SV('g', { class: 'tk-sps' }, gg), splE = SV('ellipse', null, spl), splR = SV('ellipse', null, spl);
+        var fg = SV('g', { class: 'tk-f' }, gFlags), fr = SV('rect', { class: 'tk-fr' }, fg), ft = SV('path', { class: 'tk-ft' }, fg);
+        return { mv: mv, rotB: rotB, rotF: rotF, cp: cp, cpp: cpp, liqT: liqT, liqR: liqR, liqL: liqL, pour: pour, land: land, spl: spl, splE: splE, splR: splR, gh: gh, ghE: ghE, ghA: ghA, g: gg, plt: plt, pll: pll, plr: plr, glassB: glassB, inner: inner, liq: liq, liqS: liqS, sur: sur, glassS: glassS, v: v, rimE: rimE, mark: mark, markB: markB, tag: tag, glow: glow, fg: fg, fr: fr, ft: ft, sig: '', rm: function () { gg.remove(); fg.remove(); cp.remove(); } };
       }, function (e, t) {
         var sig = t.tone; if (e.sig !== sig) { e.sig = sig; e.g.setAttribute('class', 'tk t-' + t.tone + ' tone-blue'); }
         var top = Math.min(t.base, Math.max(t.rim, t.level)), cx = t.cx, hw = t.hw, hh = t.hh, b = t.base, pth = t.pth, rx = t.rx, ry = t.ry;
@@ -79,6 +85,26 @@
         e.sur.style.display = b - top > 0.5 || true ? '' : 'none';
         var hot = t.hot > 0.5; e.v.setAttribute('class', 'tk-v' + (hot ? ' hot' : '')); e.rimE.setAttribute('class', 'tk-r' + (hot ? ' hot' : ''));
         e.glow.setAttribute('d', gl + ring(t, t.rim, true)); e.glow.style.opacity = t.flash * 0.55;
+        // tipped over (not with reduced motion: that shows the before and after instead)
+        var tp = t.tip && !reduced ? t.tip : null, rot = tp ? 'rotate(' + f2(tp.ang) + ' ' + f2(tp.px) + ' ' + f2(tp.py) + ')' : '';
+        function tr(el, val) { if (val) el.setAttribute('transform', val); else el.removeAttribute('transform'); }
+        tr(e.mv, tp ? 'translate(' + f2(tp.dx) + ' ' + f2(tp.dy) + ')' : ''); tr(e.rotB, rot); tr(e.rotF, rot);
+        [e.liq, e.liqS, e.sur].forEach(function (q) { q.style.display = tp ? 'none' : ''; });
+        e.liqT.style.display = tp ? '' : 'none';
+        if (tp) {
+          e.cpp.setAttribute('d', gl + 'Z'); tr(e.cpp, rot);
+          var big = (t.base - t.rim) * 3; e.liqR.setAttribute('x', f2(cx - big)); e.liqR.setAttribute('width', f2(2 * big)); e.liqR.setAttribute('y', f2(tp.ys)); e.liqR.setAttribute('height', f2(big));
+          e.liqL.setAttribute('x1', f2(cx - big)); e.liqL.setAttribute('x2', f2(cx + big)); e.liqL.setAttribute('y1', f2(tp.ys)); e.liqL.setAttribute('y2', f2(tp.ys));
+        }
+        if (tp && tp.pour) { e.pour.style.display = ''; e.pour.setAttribute('d', tp.pour.d); e.pour.setAttribute('stroke-width', f2(tp.pour.w)); e.pour.style.opacity = tp.pour.op * t.op; } else e.pour.style.display = 'none';
+        if (tp && tp.land) { var ld = tp.land; e.land.style.display = ''; e.land.setAttribute('cx', f2(ld.x)); e.land.setAttribute('cy', f2(ld.y)); e.land.setAttribute('rx', f2(ld.rx)); e.land.setAttribute('ry', f2(ld.ry)); e.land.style.opacity = ld.op * t.op; } else e.land.style.display = 'none';
+        // what a fire leaves: a wet mark on the floor, and with reduced motion a ghost of the level at the mark with an arrow down to the level now
+        if (t.splash && !reduced) { var sp = t.splash; e.spl.style.display = ''; e.spl.style.opacity = sp.op * t.op; [[e.splE, 1], [e.splR, 1.55]].forEach(function (q) { q[0].setAttribute('cx', f2(sp.x)); q[0].setAttribute('cy', f2(sp.y)); q[0].setAttribute('rx', f2(sp.rx * q[1])); q[0].setAttribute('ry', f2(sp.ry * q[1])); }); } else e.spl.style.display = 'none';
+        if (t.ghost && reduced) {
+          var gy = t.ghost.y, ty = t.ghost.toY, gd = 'M' + f2(t.x0) + ' ' + f2(gy) + A(rx, ry, 1, t.x1, gy) + A(rx, ry, 1, t.x0, gy) + 'Z', ax = cx + rx * 0.8, a0 = gy + ry * 0.6 + 6, a1 = ty - 3; // a dashed ring where the level stood, and an arrow down to where it is now
+          e.gh.style.display = ''; e.gh.style.opacity = t.ghost.op * t.op; e.ghE.setAttribute('d', gd);
+          e.ghA.setAttribute('d', a1 - a0 > 14 ? 'M' + f2(ax) + ' ' + f2(a0) + 'V' + f2(a1 - 7) + 'M' + f2(ax - 6) + ' ' + f2(a1 - 8) + 'L' + f2(ax) + ' ' + f2(a1) + 'L' + f2(ax + 6) + ' ' + f2(a1 - 8) : '');
+        } else e.gh.style.display = 'none';
         if (t.mark) { e.mark.style.display = ''; e.mark.setAttribute('d', ring(t, t.mark.y, false)); e.mark.style.opacity = t.mark.op; e.markB.style.display = ''; e.markB.setAttribute('d', back(t, t.mark.y)); e.markB.style.opacity = t.mark.op * 0.4; } else { e.mark.style.display = 'none'; e.markB.style.display = 'none'; }
         if (t.tag) { e.tag.style.display = ''; e.tag.setAttribute('x', f2(t.tag.x - t.tag.w / 2)); e.tag.setAttribute('y', f2(t.tag.y - t.tag.h / 2)); e.tag.setAttribute('width', f2(t.tag.w)); e.tag.setAttribute('height', f2(t.tag.h)); e.tag.style.opacity = t.tag.op; } else e.tag.style.display = 'none';
         e.g.style.opacity = t.op; e.fg.style.opacity = t.op;

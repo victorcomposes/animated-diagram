@@ -6,8 +6,8 @@
   root.AD_STAGEVIEW_LINE = function (env, svg, before) {
     var SV = env.SV, f2 = env.f2, DASH = ['', '10 6', '1 7', '14 5 3 5'];
     function layer(cls) { var g = SV('g', { class: cls }, svg); svg.insertBefore(g, before); return g; }
-    var gPan = layer('fl-panels'), gAx = layer('fl-axes'), gMk = layer('fl-marks'), gShade = layer('fl-shade'), gPath = layer('fl-paths'), gDot = layer('fl-dots'), gGap = layer('fl-gap'), gapSh = SV('path', { class: 'fl-gs' }, gGap), gapEl = SV('path', { class: 'fl-gp' }, gGap), gCur = layer('fl-cursor'), curShadow = SV('path', { class: 'fl-cs' }, gCur), curEl = SV('path', { class: 'fl-cu' }, gCur), curHead = SV('path', { class: 'fl-ch' }, gCur);
-    var els = { panels: Object.create(null), shadows: Object.create(null), axes: Object.create(null), marks: Object.create(null), paths: Object.create(null), swatches: Object.create(null), dots: Object.create(null), dshadows: Object.create(null), ribs: Object.create(null) }, last = [];
+    var gPan = layer('fl-panels'), gAx = layer('fl-axes'), gMk = layer('fl-marks'), gLv = layer('fl-levels'), gShade = layer('fl-shade'), gPath = layer('fl-paths'), gDot = layer('fl-dots'), gGap = layer('fl-gap'), gapSh = SV('path', { class: 'fl-gs' }, gGap), gapEl = SV('path', { class: 'fl-gp' }, gGap), gCur = layer('fl-cursor'), curShadow = SV('path', { class: 'fl-cs' }, gCur), curEl = SV('path', { class: 'fl-cu' }, gCur), curHead = SV('path', { class: 'fl-ch' }, gCur);
+    var els = { panels: Object.create(null), shadows: Object.create(null), axes: Object.create(null), marks: Object.create(null), levels: Object.create(null), paths: Object.create(null), swatches: Object.create(null), dots: Object.create(null), dshadows: Object.create(null), ribs: Object.create(null) }, last = [];
     function sync(map, items, key, make, set) {
       var used = Object.create(null); // no prototype: a key may hold an author's id such as "constructor"
       items.forEach(function (it) { var e = map[it[key]]; if (!e) e = map[it[key]] = make(it); set(e, it); used[it[key]] = 1; });
@@ -17,7 +17,7 @@
     function cls(e, c) { if (e.getAttribute('class') !== c) e.setAttribute('class', c); }
     // line is the frame's "line" part, or nothing: any other frame clears the layer
     function render(line) {
-      line = line || { paths: [], axes: [], swatches: [], dots: [], marks: [], gap: null, panels: [], cursor: null, depth: 0 };
+      line = line || { paths: [], axes: [], swatches: [], dots: [], marks: [], levels: [], gap: null, panels: [], cursor: null, depth: 0 };
       // a lane is a raised panel: a top face, a right face and a bottom face (depth), in the light of the board stage
       sync(els.panels, line.panels || [], 'key', function () { var g = SV('g', { class: 'fl-pn' }, gPan); SV('path', { class: 'pn-b' }, g); SV('path', { class: 'pn-r' }, g); SV('path', { class: 'pn-t' }, g); g.remove = g.remove.bind(g); return g; }, function (g, p) {
         var d = p.depth, t = g.children;
@@ -27,6 +27,7 @@
       });
       sync(els.axes, line.axes, 'key', function () { return SV('line', { class: 'fl-ax' }, gAx); }, function (e, a) { seg(e, a.x0, a.y0, a.x1, a.y1); });
       sync(els.marks, line.marks, 'key', function () { return SV('line', { class: 'fl-mk' }, gMk); }, function (e, m) { seg(e, m.x, m.y0, m.x, m.y1); });
+      sync(els.levels, line.levels || [], 'key', function () { return SV('line', null, gLv); }, function (e, v) { cls(e, 'fl-lv t-' + v.tone + ' tone-blue'); seg(e, v.x0, v.y, v.x1, v.y); });
       sync(els.paths, line.paths, 'id', function () { return SV('path', null, gPath); }, function (e, p) {
         cls(e, 'fl-p t-' + p.tone + ' tone-blue d' + ((p.dash !== undefined ? p.dash : p.idx) % DASH.length)); e.setAttribute('d', p.d); e.setAttribute('data-id', p.id); // tone-blue gives the paper style its info colour
       });

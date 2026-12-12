@@ -132,7 +132,7 @@
     {
       "title": "It crosses the line",
       "tag": "Spike",
-      "body": "The level reaches -55 mV and crosses the threshold. The neuron fires an action potential, and the tank drops back to -70 mV at once.",
+      "body": "The level reaches -55 mV and crosses the threshold. The neuron fires an action potential. The tank tips over, pours out and stands up again at -70 mV.",
       "stage": {
         "type": "tank",
         "unit": "mV",
@@ -165,8 +165,8 @@
           }
         ],
         "fire": "cell",
-        "fireText": "Spike",
-        "caption": "Firing empties the tank back to its reset level."
+        "fireText": "Spike!",
+        "caption": "The tank tips over, pours out and stands up again at its reset level."
       }
     },
     {

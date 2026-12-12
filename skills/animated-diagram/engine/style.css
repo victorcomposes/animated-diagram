@@ -518,6 +518,7 @@ li:not(:last-child) > .st::after { content: ""; position: absolute; left: 19px; 
 [data-embed] .hd-right .theme { display: none; }
 [data-embed] .narr, [data-embed] .info { position: relative; }
 [data-embed] .has-more { margin-bottom: 44px; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 56px), transparent); }
+.has-fade { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent); }
 .more-below { display: none; }
 [data-embed] .more-below { display: inline-flex; position: absolute; left: 50%; transform: translateX(-50%); z-index: 3; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 99px; border: 1.5px solid var(--edge); background: var(--panel); color: var(--head); font: inherit; font-size: 11px; font-weight: 700; box-shadow: var(--shadow); cursor: pointer; white-space: nowrap; }
 [data-embed] .more-below .down { transform: rotate(90deg); width: 13px; height: 13px; }
@@ -607,6 +608,7 @@ li:not(:last-child) > .st::after { content: ""; position: absolute; left: 19px; 
 .fl-p.d1 { stroke-dasharray: 10 6; stroke-linecap: butt; } .fl-p.d2 { stroke-dasharray: 0.1 7; } .fl-p.d3 { stroke-dasharray: 14 5 3 5; stroke-linecap: butt; }
 .fl-ax { stroke: var(--text); stroke-width: 1.6; opacity: .8; }
 [data-style="paper"] .fl-ax { stroke-width: 2; }
+.fl-lv { --tc: var(--accent); stroke: var(--tc); stroke-width: 2; stroke-dasharray: 7 5; opacity: .95; } [data-style="paper"] .fl-lv.t-info { --tc: var(--ac); } .fl-lv.t-ok { --tc: var(--ok); } .fl-lv.t-error { --tc: var(--err); } .fl-lv.t-warn { --tc: var(--warn); } .fl-lv.t-muted { --tc: var(--muted); }
 .fl-mk { stroke: var(--muted); stroke-width: 1.6; stroke-dasharray: 4 5; }
 [data-style="paper"] .fl-dot .fb-r { stroke-width: 2; }
 [data-style="blueprint"] .fl-dot .fb-r { stroke-width: 2; fill: color-mix(in srgb, var(--tc) 70%, transparent); }
@@ -848,6 +850,10 @@ li:not(:last-child) > .st::after { content: ""; position: absolute; left: 19px; 
 .tk-ls { stroke: none; opacity: .75; }
 .tk-s { fill: color-mix(in srgb, var(--tc) 55%, #fff); stroke: var(--tc); stroke-width: 1.6; }
 [data-style="paper"] .tk-s { stroke: var(--ink); stroke-width: 1.4; }
+.tk-lt .tk-l { stroke: none; } [data-style="paper"] .tk-lt .tk-l { fill: color-mix(in srgb, var(--tc) 46%, var(--pill-bg)); } [data-style="blueprint"] .tk-lt .tk-l { fill: color-mix(in srgb, var(--tc) 34%, transparent); }
+.tk-sl { stroke: var(--tc); stroke-width: 2; opacity: .9; }
+.tk-po { fill: none; stroke: color-mix(in srgb, var(--tc) 70%, var(--b-top)); stroke-linecap: round; } .tk-sp, .tk-sps ellipse { fill: color-mix(in srgb, var(--tc) 40%, var(--stage)); stroke: var(--tc); stroke-width: 1.4; } .tk-sps ellipse + ellipse { fill: none; stroke-dasharray: 3 4; opacity: .7; }
+.tk-gh path:first-child { fill: color-mix(in srgb, var(--tc) 30%, transparent); stroke: var(--text); stroke-width: 2; stroke-dasharray: 6 5; } .tk-gha { fill: none; stroke: var(--b-acc); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .tk-m { fill: none; stroke: var(--b-acc); stroke-width: 2.6; stroke-dasharray: 7 5; stroke-linecap: round; }
 .tk-fr, .tk-ft { fill: var(--b-acc-fill); }
 .tk-pw, .tk-pb, .tk-ph, .tk-pd { fill: none; stroke-linejoin: round; stroke-linecap: butt; }

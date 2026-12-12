@@ -10,11 +10,11 @@
   'use strict';
   var LIM = { gears: 3, teethMin: 8, teethMax: 60, teethSum: 72, label: 16, lword: 12, text: 20, tword: 12, force: 20, fword: 12, turn: 20, id: 24, caption: 90, cword: 30, unit: 12 };
   var KEYS = {
-    gears: ['type', 'unit', 'gears', 'turn', 'caption'],
+    gears: ['type', 'unit', 'gears', 'turn', 'arrows', 'caption'],
     grgear: ['id', 'teeth', 'label', 'text', 'force', 'hot']
   };
   var ALIAS = {
-    gears: { kind: 'type', units: 'unit', cogs: 'gears', wheels: 'gears', items: 'gears', train: 'gears', turns: 'turn', rotations: 'turn', revolutions: 'turn', spins: 'turn', note: 'caption', footnote: 'caption', title: 'caption' },
+    gears: { kind: 'type', units: 'unit', cogs: 'gears', wheels: 'gears', items: 'gears', train: 'gears', turns: 'turn', forcearrows: 'arrows', showarrows: 'arrows', arrow: 'arrows', rotations: 'turn', revolutions: 'turn', spins: 'turn', note: 'caption', footnote: 'caption', title: 'caption' },
     grgear: { name: 'label', title: 'label', speed: 'text', rpm: 'text', shown: 'text', torque: 'force', strength: 'force', push: 'force', cogs: 'teeth', count: 'teeth', teethcount: 'teeth', highlight: 'hot', active: 'hot', lit: 'hot', key: 'id' }
   };
   var VALUE_ALIAS = { stage: { gear: 'gears', cog: 'gears', cogs: 'gears', 'gear-train': 'gears', geartrain: 'gears', transmission: 'gears', mechanism: 'gears' } };
@@ -35,6 +35,7 @@
       if (typeof st.turn !== 'number' || !isFinite(st.turn)) err(sw + ': "turn" must be a number (how many turns the first gear makes in this step), got ' + h.typeName(st.turn) + '.' + (typeof st.turn === 'string' && st.turn.trim() && isFinite(+st.turn) ? ' Remove the quotes: "turn": ' + (+st.turn) + '.' : ''));
       else if (st.turn <= 0 || st.turn > LIM.turn) err(sw + ': "turn" is ' + st.turn + '. Use a number above 0 and up to ' + LIM.turn + ', for example "turn": 1.');
     }
+    if (st.arrows !== undefined && typeof st.arrows !== 'boolean') err(sw + ': "arrows" must be true or false, got ' + h.typeName(st.arrows) + '.' + (st.arrows === 'false' || st.arrows === 'no' ? ' Remove the quotes: "arrows": false.' : ' Use "arrows": false to hide the force arrows in this step.'));
     var gs = st.gears, gex = '"gears": [{"id": "motor", "teeth": 10, "label": "Motor gear"}, {"id": "wheel", "teeth": 40, "label": "Wheel gear"}]';
     if (gs === undefined) { if (h.aliasFor(st, 'gears', 'gears') === undefined) err(sw + ': missing required field "gears" (2 or 3 gears in a row), for example ' + gex + '.'); }
     else if (!Array.isArray(gs) || !gs.length) err(sw + ': "gears" must be an array of 2 or 3 gears, for example ' + gex + '.');
@@ -77,7 +78,7 @@
   // The stage with every default filled in (the caller adds type and unit).
   function norm(st) {
     var gears = (Array.isArray(st.gears) ? st.gears : []).map(function (g) { return { id: g.id || g.label, teeth: g.teeth, label: g.label, text: g.text || '', force: g.force || '', hot: g.hot === true }; });
-    return { gears: gears, turn: typeof st.turn === 'number' ? st.turn : 1, caption: st.caption || '' };
+    return { gears: gears, turn: typeof st.turn === 'number' ? st.turn : 1, arrows: st.arrows !== false, caption: st.caption || '' };
   }
 
   /* ---------- small helpers ---------- */
@@ -140,15 +141,17 @@
   // to an ellipse r wide and K * r tall, and the plan unit vectors to (PX, PY) and (-PX, PY). The row therefore runs down to the right and the floor is a diamond with two visible sides.
   var PX = 0.7071, PY = 0.4082, UP = 1.2247; // UP: the plan shift (along both axes) of one pixel straight up
   function proj(G, u, v) { return { x: G.ox + PX * (u - v), y: G.oy + PY * (u + v) }; }
+  // a force arrow shows for a gear that has force text, unless the step sets "arrows": false
+  function arrowOn(sn, g) { return sn.arrows !== false && !!g.force; }
   // m: the module (pixels per tooth). The floor, the margins and the thickness come from it. The floor is the same in every step of a run: it holds the most teeth and the biggest gear of the run.
   function runGeom(M, run, o, scr, ms, area, W, m, narrow) {
     var th = Math.round(clamp(m * 4.2, 9, 26)), G = { m: m, bad: [], narrow: narrow, pxN: scr.name, pxT: scr.pill, lhN: lhOf(scr.name), lhT: lhOf(scr.pill), th: th, hubH: Math.round(clamp(th * 0.5, 4, 9)), ox: 0, oy: 0, aw: Math.round(clamp(m * 2.5, 5, 10)), ah: Math.round(clamp(m * 1.6, 3, 5)) }, si, ro0 = 0, romax = 0, send = 0;
     for (si = run.from; si <= run.to; si++) {
-      var sn = M.steps[si].sn, S = 0; sn.gears.forEach(function (g, k) { var r = g.teeth * m; if (k) S += sn.gears[k - 1].teeth * m + r; romax = Math.max(romax, r + m); if (!k) ro0 = Math.max(ro0, r + m); if (k === sn.gears.length - 1) send = Math.max(send, S + r + m); });
+      var sn = M.steps[si].sn, S = 0; sn.gears.forEach(function (g) { if (arrowOn(sn, g)) G.anyArrow = true; }); sn.gears.forEach(function (g, k) { var r = g.teeth * m; if (k) S += sn.gears[k - 1].teeth * m + r; romax = Math.max(romax, r + m); if (!k) ro0 = Math.max(ro0, r + m); if (k === sn.gears.length - 1) send = Math.max(send, S + r + m); });
     }
     G.rmax = romax;
     var back = UP * th + 8, front = clamp(Math.round(m * 3), 6, 12), gap = clamp(Math.round(2 + m * 3), 5, 12); // the back of the floor reaches beyond the raised top faces of the gears, so they stand inside it
-    G.fl = { umin: -(ro0 + back), umax: send + front, vmin: -(romax + back), vmax: romax + gap + 2 * G.aw * 1.45 + 4 + front };
+    G.fl = { umin: -(ro0 + back), umax: send + front, vmin: -(romax + back), vmax: romax + gap + (G.anyArrow ? 2 * G.aw * 1.45 + 4 : 0) + front };
     G.gap = gap; // the arrows lie in front of every gear
     var f = G.fl; G.fw = PX * ((f.umax - f.umin) + (f.vmax - f.vmin)); G.fh = PY * ((f.umax - f.umin) + (f.vmax - f.vmin));
     G.ox = area.x0 + Math.max(0, (W - G.fw) / 2) - PX * (f.umin - f.vmax);
@@ -231,15 +234,18 @@
     });
     // the force arrows lie on the floor, along the row, in front of their gear. The length follows the teeth: the same share of the diameter of each gear. The text of a force stands under the head of its arrow.
     var fbot = Math.max(fp.C.y, fp.D.y, fp.B.y) + FLOOR_H;
+    var arrAt = [];
     gears.forEach(function (c, k) {
       var len = 2 * c.r * 0.86, u0 = c.S - len / 2, u1 = c.S + len / 2, v = c.ro + G.gap + G.aw * 1.45, a = proj(gg, c.S, v), hd = proj(gg, u1, v), aw = G.aw * 1.45;
       var pp = [proj(gg, u0, v - aw), proj(gg, u1, v - aw), proj(gg, u1, v + aw), proj(gg, u0, v + aw)];
-      arrows.push({ key: c.key, u0: u0, u1: u1, v: v, x: a.x, y: a.y, hx: hd.x, hy: hd.y });
+      arrAt[k] = { key: c.key, u0: u0, u1: u1, v: v, x: a.x, y: a.y, hx: hd.x, hy: hd.y }; // the spot of the force text, also when the arrow is hidden
+      if (!arrowOn(sn, sn.gears[k])) return;
+      arrows.push(arrAt[k]);
       var ait = item('arrow', 'a' + k, { x0: Math.min.apply(null, pp.map(function (q) { return q.x; })), x1: Math.max.apply(null, pp.map(function (q) { return q.x; })), y0: Math.min.apply(null, pp.map(function (q) { return q.y; })) - G.ah, y1: Math.max.apply(null, pp.map(function (q) { return q.y; })) }, 'the force arrow of "' + c.label + '"'); ait.poly = arrowPoly(gg, u0, u1, v, G.aw);
     });
     gears.forEach(function (c, k) {
       var g = sn.gears[k]; if (!g.force) return;
-      var ar = arrows[k], placed = null, cw, cands = [120, 100, 84, 70], q;
+      var ar = arrAt[k], placed = null, cw, cands = [120, 100, 84, 70], q;
       for (q = 0; q < cands.length && !placed; q++) {
         var fl = wrap(g.force, cands[q], 2, wT); if (!fl) continue;
         var w = 0; fl.forEach(function (t) { w = Math.max(w, wT(t)); }); var h = fl.length * G.lhT;

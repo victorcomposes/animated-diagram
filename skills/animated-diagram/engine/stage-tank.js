@@ -170,11 +170,74 @@
   function f1(v) { return Math.round(v * 10) / 10; }
   function fracOf(t, v) { return clamp01((v - t.min) / (t.max - t.min)); }
 
+
+  /* ---------- the tip: a fire step fills the tank to the mark, tips it over on its plinth, pours the liquid out and swings it back ---------- */
+  // Plain progress of a fire step: the level rises to FLASH_AT, the tank tips from TS to TE, lies over until TB, swings upright by TZ and settles. The tank is a rectangle (rim to base, glass width) seen from the side:
+  // the liquid keeps a level surface, and what lies above the lowest rim corner pours out. The pivot is the near corner of the plinth, so the tank tips over its edge.
+  var TIP = 80 * Math.PI / 180, TS = 0.38, TE = 0.6, TB = 0.7, TZ = 0.9, REST_SPLASH = 0.5;
+  function rotPt(px, py, a, x, y) { var c = Math.cos(a), s = Math.sin(a); return [px + (x - px) * c - (y - py) * s, py + (x - px) * s + (y - py) * c]; }
+  function polyOf(r, th) { var a = r.tip.dir * th; return [[r.x0, r.rim], [r.x1, r.rim], [r.x1, r.base], [r.x0, r.base]].map(function (p) { return rotPt(r.tip.px, r.tip.py, a, p[0], p[1]); }); }
+  function lipOf(poly) { return poly[0][1] > poly[1][1] ? poly[0] : poly[1]; } // the lower of the two rim corners: the liquid pours over it
+  function areaBelow(poly, yl) { // the area of the polygon at or below the screen line yl
+    var out = [], n = poly.length, i, a, b, ia, ib, t, sum = 0;
+    for (i = 0; i < n; i++) {
+      a = poly[i]; b = poly[(i + 1) % n]; ia = a[1] >= yl; ib = b[1] >= yl;
+      if (ia) out.push(a);
+      if (ia !== ib) { t = (yl - a[1]) / (b[1] - a[1]); out.push([a[0] + t * (b[0] - a[0]), yl]); }
+    }
+    for (i = 0; i < out.length; i++) { a = out[i]; b = out[(i + 1) % out.length]; sum += a[0] * b[1] - b[0] * a[1]; }
+    return Math.abs(sum) / 2;
+  }
+  function areaOf(r) { return (r.x1 - r.x0) * (r.base - r.rim); }
+  // the fraction of the tank that holds liquid when it tilts by th (radians): everything below the lower rim corner
+  function capFrac(r, th) { var poly = polyOf(r, th); return clamp01(areaBelow(poly, lipOf(poly)[1]) / areaOf(r)); }
+  // the screen y of the level surface for a volume fraction v at tilt th
+  function surfaceY(r, th, v) {
+    var poly = polyOf(r, th), lo = Infinity, hi = -Infinity, V = v * areaOf(r), i, m;
+    poly.forEach(function (p) { lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); });
+    if (V <= 0) return hi;
+    for (i = 0; i < 28; i++) { m = (lo + hi) / 2; if (areaBelow(poly, m) > V) lo = m; else hi = m; }
+    return (lo + hi) / 2;
+  }
+  function tipAng(raw) { return raw <= TS ? 0 : raw < TE ? TIP * ease((raw - TS) / (TE - TS)) : raw < TB ? TIP : raw < TZ ? TIP * (1 - ease((raw - TB) / (TZ - TB))) : 0; }
+  // how far the tipped tank moves sideways so that it stays inside the stage (a few px short of the edge)
+  function tipExtent(r, th) {
+    var poly = polyOf(r, th), reach = r.tip.reach * Math.sin(th) + r.tip.m * Math.min(1, th / 0.35), lo = Infinity, hi = -Infinity, y0 = Infinity;
+    poly.forEach(function (p) { lo = Math.min(lo, p[0]); hi = Math.max(hi, p[0]); y0 = Math.min(y0, p[1]); });
+    return r.tip.dir > 0 ? { lo: lo, hi: hi + reach, y0: y0 } : { lo: lo - reach, hi: hi, y0: y0 };
+  }
+  function tipShift(r, th) { var e = tipExtent(r, th); return r.tip.dir > 0 ? Math.min(0, r.tip.x1 - 2 - e.hi) : Math.max(0, r.tip.x0 + 2 - e.lo); }
+  // the tip is possible inside the stage: after the shift nothing leaves it
+  function tipFits(r) { var e = tipExtent(r, TIP), sh = tipShift(r, TIP); return e.lo + sh >= r.tip.x0 + 2 - 0.5 && e.hi + sh <= r.tip.x1 - 2 + 0.5 && e.y0 >= r.tip.y0 - 0.5; }
+  // the volume fraction of a fire step at plain progress raw. at: the tank of the step before (or null).
+  function fireVol(at, bt, raw) {
+    var fa = at ? at.frac : 0;
+    if (raw < FLASH_AT) return lerp(fa, bt.fracPeak, ease(clamp01(raw / FLASH_AT)));
+    if (raw < TB) return Math.min(bt.fracPeak, capFrac(bt, tipAng(raw)));
+    return lerp(Math.min(bt.fracPeak, capFrac(bt, TIP)), bt.frac, ease(clamp01((raw - TB) / (TZ - TB))));
+  }
+  // The tipped tank of one frame, for the view: the tilt, the pivot, the level surface and the stream. null while the tank stands.
+  function tipFrame(r, G, th, v, raw) {
+    if (!(th > 0.002)) return null;
+    var T = r.tip, poly = polyOf(r, th), dx = tipShift(r, th), lip = lipOf(poly), dy = f1((r.pth + G.hh * 0.3) * clamp01(th / TIP)), lx = lip[0] + dx, ly = lip[1] + dy, floor = r.base + r.pth + 3 + f1(G.hh * 0.3), str = 0, pour = null, land = null, h = 0.012;
+    if (raw < TB) { // the stream is as strong as the liquid leaves: the drop in volume over a short span
+      var drop = (fireVolNow(r, raw - h) - v) / h, ref = Math.max(1e-6, (r.fracPeak - Math.min(r.fracPeak, capFrac(r, TIP))) / (TE - TS) * 1.6);
+      str = clamp01(drop / ref);
+    }
+    if (str > 0.02 && ly < floor - 2) {
+      var tx = clamp(lx + T.dir * T.reach, T.x0 + T.m, T.x1 - T.m), pw = Math.max(3, Math.round(G.Ht * 0.045 * (0.4 + 0.6 * str)));
+      pour = { d: 'M' + f1(lx) + ' ' + f1(ly) + 'Q' + f1(tx) + ' ' + f1(ly) + ' ' + f1(tx) + ' ' + f1(floor), w: pw, op: clamp01(str * 2.5) };
+      var rl = Math.max(8, Math.round(G.Ht * 0.07)); land = { x: tx, y: floor, rx: rl, ry: f1(rl * ISO * 0.6), op: clamp01(str * 2.5) };
+    }
+    return { ang: f1(T.dir * th * 180 / Math.PI), px: T.px, py: T.py, dx: f1(dx), dy: dy, ys: f1(surfaceY(r, th, v)), pour: pour, land: land };
+  }
+  var fireVolNow = function (r, raw) { return fireVol(null, r, Math.max(raw, FLASH_AT)); }; // the volume of a fire step after the rise
+
   /* ---------- geometry of the run ---------- */
-  // The tank sizes to try, from the most generous. A phone has its own short list: its width, not its height, is the limit.
-  var TIERS = [{ Ht: 250, bw: 190 }, { Ht: 215, bw: 180 }, { Ht: 185, bw: 170 }, { Ht: 160, bw: 160 }, { Ht: 135, bw: 150 }, { Ht: 115, bw: 140 }, { Ht: 100, bw: 130 }, { Ht: 85, bw: 120 }, { Ht: 70, bw: 110 }, { Ht: 55, bw: 100 }, { Ht: 40, bw: 90 }]; // bw is the footprint: the tank and its plinth
-  var NARROW = [{ Ht: 150, bw: 150 }, { Ht: 135, bw: 150 }, { Ht: 115, bw: 140 }, { Ht: 100, bw: 130 }], ISO = 0.5774, PL = 12, PLT = 7, // ISO: the height of an isometric circle over its width. PL: the plinth margin. PLT: its thickness
-     FLAG_TAIL = 5, FLASH_AT = 0.32, DROP_AT = 0.52;
+  // The tank sizes to try, from the most generous: the tank scales up to fill a big stage, and the first size whose every step fits wins. A phone has its own short list: its width, not its height, is the limit.
+  var TIERS = [{ Ht: 760, bw: 500 }, { Ht: 680, bw: 460 }, { Ht: 610, bw: 420 }, { Ht: 540, bw: 380 }, { Ht: 480, bw: 340 }, { Ht: 420, bw: 300 }, { Ht: 360, bw: 270 }, { Ht: 300, bw: 235 }, { Ht: 250, bw: 190 }, { Ht: 215, bw: 180 }, { Ht: 185, bw: 170 }, { Ht: 160, bw: 160 }, { Ht: 135, bw: 150 }, { Ht: 115, bw: 140 }, { Ht: 100, bw: 130 }, { Ht: 85, bw: 120 }, { Ht: 70, bw: 110 }, { Ht: 55, bw: 100 }, { Ht: 40, bw: 90 }]; // bw is the footprint: the tank and its plinth
+  var NARROW = [{ Ht: 330, bw: 270 }, { Ht: 280, bw: 230 }, { Ht: 230, bw: 190 }, { Ht: 190, bw: 170 }, { Ht: 185, bw: 165 }, { Ht: 170, bw: 158 }, { Ht: 160, bw: 154 }, { Ht: 150, bw: 150 }, { Ht: 135, bw: 150 }, { Ht: 115, bw: 140 }, { Ht: 100, bw: 130 }], ISO = 0.5774, PL = 12, PLT = 7, // ISO: the height of an isometric circle over its width. PL: the plinth margin. PLT: its thickness
+     FLAG_TAIL = 5, FLASH_AT = 0.26, DROP_AT = 0.66;
   var WMIN = 5, DRY = 4, SPILL_W = 5, SPILL_X = 9;
   function slotIds(M, run) { var ids = [], si; for (si = run.from; si <= run.to; si++) M.steps[si].sn.tanks.forEach(function (t) { if (ids.indexOf(t.id) < 0) ids.push(t.id); }); return ids; }
   function runGeom(M, run, o, scr, ms, area, W, tk, narrow) {
@@ -192,12 +255,13 @@
       });
     }
     G.hasSpill = hasSpill; G.hasFlag = hasFlag; G.hasIn = hasIn; G.hasOut = hasOut; G.hasChain = hasChain; G.maxRate = maxRate;
-    G.wmax = clamp(Math.round(tk.Ht * 0.115), 12, 26); G.S = G.wmax + 16; G.capR = Math.ceil((G.wmax + 5) / 2 * ISO) + 1; // the elliptical mouth of a pipe reaches this far past its end
+    G.k = Math.max(1, tk.Ht / 250); G.pl = Math.round((narrow ? 6 : PL) * G.k); G.plt = Math.round(PLT * G.k); G.sw = Math.round(SPILL_W * G.k); G.sx = Math.round(SPILL_X * G.k); // a big tank gets a thicker plinth, pipes and spill
+    G.wmax = clamp(Math.round(tk.Ht * 0.115), 12, Math.round(26 * G.k)); G.S = G.wmax + 16; G.capR = Math.ceil((G.wmax + 5) / 2 * ISO) + 1; // the elliptical mouth of a pipe reaches this far past its end
     // horizontal: n tanks spread over the stage, centred as a block
-    var gapMin = narrow ? 12 : 24, foot, Wb = hasSpill ? W - 2 * (SPILL_X + SPILL_W + 1) : W, foot = clamp(Math.floor((Wb - (n - 1) * gapMin) / Math.max(1, n)), 0, tk.bw); // a spill needs room beside the outer tanks
+    var gapMin = narrow ? 12 : 24, foot, Wb = hasSpill ? W - 2 * (G.sx + G.sw + 1) : W, foot = clamp(Math.floor((Wb - (n - 1) * gapMin) / Math.max(1, n)), 0, tk.bw); // a spill needs room beside the outer tanks
     if (foot < 60) { G.bad.push('the tanks are too narrow for this stage'); foot = Math.max(foot, 48); }
-    var pitch = n > 1 ? Math.min((Wb - foot) / (n - 1), foot + (narrow ? 90 : 150)) : 0, total = foot + (n - 1) * pitch, x0 = area.x0 + (W - total) / 2, bw = foot - 2 * (narrow ? 6 : PL);
-    G.foot = foot; G.bw = bw; G.rx = bw / 2; G.ry = f1(G.rx * ISO); G.hw = G.rx + (narrow ? 6 : PL); G.hh = f1(G.hw * ISO); G.bext = Math.ceil(G.hh + PLT); // the tank is a cylinder: bw wide, an ellipse on top and a plinth under it
+    var pitch = n > 1 ? Math.min((Wb - foot) / (n - 1), foot + (narrow ? 90 : 150)) : 0, total = foot + (n - 1) * pitch, x0 = area.x0 + (W - total) / 2, bw = foot - 2 * G.pl;
+    G.foot = foot; G.bw = bw; G.rx = bw / 2; G.ry = f1(G.rx * ISO); G.hw = G.rx + G.pl; G.hh = f1(G.hw * ISO); G.bext = Math.ceil(G.hh + G.plt); // the tank is a cylinder: bw wide, an ellipse on top and a plinth under it
     G.pitch = pitch; G.cx = ids.map(function (id, i) { return x0 + foot / 2 + i * pitch; });
     G.colW = n > 1 ? pitch - 4 : Math.min(W, foot + 200);
     G.off = hasChain ? Math.max(Math.round(bw * 0.25), Math.ceil(G.wmax / 2) + 8) : 0;
@@ -259,7 +323,14 @@
       xs[t.id] = rec; tanks.push(rec);
       // geometry strings of the pipes, one per kind
       function portY(dx) { return base + G.ry * Math.sqrt(Math.max(0, 1 - dx * dx / (G.rx * G.rx))) - 1; } // a pipe leaves the front of the bottom ellipse
-      rec.rx = G.rx; rec.ry = G.ry; rec.hw = G.hw; rec.hh = G.hh; rec.pth = PLT;
+      rec.rx = G.rx; rec.ry = G.ry; rec.hw = G.hw; rec.hh = G.hh; rec.pth = G.plt;
+      // a tank tips toward the side that has no tank beside it: right, unless it is the first of several
+      var tdir = slot === 0 && ids.length > 1 ? -1 : 1, rxs = clamp(Math.round(G.Ht * 0.2), 14, 90);
+      rec.tip = { dir: tdir, px: cx + tdir * G.hw, py: base, reach: Math.round(G.Ht * 0.16), m: Math.max(8, Math.round(G.Ht * 0.07)) + Math.round(G.Ht * 0.025), x0: area.x0, x1: area.x1, y0: area.y0 };
+      rxs = Math.max(0, Math.min(rxs, (tdir > 0 ? area.x1 - cx - G.hw : cx - G.hw - area.x0) / 1.8 - 3));
+      rec.splash = fired && rxs >= 10 ? { x: cx + tdir * (G.hw + rxs * 0.8), y: base + rec.pth + 3 + f1(G.hh * 0.3), rx: rxs, ry: f1(rxs * ISO * 0.5) } : null; // the wet mark a tank that has fired leaves on the floor
+      rec.ghostY = fired ? base - rec.fracPeak * G.Ht : null; // the level the tank had at the mark
+      if (fired && !tipFits(rec)) boxes.push({ x0: x0, x1: x1, y0: rim, y1: base, what: 'the tank "' + t.label + '" cannot tip over inside the stage', flat: true });
       rec.inD = 'M' + f1(cx) + ' ' + f1(G.yPipe + oy + G.capR) + 'V' + f1(rim); rec.inCap = { x: cx, y: G.yPipe + oy + G.capR, k: 'mouth' };
       rec.outD = 'M' + f1(outX) + ' ' + f1(portY(G.off)) + 'V' + f1(G.yEnd + oy - 3 - G.capR); rec.outCap = { x: outX, y: G.yEnd + oy - 3 - G.capR, k: 'end' };
       var nx = t.feeds ? ids.indexOf(t.feeds) : -1;
@@ -268,7 +339,7 @@
         rec.feedD = 'M' + f1(outX) + ' ' + f1(portY(G.off)) + 'V' + f1(yc - rc) + 'Q' + f1(outX) + ' ' + f1(yc) + ' ' + f1(outX + rc) + ' ' + f1(yc) + 'H' + f1(fx - rc) + 'Q' + f1(fx) + ' ' + f1(yc) + ' ' + f1(fx) + ' ' + f1(yc - rc) + 'V' + f1(base + G.ry * Math.sqrt(Math.max(0, 1 - G.off * G.off / (G.rx * G.rx))) - 1);
         rec.feedX = fx; rec.feedMid = (outX + fx) / 2;
       }
-      rec.spillD = [x0, x1].map(function (x, i) { var d = i ? 1 : -1; return 'M' + f1(x - d * 8) + ' ' + f1(rim - 3) + 'Q' + f1(x + d * SPILL_X) + ' ' + f1(rim - 6) + ' ' + f1(x + d * SPILL_X) + ' ' + f1(rim + 10) + 'V' + f1(rim + G.Ht * 0.42); });
+      rec.spillD = [x0, x1].map(function (x, i) { var d = i ? 1 : -1; return 'M' + f1(x - d * 8) + ' ' + f1(rim - 3) + 'Q' + f1(x + d * G.sx) + ' ' + f1(rim - 6) + ' ' + f1(x + d * G.sx) + ' ' + f1(rim + 10) + 'V' + f1(rim + G.Ht * 0.42); });
       // texts
       var ln = wrap(t.label, mw, 3, function (s) { return ms(s, pxN, 'name'); }) || [t.label];
       ln.forEach(function (s, q) { texts.push(pt(ms, 'lb:' + t.id + (ln.length > 1 ? '#' + q : ''), s, 'kl', pxN, 'name', cx, G.yLabel + oy + (q + 0.5) * lhN, 'middle', own, lim)); });
@@ -316,7 +387,7 @@
     var G = L.G, out = [], w2 = G.wmax / 2 + 3;
     L.tanks.forEach(function (t) {
       out.push({ box: t.box, what: 'the tank "' + t.id + '"' });
-      if (t.spill) out.push({ box: { x0: t.x0 - SPILL_X - SPILL_W / 2 - 3, x1: t.x1 + SPILL_X + SPILL_W / 2 + 3, y0: t.rim - 6, y1: t.rim + G.Ht * 0.42 }, what: 'the spill of "' + t.id + '"' });
+      if (t.spill) out.push({ box: { x0: t.x0 - G.sx - G.sw / 2 - 3, x1: t.x1 + G.sx + G.sw / 2 + 3, y0: t.rim - 6, y1: t.rim + G.Ht * 0.42 }, what: 'the spill of "' + t.id + '"' });
       if (t.inRate !== null) out.push({ box: { x0: t.cx - w2, x1: t.cx + w2, y0: G.yPipe + L.oy, y1: t.rim }, what: 'the in pipe of "' + t.id + '"' });
       if (t.outRate !== null) out.push({ box: { x0: t.cx + G.off - w2, x1: t.cx + G.off + w2, y0: t.base, y1: G.yEnd + L.oy }, what: 'the out pipe of "' + t.id + '"' });
       if (t.feedRate !== null) out.push({ box: { x0: t.cx + G.off - w2, x1: t.feedX + w2, y0: t.base, y1: G.yc + L.oy + w2 }, what: 'the pipe from "' + t.id + '"' });
@@ -347,7 +418,7 @@
   /* ---------- the run ---------- */
   function layoutRun(M, run, o) {
     var scr0 = esize(o), ms = measureOf(o), narrow = o.screen === 'phone' || o.W < 600, pad = scr0.pad;
-    var area = { x0: pad, x1: o.W - pad, y0: o.top, y1: o.H - o.bottom }, W = area.x1 - area.x0, ti, res, tiers = narrow ? NARROW : TIERS;
+    var area = { x0: pad, x1: o.W - pad, y0: o.top, y1: o.H - o.bottom }, W = area.x1 - area.x0, ti, res, tiers = narrow ? NARROW : TIERS.filter(function (t) { return t.Ht <= Math.max(250, W * 0.62); }); // a tank is never taller than 62% of the stage width: it must still tip over inside the stage
     // the first size whose every step fits wins: the biggest on a large stage, one size for the whole run
     for (ti = Math.min(o.tier || 0, tiers.length - 1); ti < tiers.length; ti++) {
       res = place(M, run, o, scr0, ms, area, W, tiers[ti], narrow, ti);
@@ -357,7 +428,7 @@
   }
   function allFit(res) { for (var s in res.layouts) if (!res.layouts[s].fits) return false; return true; }
   function anyDropped(res) { for (var s in res.layouts) if (res.layouts[s].dropped.length) return true; return false; }
-  var FIRE_MS = 2800, MOVE_MS = 1300;
+  var FIRE_MS = 4200, MOVE_MS = 1300;
   function place(M, run, o, scr, ms, area, W, tk, narrow, ti) {
     var G = runGeom(M, run, o, scr, ms, area, W, tk, narrow), res = { mode: narrow ? 'tall' : 'wide', layouts: {} }, avail = area.y1 - area.y0, hasCap = false, si, capOn, used, dy, oy, capH = 0;
     for (si = run.from; si <= run.to; si++) if (M.steps[si].sn.caption) hasCap = true;
@@ -395,17 +466,20 @@
     recs.forEach(function (r) {
       var t = r.t, s = r.st, y = t.base - s.frac * G.Ht;
       g.tanks.push({ key: t.id, tag: t.tag && t.markY !== undefined && s.markOp > 0.01 ? { x: t.cx, y: Math.max(t.rim + t.tag.h / 2 + 2, Math.min(t.base - t.tag.h / 2 - 2, s.markY + t.ry)), w: t.tag.w, h: t.tag.h, op: s.markOp } : null, x0: t.x0, x1: t.x1, cx: t.cx, rx: t.rx, ry: t.ry, hw: t.hw, hh: t.hh, pth: t.pth, rim: t.rim, base: t.base, level: y, tone: t.tone, hot: s.hot, flash: s.flash, mark: t.markY !== undefined && s.markOp > 0.01 ? { y: s.markY, op: s.markOp } : null, op: s.op,
-        flag: t.flag && s.flagOp > 0.01 ? { x: t.flag.x, y: t.flag.y, w: t.flag.w, h: t.flag.h, tail: t.flag.tail, op: s.flagOp } : null });
+        flag: t.flag && s.flagOp > 0.01 ? { x: t.flag.x, y: t.flag.y, w: t.flag.w, h: t.flag.h, tail: t.flag.tail, op: s.flagOp } : null,
+        tip: s.th > 0.002 ? tipFrame(t, G, s.th, s.frac, s.raw) : null,
+        splash: t.splash && s.splashOp > 0.01 ? { x: t.splash.x, y: t.splash.y, rx: t.splash.rx, ry: t.splash.ry, op: s.splashOp } : null,
+        ghost: t.ghostY !== null && t.ghostY !== undefined && s.ghostOp > 0.01 ? { y: t.ghostY, toY: y, op: s.ghostOp } : null });
       [['in', t.inD, s.pin, t.inCap], ['out', t.outD, s.pout, t.outCap], ['feed', t.feedD, s.pfeed, null]].forEach(function (p) {
         if (!p[1] || !p[2] || p[2].op < 0.01) return;
         g.pipes.push({ key: p[0] + ':' + t.id, cap: p[3], d: p[1], w: wOf(G, p[2].r), dry: !(p[2].r > 0), speed: speedOf(G, p[2].r), op: p[2].op * s.op, tone: t.tone });
       });
-      if (s.spill > 0.01) t.spillD.forEach(function (d, i) { g.pipes.push({ key: 'sp' + i + ':' + t.id, d: d, w: SPILL_W, dry: false, speed: 70, op: s.spill * s.op, tone: 'error', spill: true }); });
+      if (s.spill > 0.01) t.spillD.forEach(function (d, i) { g.pipes.push({ key: 'sp' + i + ':' + t.id, d: d, w: G.sw, dry: false, speed: 70, op: s.spill * s.op, tone: 'error', spill: true }); });
     });
     return g;
   }
   function stateEnd(t) {
-    return { op: 1, frac: t.frac, hot: t.fired ? 1 : 0, flash: 0, flagOp: t.flagText ? 1 : 0, spill: t.spill ? 1 : 0, markY: t.markY, markOp: t.markY === undefined ? 0 : 1,
+    return { op: 1, frac: t.frac, hot: t.fired ? 1 : 0, flash: 0, flagOp: t.flagText ? 1 : 0, spill: t.spill ? 1 : 0, markY: t.markY, markOp: t.markY === undefined ? 0 : 1, th: 0, raw: 1, tipMk: 1, splashOp: t.fired ? REST_SPLASH : 0, ghostOp: t.fired ? 1 : 0,
       pin: t.inRate !== null ? { r: t.inRate, op: 1 } : null, pout: t.outRate !== null ? { r: t.outRate, op: 1 } : null, pfeed: t.feedRate !== null ? { r: t.feedRate, op: 1 } : null };
   }
   function frameOf(L) {
@@ -423,17 +497,18 @@
   function tankAt(at, bt, raw) {
     var e = ease(clamp01(raw / 0.85)), fa = at ? at.frac : 0, s;
     if (bt.fired) {
-      var lv = raw < DROP_AT ? lerp(fa, bt.fracPeak, ease(clamp01(raw / FLASH_AT))) : lerp(bt.fracPeak, bt.frac, ease(clamp01((raw - DROP_AT) / 0.3))), fo = at && at.fired ? 1 - clamp01(raw / 0.2) : 0;
+      var th = tipAng(raw), fo = at && at.fired ? 1 - clamp01(raw / 0.2) : 0;
       var fl = clamp01((raw - FLASH_AT) / 0.08), flash = raw > FLASH_AT && raw < FLASH_AT + 0.24 ? Math.sin(Math.PI * (raw - FLASH_AT) / 0.24) : 0;
-      s = { frac: lv, hot: Math.max(fl, fo), flash: flash, flagOp: Math.max(fl, fo), spill: 0 };
+      s = { frac: fireVol(at, bt, raw), hot: Math.max(fl, fo), flash: flash, flagOp: Math.max(fl, fo), spill: 0, th: th, raw: raw, tipMk: 1 - clamp01(th / TIP * 8), splashOp: REST_SPLASH * ease(clamp01((raw - TB) / (TZ - TB))), ghostOp: clamp01((raw - TZ) / (1 - TZ)) };
     } else {
       var f2 = lerp(fa, bt.frac, e);
-      s = { frac: f2, hot: 0, flash: 0, flagOp: bt.spill ? clamp01((raw - 0.4) / 0.3) : at && at.flagText ? 1 - clamp01(raw / 0.3) : 0, spill: bt.spill ? clamp01((raw - 0.35) / 0.3) : at && at.spill ? 1 - clamp01(raw / 0.3) : 0 };
+      s = { frac: f2, hot: 0, flash: 0, flagOp: bt.spill ? clamp01((raw - 0.4) / 0.3) : at && at.flagText ? 1 - clamp01(raw / 0.3) : 0, spill: bt.spill ? clamp01((raw - 0.35) / 0.3) : at && at.spill ? 1 - clamp01(raw / 0.3) : 0, th: 0, raw: raw, tipMk: 1, splashOp: at && at.fired ? REST_SPLASH * (1 - clamp01(raw / 0.3)) : 0, ghostOp: at && at.fired ? 1 - clamp01(raw / 0.3) : 0 };
       if (at && at.fired) s.hot = 1 - clamp01(raw / 0.15);
     }
     s.op = at ? 1 : e; s.markY = bt.markY !== undefined && at && at.markY !== undefined ? lerp(at.markY, bt.markY, e) : bt.markY !== undefined ? bt.markY : at ? at.markY : undefined;
-    var ma = at && at.markY !== undefined ? 1 : 0, mb = bt.markY !== undefined ? 1 : 0; s.markOp = lerp(ma, mb, e);
+    var ma = at && at.markY !== undefined ? 1 : 0, mb = bt.markY !== undefined ? 1 : 0; s.markOp = lerp(ma, mb, e) * s.tipMk;
     s.pin = pipeMix(at && at.inRate !== null ? { r: at.inRate } : null, bt.inRate !== null ? { r: bt.inRate } : null, e);
+    if (s.pin && s.th > 0) s.pin = { r: s.pin.r * (1 - clamp01(s.th / TIP * 3)), op: s.pin.op }; // the pour stops while the tank lies over
     s.pout = pipeMix(at && at.outRate !== null ? { r: at.outRate } : null, bt.outRate !== null ? { r: bt.outRate } : null, e);
     s.pfeed = pipeMix(at && at.feedRate !== null ? { r: at.feedRate } : null, bt.feedRate !== null ? { r: bt.feedRate } : null, e);
     return s;
@@ -467,6 +542,7 @@
         } else texts.push(textObj(n, entry));
         return;
       }
+      if (id === 'mk:') { var fm = recs.filter(function (r) { return r.t.id === n.own; })[0], op0 = (o && o.text === n.text ? 1 : a ? fi : entry); texts.push(textObj(n, fm && fm.st.tipMk !== undefined ? op0 * fm.st.tipMk : op0)); return; }
       if (id === 'fg:') { var tf = mb[n.own], fl = recs.filter(function (r) { return r.t.id === n.own; })[0]; texts.push(textObj(n, fl ? fl.st.flagOp : 1)); return; }
       var same = o && o.text === n.text && Math.abs(o.x - n.x) < 0.5 && Math.abs(o.cy - n.cy) < 0.5, fresh = !a ? entry : n.own && !ma[n.own] ? e : 1; // a text of a new tank fades in with it
       if (same) { texts.push(textObj(n, fresh)); return; }

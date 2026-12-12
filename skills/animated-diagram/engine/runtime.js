@@ -86,6 +86,11 @@
   var moreBtn = null;
   function panelBody() { return isNet ? panelEl && panelEl.querySelector('.info-body') : ui.narrBody; }
   function updateMore() {
+    if (!EMBED && panelEl) { // not embedded: no button, but a panel that scrolls fades at its lower edge, so a box cut by the edge (a guess) reads as "more below" and not as a box under the footer
+      var nb = panelBody();
+      if (nb) { nb.onscroll = updateMore; nb.classList.toggle('has-fade', nb.scrollHeight - nb.clientHeight - nb.scrollTop > 4); }
+      return;
+    }
     if (!EMBED || !panelEl) return;
     var body = panelBody();
     if (!body) return;

@@ -361,6 +361,32 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
   ];
   for (const [name, st, re] of msgs) { const e = brk(L(st)); expect('line message: ' + name, re.test(e), e.slice(0, 240)); }
   expect('line guess valid', brk(L()) === '' && brk(L({ gap: undefined })) === '', brk(L()));
+  // levels: labelled reference lines in a lane, and the dash style of a series
+  { const lanes = [{ id: 'v', label: 'Volt' }, { id: 'n', label: 'Na' }], ls = (o) => Object.assign({ id: 'v', label: 'V', lane: 'v', points: [[0, -70], [5, -50]] }, o), lv = (o) => Object.assign({ lane: 'v', y: -55, text: 'threshold' }, o);
+    const LL = (o) => Object.assign({ type: 'line', x: 'ms', lanes, series: [ls(), ls({ id: 'n', label: 'N', lane: 'n' })], levels: [lv()] }, o);
+    const lmsgs = [
+      ['levels without lanes', { lanes: undefined, series: [ls({ lane: undefined })] }, /"levels" needs "lanes"/], ['levels type', { levels: 'x' }, /"levels" must be an array/], ['level type', { levels: [5] }, /level 1 must be an object/],
+      ['level lane missing', { levels: [lv({ lane: undefined })] }, /level 1: missing required field "lane".*"v", "n"/], ['level lane unknown', { levels: [lv({ lane: 'vv' })] }, /"lane" is "vv", which is not a lane id.*Did you mean "v"/],
+      ['level y missing', { levels: [lv({ y: undefined })] }, /missing required field "y"/], ['level y text', { levels: [lv({ y: '-55' })] }, /"y" must be a number.*Remove the quotes: "y": -55/], ['level text missing', { levels: [lv({ text: undefined })] }, /missing required field "text"/],
+      ['level text long', { levels: [lv({ text: 'x '.repeat(13) })] }, /"text" is 26 characters, the limit is 24/], ['level text word', { levels: [lv({ text: 'x'.repeat(17) })] }, /the word "x{17}" \(17 characters\).*limit is 16 per word/], ['level text blank', { levels: [lv({ text: ' ' })] }, /"text" is blank/],
+      ['level tone', { levels: [lv({ tone: 'sucess' })] }, /Did you mean "ok"|not allowed/], ['level key', { levels: [lv({ yy: 3 })] }, /unknown field "yy"|Did you mean "y"/], ['level alias', { levels: [{ lane: 'v', value: -55, text: 't' }] }, /Rename it to "y"/],
+      ['levels four in a lane', { levels: [1, 2, 3, 4].map((n) => lv({ y: -50 - n })) }, /lane "v" has 4 levels. The limit is 3 per lane/], ['levels alias', { levels: undefined, thresholds: [lv()] }, /Rename it to "levels"/],
+      ['style bad', { series: [ls({ style: 'dashd' }), ls({ id: 'n', label: 'N', lane: 'n' })] }, /Did you mean "dashed"|not allowed/], ['style step', { series: [ls({ style: 'step' }), ls({ id: 'n', label: 'N', lane: 'n' })] }, /"style" sets the dash of the line.*"shape": "step"/]
+    ];
+    for (const [name, st, re] of lmsgs) { const e = brk(LL(st)); expect('line message: ' + name, re.test(e), e.slice(0, 240)); }
+    expect('line levels and style valid', brk(LL({ levels: [lv(), lv({ y: -60, tone: 'ok' })], series: [ls({ style: 'solid', shape: 'step' }), ls({ id: 'n', label: 'N', lane: 'n', style: 'dotted' })] })) === '', brk(LL()));
+    // a level is a line across its lane with its words at the right end and its y value at the left end, clear of every trace; a series style decides its dash over its place in the run
+    const lm = CORE.buildModel({ title: 'T', layout: 'lesson', style: 'paper', steps: [{ title: 'S', body: 'b', stage: LL({ series: [ls({ points: [[0, -70], [5, -50]] }), ls({ id: 'n', label: 'N', lane: 'n', points: [[0, 0], [5, 1]], style: 'solid', shape: 'step' })] }) }] });
+    for (const [gn, g] of [['desk', { W: 1050, H: 640, top: 84, bottom: 12, screen: 'desk' }], ['phone', { W: 368, top: 150, bottom: 12, screen: 'phone', grow: true }]]) {
+      const o = Object.assign({ style: 'paper' }, g); o.H = g.H || STAGES.need(lm, STAGES.runOf(lm, 0), o, 640);
+      const Lr = STAGES.layoutRun(lm, STAGES.runOf(lm, 0), o).layouts[0], fr = STAGES.frameOf(Lr), lvl = fr.line.levels[0];
+      expect('line levels ' + gn + ': the line, its words and its y value are drawn and fit', Lr.fits && fr.line.levels.length === 1 && lvl.x1 > lvl.x0 && fr.texts.some((t) => t.key.indexOf('lvt:') === 0 && t.text === 'threshold') && fr.texts.some((t) => t.key.indexOf('lvy:') === 0 && t.text === '-55'), Lr.problems.join('; '));
+      const txt = fr.texts.find((t) => t.key.indexOf('lvt:') === 0); expect('line levels ' + gn + ': the words stand inside the lane panel at the right end', !!txt && txt.box.x1 <= Lr.plot.x1 && Math.abs(txt.box.x1 - (Lr.plot.x1 - 6)) < 80 && txt.box.y0 >= Lr.laneInfo[0].bt && txt.box.y1 <= Lr.laneInfo[0].bb + 1);
+      expect('line levels ' + gn + ': "style": "solid" draws the second series solid whatever its place', fr.line.paths.find((p) => p.id === 'n').dash === 0 && fr.line.paths.find((p) => p.id === 'v').dash === 0);
+    }
+    const lm2 = CORE.buildModel({ title: 'T', layout: 'lesson', style: 'paper', steps: [{ title: 'S', body: 'b', stage: LL({ series: [ls(), ls({ id: 'n', label: 'N', lane: 'n' }), ls({ id: 'k', label: 'K', lane: 'n', points: [[0, 0], [5, 1]] })] }) }] });
+    { const o = { style: 'paper', W: 1050, H: 640, top: 84, bottom: 12, screen: 'desk' }, fr = STAGES.frameOf(STAGES.layoutRun(lm2, STAGES.runOf(lm2, 0), o).layouts[0]); expect('line style: without "style" the dash follows the place in the run', fr.line.paths.map((p) => p.dash).join() === '0,1,2', fr.line.paths.map((p) => p.dash).join()); }
+  }
   for (const v of [{ gap: null }, { gap: [] }, { gap: {}, series: 5 }, { series: [{ label: 'x', points: [[0, 0], [1, 1]], guess: {} }], gap: 'x' }]) { const e = brk(Object.assign({ type: 'line' }, v)); expect('line guess input does not crash: ' + JSON.stringify(v).slice(0, 40), !/^THROW/.test(e), e); }
   // geometry and motion from outside, for the two examples
   const geoms = GEOMS.concat([['wide 600', { W: 600, H: 560, top: 84, bottom: 12, screen: 'desk' }], ['phone 320', { W: 320, top: 150, bottom: 12, screen: 'phone', grow: true }]]);
@@ -1325,7 +1351,7 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
   { const M = CORE.buildModel({ title: 'T', layout: 'lesson', style: 'paper', steps: [{ title: 'S', body: 'b', stage: T({ tanks: [tk({ level: { value: 140, text: 'over' }, mark: undefined })], fire: 'a', fireText: 'Spike', caption: 'cap' }) }] }), d = STAGES.describe(M.steps[0].sn);
     expect('tank describe: level, rates, spill, fire and reset', d.includes('Neuron: level over') && d.includes('above the rim, so it spills over') && d.includes('flows in at +3') && d.includes('flows out at -1') && d.includes('it fires, and the level drops to 10 mV') && d.includes('cap'), d); }
   // geometry, from outside: nothing leaves the stage, one geometry and one rate scale over a run, the liquid follows the value, a fire step is a timeline, and every move ends on its end frame
-  const geoms = GEOMS.concat([['wide 600', { W: 600, H: 560, top: 84, bottom: 12, screen: 'desk' }], ['phone 320', { W: 320, top: 150, bottom: 12, screen: 'phone', grow: true }]]);
+  const geoms = GEOMS.concat([['wide 600', { W: 600, H: 560, top: 84, bottom: 12, screen: 'desk' }], ['phone 320', { W: 320, top: 150, bottom: 12, screen: 'phone', grow: true }], ['tall 1060x1560', { W: 1060, H: 1560, top: 84, bottom: 12, screen: 'desk' }], ['desk 1440x900 (1050x680)', { W: 1050, H: 680, top: 84, bottom: 12, screen: 'desk' }], ['phone 390', { W: 366, top: 150, bottom: 12, screen: 'phone', grow: true }]]);
   for (const f of ['stages-tank-neuron', 'stages-tank-queue', 'stages-tank-capacitor', 'stages-tank-stress']) {
     const data = JSON.parse(fs.readFileSync(path.join(here, 'examples', f + '.json'), 'utf8'));
     for (const style of ['paper', 'blueprint']) {
@@ -1365,6 +1391,20 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
               if (Math.abs(peak - bt.fracPeak) > 0.03 && !(prev === null)) fails.push('a fire step does not reach its peak level: ' + peak.toFixed(2) + ' vs ' + bt.fracPeak.toFixed(2));
               if (!(flashT > peakT - 1e-9)) fails.push('the flash does not come after the peak');
               if (Math.abs(dropEnd - bt.frac) > 1e-6) fails.push('a fire step does not end at its reset level');
+              // the story of a fire: the tank tips over (60 to 90 degrees), the liquid keeps a level surface and pours out, the tank stands up again, and the rest frame shows what happened
+              let maxAng = 0, pours = false, outside = false, rising = false, lastV = null, tipStart = -1, tipEnd = -1;
+              for (let q = 0; q <= 200; q++) {
+                const t = q / 200, fm = STAGES.interp(prev, L, t, t), x = fm.g.tanks.find((z) => z.key === fk), ti = x.tip;
+                if (ti) {
+                  maxAng = Math.max(maxAng, Math.abs(ti.ang)); if (ti.pour) pours = true; if (tipStart < 0) tipStart = t; tipEnd = t;
+                  if (!isFinite(ti.ys) || !isFinite(ti.dx) || !isFinite(ti.dy)) fails.push('the tipped tank has a bad value at t=' + t);
+                }
+                const v = (bt.base - x.level) / G.Ht; if (t > 0.4 && t < 0.7 && lastV !== null && v > lastV + 1e-9) rising = true; lastV = v;
+              }
+              expect(`${f} ${style} ${gn} step ${s + 1}: a fire tips the tank over by 60 to 90 degrees and pours`, maxAng >= 60 - 1e-6 && maxAng <= 90 + 1e-6 && pours, 'max angle ' + maxAng + ', pours ' + pours);
+              expect(`${f} ${style} ${gn} step ${s + 1}: the liquid never rises while the tank tips`, !rising);
+              expect(`${f} ${style} ${gn} step ${s + 1}: the tank stands upright at the start and at the end of a fire step`, !STAGES.interp(prev, L, 0, 0).g.tanks.find((z) => z.key === fk).tip && !fr.g.tanks.find((z) => z.key === fk).tip);
+              const rest = fr.g.tanks.find((z) => z.key === fk); expect(`${f} ${style} ${gn} step ${s + 1}: the rest frame shows the flag, a ghost of the level at the mark and (a lone tank) a wet mark`, !!rest.flag && !!rest.ghost && Math.abs(rest.ghost.y - (bt.base - bt.fracPeak * G.Ht)) < 1e-6 && Math.abs(rest.ghost.toY - rest.level) < 1e-6 && (!!rest.splash || sn.tanks.length > 1)); // a wet mark needs room beside the plinth: a tank with neighbours may have none
             }
             const rd = (v) => JSON.stringify(v, (k, x) => typeof x === 'number' ? Math.round(x * 1e5) / 1e5 : x), endI = STAGES.interp(prev, L, 1, 1);
             if (rd(endI.g) !== rd(fr.g) || endI.texts.filter((x) => x.op > 0.99).map((x) => x.key.replace(/^(lv:[^#]*)#.*/, '$1') + x.text).sort().join() !== fr.texts.map((x) => x.key + x.text).sort().join()) fails.push('the move does not end on the end frame');
@@ -1464,9 +1504,20 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
     ['label missing', { gears: [{ id: 'a', teeth: 10 }, gr('b', 40, 'B')] }, /gear 1: missing required field "label"/], ['label long', { gears: [gr('a', 10, 'x '.repeat(9)), gr('b', 40, 'B')] }, /"label" is 18 characters, the limit is 16/], ['text long', { gears: [gr('a', 10, 'A', { text: 'x '.repeat(11) }), gr('b', 40, 'B')] }, /"text" is 22 characters, the limit is 20/],
     ['force long', { gears: [gr('a', 10, 'A', { force: 'x '.repeat(11) }), gr('b', 40, 'B')] }, /"force" is 22 characters, the limit is 20/], ['text word', { gears: [gr('a', 10, 'A', { text: 'x'.repeat(13) }), gr('b', 40, 'B')] }, /the word "x{13}".*limit is 12 per word/], ['duplicate id', { gears: [gr('a', 10, 'A'), gr('a', 40, 'B')] }, /duplicate gear id "a"/], ['id bad', { gears: [gr('1a', 10, 'A'), gr('b', 40, 'B')] }, /"id" must be a short word/],
     ['hot string', { gears: [gr('a', 10, 'A', { hot: 'true' }), gr('b', 40, 'B')] }, /"hot" must be true or false.*Remove the quotes/], ['turn string', { turn: '2' }, /"turn" must be a number.*Remove the quotes: "turn": 2/], ['turn zero', { turn: 0 }, /"turn" is 0. Use a number above 0/], ['turn huge', { turn: 21 }, /"turn" is 21/],
+    ['arrows string', { arrows: 'false' }, /"arrows" must be true or false, got the string "false". Remove the quotes: "arrows": false/], ['arrows number', { arrows: 0 }, /"arrows" must be true or false, got number/], ['arrows alias', { arrows: undefined, showarrows: false }, /Rename it to "arrows"/],
     ['type alias', { type: 'cogs' }, /Use "gears"/], ['unknown key', { colour: 'red' }, /unknown field "colour"/], ['key alias', { gears: undefined, cogs: [gr('a', 10, 'A'), gr('b', 40, 'B')] }, /Rename it to "gears"/], ['gear key alias', { gears: [{ id: 'a', teeth: 10, name: 'A' }, gr('b', 40, 'B')] }, /Rename it to "label"/], ['caption long', { caption: 'x '.repeat(46) }, /"caption" is 92 characters/]
   ];
   for (const [name, st, re] of msgs) { const e = brk(T(st)); expect('gears message: ' + name, re.test(e), e.slice(0, 260)); }
+  expect('gears arrows false is valid', brk(T({ arrows: false })) === '' && brk(T({ arrows: true })) === '');
+  // the force arrows: one for each gear that has force text, none with "arrows": false, and the force text stays where there is any
+  { const am = (st) => CORE.buildModel({ title: 'T', layout: 'lesson', style: 'paper', steps: [{ title: 'S', body: 'b', stage: T(st) }] });
+    for (const [gn, g] of [['desk', { W: 1050, H: 640, top: 84, bottom: 12, screen: 'desk' }], ['phone', { W: 368, top: 150, bottom: 12, screen: 'phone', grow: true }]]) {
+      const lay = (st) => { const m = am(st), o = Object.assign({ style: 'paper' }, g); o.H = g.H || STAGES.need(m, STAGES.runOf(m, 0), o, 640); const L = STAGES.layoutRun(m, STAGES.runOf(m, 0), o).layouts[0]; return { L, fr: STAGES.frameOf(L) }; };
+      const withF = lay({ gears: [gr('a', 10, 'Motor', { force: '4x torque' }), gr('b', 40, 'Wheel', { force: '1x torque' })] }), none = lay({ gears: [gr('a', 10, 'Motor'), gr('b', 40, 'Wheel')] }), off = lay({ arrows: false, gears: [gr('a', 10, 'Motor', { force: '4x torque' }), gr('b', 40, 'Wheel', { force: '1x torque' })] }), one = lay({ gears: [gr('a', 10, 'Motor', { force: '4x torque' }), gr('b', 40, 'Wheel')] });
+      expect('gears ' + gn + ': an arrow for each gear that has force text', withF.fr.g.arrows.length === 2 && one.fr.g.arrows.length === 1 && withF.L.fits && one.L.fits, withF.L.problems.join('; '));
+      expect('gears ' + gn + ': no force text, no arrow', none.fr.g.arrows.length === 0 && none.L.arrows.length === 0 && none.L.fits, none.L.problems.join('; '));
+      expect('gears ' + gn + ': "arrows": false hides the arrows and keeps the force texts', off.fr.g.arrows.length === 0 && off.fr.texts.filter((t) => t.key.indexOf('gf:') === 0).length === 2 && off.L.fits, off.L.problems.join('; '));
+    } }
   expect('gears valid', brk(T({ unit: 'turn', turn: 0.25, caption: 'ok', gears: [gr('a', 8, 'A', { text: 't', force: 'f', hot: true }), gr('b', 36, 'B'), gr('c', 28, 'C')] })) === '');
   for (const v of [null, [], 5, 'x', NaN, { gears: null }, { gears: [null, 5, {}] }, { gears: [{ teeth: [], label: {} }, { teeth: NaN, text: 4 }], turn: [] }, { turn: Infinity, gears: 3 }, { unit: 'x'.repeat(5000), caption: 7 }]) {
     let ok = true; try { CORE.validate({ title: 'T', layout: 'lesson', steps: [{ title: 'S', body: 'b', stage: v === null || typeof v !== 'object' || Array.isArray(v) ? v : Object.assign({ type: 'gears' }, v) }] }); } catch (e) { ok = false; }

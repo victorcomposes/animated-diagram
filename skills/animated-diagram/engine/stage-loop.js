@@ -339,6 +339,39 @@
       for (i2 = 0; i2 < boxes.length; i2++) if (boxes[i2].box !== skip && hit(b, boxes[i2].box, 0)) return false;
       return true;
     }
+    // A leader line joins a text block to its part. It never crosses a text: the start slides along the edge of the block and the end along the edge of the part until the line clears every text box
+    // (the texts of the gauges, the other blocks and the flow text), and when it can, the gauge frames and the other parts as well. The middle of both edges is the first try, so a clear line stays as it was.
+    function segHits(x0, y0, x1, y1, b, pad) { // Liang-Barsky: does the segment cross the box grown by pad?
+      var t0 = 0, t1 = 1, dx = x1 - x0, dy = y1 - y0, pp = [-dx, dx, -dy, dy], qq = [x0 - (b.x0 - pad), b.x1 + pad - x0, y0 - (b.y0 - pad), b.y1 + pad - y0], i2, r;
+      for (i2 = 0; i2 < 4; i2++) {
+        if (pp[i2] === 0) { if (qq[i2] < 0) return false; continue; }
+        r = qq[i2] / pp[i2];
+        if (pp[i2] < 0) { if (r > t1) return false; if (r > t0) t0 = r; } else { if (r < t0) return false; if (r < t1) t1 = r; }
+      }
+      return true;
+    }
+    function routeLeaders(list) { // list: [{ k, sa: [x0, y0, x1, y1], ea: [x0, y0, x1, y1] }]. Returns the leaders.
+      var ts = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.08, 0.92], pairs = [], out = []; // the start moves less than the end: it stays under the text
+      ts.forEach(function (a) { ts.forEach(function (b) { pairs.push([a, b]); }); });
+      pairs.sort(function (a, b) { return 2 * Math.abs(a[0] - 0.5) + Math.abs(a[1] - 0.5) - 2 * Math.abs(b[0] - 0.5) - Math.abs(b[1] - 0.5); });
+      list.forEach(function (ld) {
+        var texts = [], frames = [];
+        gauges.forEach(function (g2) { if (g2) { if (g2.lab) texts.push(g2.lab); frames.push(g2.bb); } });
+        G.blocks.forEach(function (bk) { if (bk && bk.k !== ld.k) texts.push({ x0: bk.x0, x1: bk.x1, y0: bk.y0, y1: bk.y1 }); });
+        if (G.fl) texts.push(G.fl);
+        obj.forEach(function (q, k2) { if (k2 !== ld.k) frames.push(q.bb); });
+        var pick = null;
+        [texts.concat(frames), texts].forEach(function (avoid) {
+          pairs.forEach(function (pr) {
+            if (pick) return;
+            var x0 = ld.sa[0] + (ld.sa[2] - ld.sa[0]) * pr[0], y0 = ld.sa[1] + (ld.sa[3] - ld.sa[1]) * pr[0], x1 = ld.ea[0] + (ld.ea[2] - ld.ea[0]) * pr[1], y1 = ld.ea[1] + (ld.ea[3] - ld.ea[1]) * pr[1];
+            if (!avoid.some(function (b) { return segHits(x0, y0, x1, y1, b, 4); })) pick = { x0: x0, y0: y0, x1: x1, y1: y1 };
+          });
+        });
+        out.push(pick || { x0: ld.sa[0] + (ld.sa[2] - ld.sa[0]) / 2, y0: ld.sa[1] + (ld.sa[3] - ld.sa[1]) / 2, x1: ld.ea[0] + (ld.ea[2] - ld.ea[0]) / 2, y1: ld.ea[1] + (ld.ea[3] - ld.ea[1]) / 2 });
+      });
+      return out;
+    }
     // the gauges: each one right next to its own part, on the outside of the track, with its text (what is left after the part) directly under it. Two parts that stand close push their gauges apart, never on top of each other.
     // A part with no drop in any step of the run has no gauge at all.
     var gauges = [], mid = { x: SIZE / 2, y: SIZE / 2 }, placed = [], gaugeBoxes = [], gleaders = []; G.gleaders = gleaders;
@@ -399,17 +432,19 @@
       });
       // the screen x of the row slots is relative to the stage: they are centred on the loop in place() through the shift (ox), so here they are relative to the middle of the loop
       var cxLoop = (b0.x0 + b0.x1) / 2, yTopEnd = b0.y0 - 18, yBotStart = b0.y1 + 18;
+      var lds = [];
       G.blocks.forEach(function (bk, k) {
         if (!bk) return;
         bk.cx = cxLoop - (Wmax - 4) / 2 + bk.cx; // slot centre
         if (bk.row === 0) { bk.y1 = yTopEnd; bk.y0 = yTopEnd - bk.h; } else { bk.y0 = yBotStart; bk.y1 = yBotStart + bk.h; }
         bk.x0 = bk.cx - bk.w / 2; bk.x1 = bk.cx + bk.w / 2;
         var bb = obj[k].bb, ax = (bb.x0 + bb.x1) / 2;
-        G.leaders.push({ x0: bk.cx, y0: bk.row === 0 ? bk.y1 : bk.y0, x1: ax, y1: bk.row === 0 ? bb.y0 - 1 : bb.y1 + 1 });
+        lds.push({ k: k, sa: [bk.cx - bk.w * 0.3, bk.row === 0 ? bk.y1 : bk.y0, bk.cx + bk.w * 0.3, bk.row === 0 ? bk.y1 : bk.y0], ea: [bb.x0 + 3, bk.row === 0 ? bb.y0 - 1 : bb.y1 + 1, bb.x1 - 3, bk.row === 0 ? bb.y0 - 1 : bb.y1 + 1] });
       });
       var bottomEnd = yBotStart + (G.rowH[1] || 0);
       G.lab = []; G.fl = null;
       if (flowW) { G.fl = { x0: cxLoop - flowW / 2 - 2, x1: cxLoop + flowW / 2 + 2, y0: bottomEnd + 8, y1: bottomEnd + 8 + lhT }; }
+      G.leaders = routeLeaders(lds);
       var all2 = core0.slice(); G.blocks.forEach(function (bk) { if (bk) all2.push({ x0: bk.x0, x1: bk.x1, y0: bk.y0, y1: bk.y1 }); }); if (G.fl) all2.push(G.fl);
       G.bounds = all2.reduce(function (a, b) { return { x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) }; }, { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 });
       G.labelW = []; G.boxes = boxes; G.gauges = gauges; G.obj = obj;
@@ -421,7 +456,7 @@
       var core1 = []; obj.forEach(function (q) { core1.push(q.bb); }); gauges.forEach(function (g2) { if (g2) { core1.push(g2.bb); if (g2.lab) core1.push(g2.lab); } });
       samples.forEach(function (q) { core1.push({ x0: q.x - G.wt / 2 - 3, x1: q.x + G.wt / 2 + 3, y0: q.y - G.wt / 2 - 3, y1: q.y + G.wt / 2 + 3 }); });
       var b1 = core1.reduce(function (a, b) { return { x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) }; }, { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 });
-      var cxL = ox, bw = 0;
+      var cxL = ox, bw = 0, lds2 = [];
       parts.forEach(function (p, k) { var w = ms(p.label, pxN, 'name'); for (si = run.from; si <= run.to; si++) { var q = M.steps[si].sn.parts[k]; if (q && q.text) w = Math.max(w, ms(q.text, pxT, 'monoB')); } bw = Math.max(bw, w); });
       bw = Math.min(170, Math.ceil(bw) + 10);
       [0, 1].forEach(function (side) {
@@ -434,11 +469,12 @@
           var h = nl * lhN + nt * lhT + 4, mid2 = (obj[k].bb.y0 + obj[k].bb.y1) / 2, y0 = Math.max(mid2 - h / 2, prevY + 8);
           var cx2 = side === 0 ? b1.x0 - 18 - bw / 2 : b1.x1 + 18 + bw / 2;
           G.blocks[k] = { row: side, w: bw, nl: nl, nt: nt, nd: 0, h: h, cx: cx2, y0: y0, y1: y0 + h, x0: cx2 - bw / 2, x1: cx2 + bw / 2, k: k }; prevY = y0 + h;
-          var bb = obj[k].bb; G.leaders.push({ x0: side === 0 ? cx2 + bw / 2 : cx2 - bw / 2, y0: y0 + h / 2, x1: side === 0 ? bb.x0 - 1 : bb.x1 + 1, y1: (bb.y0 + bb.y1) / 2 });
+          var bb = obj[k].bb, xa = side === 0 ? cx2 + bw / 2 : cx2 - bw / 2, xb = side === 0 ? bb.x0 - 1 : bb.x1 + 1; lds2.push({ k: k, sa: [xa, y0 + 3, xa, y0 + h - 3], ea: [xb, bb.y0 + 3, xb, bb.y1 - 3] });
         });
       });
       G.lab = []; G.fl = null;
       if (flowW) { G.fl = { x0: ox - flowW / 2 - 2, x1: ox + flowW / 2 + 2, y0: b1.y1 + 6, y1: b1.y1 + 6 + lhT }; }
+      G.leaders = routeLeaders(lds2);
       var all3 = core1.slice(); G.blocks.forEach(function (bk) { if (bk) all3.push({ x0: bk.x0, x1: bk.x1, y0: bk.y0, y1: bk.y1 }); }); if (G.fl) all3.push(G.fl);
       G.bounds = all3.reduce(function (a, b) { return { x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) }; }, { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 });
       G.labelW = []; G.boxes = boxes; G.gauges = gauges; G.obj = obj; G.cols = true;

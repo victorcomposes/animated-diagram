@@ -117,7 +117,8 @@
             ],
             "text": "",
             "tone": "warn",
-            "shape": "step"
+            "shape": "step",
+            "style": "solid"
           },
           {
             "id": "q",
@@ -143,7 +144,8 @@
             ],
             "text": "0",
             "tone": "ok",
-            "shape": "step"
+            "shape": "step",
+            "style": "solid"
           }
         ]
       }
@@ -257,7 +259,8 @@
             ],
             "text": "",
             "tone": "warn",
-            "shape": "step"
+            "shape": "step",
+            "style": "solid"
           },
           {
             "id": "q",
@@ -283,7 +286,8 @@
             ],
             "text": "1",
             "tone": "ok",
-            "shape": "step"
+            "shape": "step",
+            "style": "solid"
           }
         ],
         "cursor": {
@@ -409,7 +413,8 @@
             ],
             "text": "",
             "tone": "warn",
-            "shape": "step"
+            "shape": "step",
+            "style": "solid"
           },
           {
             "id": "q",
@@ -435,7 +440,8 @@
             ],
             "text": "1",
             "tone": "ok",
-            "shape": "step"
+            "shape": "step",
+            "style": "solid"
           }
         ],
         "cursor": {
@@ -552,7 +558,8 @@
             ],
             "text": "",
             "tone": "warn",
-            "shape": "step"
+            "shape": "step",
+            "style": "solid"
           },
           {
             "id": "q",
@@ -578,7 +585,8 @@
             ],
             "text": "0",
             "tone": "ok",
-            "shape": "step"
+            "shape": "step",
+            "style": "solid"
           }
         ],
         "cursor": {
@@ -695,7 +703,8 @@
             ],
             "text": "",
             "tone": "warn",
-            "shape": "step"
+            "shape": "step",
+            "style": "solid"
           },
           {
             "id": "q",
@@ -721,7 +730,8 @@
             ],
             "text": "0",
             "tone": "ok",
-            "shape": "step"
+            "shape": "step",
+            "style": "solid"
           }
         ]
       }

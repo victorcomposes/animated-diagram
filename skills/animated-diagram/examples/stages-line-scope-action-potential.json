@@ -176,6 +176,14 @@
             "text": "closed",
             "tone": "ok"
           }
+        ],
+        "levels": [
+          {
+            "lane": "v",
+            "y": -55,
+            "text": "threshold",
+            "tone": "error"
+          }
         ]
       }
     },
@@ -350,7 +358,15 @@
         ],
         "cursor": {
           "text": "threshold"
-        }
+        },
+        "levels": [
+          {
+            "lane": "v",
+            "y": -55,
+            "text": "threshold",
+            "tone": "error"
+          }
+        ]
       }
     },
     {
@@ -524,7 +540,15 @@
         ],
         "cursor": {
           "text": "peak +35 mV"
-        }
+        },
+        "levels": [
+          {
+            "lane": "v",
+            "y": -55,
+            "text": "threshold",
+            "tone": "error"
+          }
+        ]
       }
     },
     {
@@ -698,7 +722,15 @@
         ],
         "cursor": {
           "text": "K+ open"
-        }
+        },
+        "levels": [
+          {
+            "lane": "v",
+            "y": -55,
+            "text": "threshold",
+            "tone": "error"
+          }
+        ]
       }
     },
     {
@@ -868,6 +900,14 @@
             ],
             "text": "closed",
             "tone": "ok"
+          }
+        ],
+        "levels": [
+          {
+            "lane": "v",
+            "y": -55,
+            "text": "threshold",
+            "tone": "error"
           }
         ]
       }
