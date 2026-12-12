@@ -925,7 +925,7 @@ Two or three gears that mesh, in 3D. Use it for the trade of speed against force
 <!-- stage piston -->
 ### piston
 
-A piston in a cylinder, in 3D. Use it to show a piston move, valves open and shut, a spark fire, gas fill and leave, and a crank turn. The `engine` look is a block cut open at the front: the piston on its connecting rod, two valves and a spark plug in the head, and a crank with a flywheel. The `pump` look is a clear tube with a piston, a handle with a T-bar and a hole at the end that a thumb can cover. The same stage suits a syringe, a hydraulic press, a heart chamber and a compressor: draw them with the `pump` look and your own labels.
+A piston in a cylinder, in 3D. Use it to show a piston move, valves open and shut, a spark fire, gas fill and leave, and a crank turn. The `engine` look is an isometric cutaway: a cylinder seen from a corner with its near wall cut away, so the reader looks into it and sees the piston on its connecting rod, two valves and a spark plug in the head, and a crank with a flywheel below. The `pump` look is a clear tube with a piston, a handle with a T-bar and a hole at the end that a thumb can cover. The same stage suits a syringe, a hydraulic press, a heart chamber and a compressor: draw them with the `pump` look and your own labels.
 
 ```json
 {
