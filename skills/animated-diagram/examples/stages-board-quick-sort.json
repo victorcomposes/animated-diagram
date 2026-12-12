@@ -1,0 +1,723 @@
+{
+  "title": "Quick sort",
+  "subtitle": "Partition around a pivot, then repeat on each side",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": [
+    "Sorting",
+    "Intermediate"
+  ],
+  "outcomes": [
+    "How one partition puts the pivot in its final place",
+    "Why a good pivot halves the row and a bad one does not"
+  ],
+  "code": [
+    "quick_sort(a):",
+    "  if a has fewer than two items: return",
+    "  p ← partition(a)",
+    "  quick_sort(everything before p)",
+    "  quick_sort(everything after p)",
+    "",
+    "partition(a):",
+    "  pivot ← the last item",
+    "  i ← the first cell",
+    "  for each item before the pivot, at j:",
+    "    if it is smaller than the pivot:",
+    "      swap it into cell i, i ← i + 1",
+    "  swap the pivot into cell i",
+    "  return i"
+  ],
+  "counterTitle": "Around the pivot",
+  "steps": [
+    {
+      "title": "Pick a pivot",
+      "tag": "Idea",
+      "body": "Merge sort splits the row blindly and does its work when it joins the halves.\n\nQuick sort does the work first. It splits by value, so nothing needs joining.\n\nChoose one item as the pivot. Here it is the last item, 4. The aim is small items on its left and big items on its right.",
+      "stage": {
+        "type": "board",
+        "unit": "row",
+        "boards": [
+          {
+            "from": [
+              -0.1,
+              -0.1
+            ],
+            "to": [
+              8,
+              1.5
+            ],
+            "index": 8
+          }
+        ],
+        "cubes": [
+          {
+            "id": "v5",
+            "x": 0,
+            "y": 0,
+            "value": 5
+          },
+          {
+            "id": "v2",
+            "x": 1,
+            "y": 0,
+            "value": 2
+          },
+          {
+            "id": "v8",
+            "x": 2,
+            "y": 0,
+            "value": 8
+          },
+          {
+            "id": "v3",
+            "x": 3,
+            "y": 0,
+            "value": 3
+          },
+          {
+            "id": "v7",
+            "x": 4,
+            "y": 0,
+            "value": 7
+          },
+          {
+            "id": "v1",
+            "x": 5,
+            "y": 0,
+            "value": 1
+          },
+          {
+            "id": "v6",
+            "x": 6,
+            "y": 0,
+            "value": 6
+          },
+          {
+            "id": "v4",
+            "x": 7,
+            "y": 0,
+            "value": 4,
+            "state": "found"
+          }
+        ],
+        "callout": {
+          "at": "v4",
+          "text": "the pivot",
+          "hot": true
+        }
+      },
+      "code": [
+        8
+      ],
+      "counters": [
+        {
+          "label": "Pivot",
+          "value": 4,
+          "hot": true
+        },
+        {
+          "label": "Smaller, on its left",
+          "value": "none yet"
+        },
+        {
+          "label": "Bigger, on its right",
+          "value": "none yet"
+        }
+      ]
+    },
+    {
+      "title": "Smaller ones go left",
+      "tag": "Partition",
+      "body": "Scan along with j. Cell i marks where the next small item should go.\n\n5 is bigger than the pivot, so leave it. 2 is smaller, so swap it into cell i and move i along.",
+      "stage": {
+        "type": "board",
+        "unit": "row",
+        "boards": [
+          {
+            "from": [
+              -0.1,
+              -0.1
+            ],
+            "to": [
+              8,
+              1.5
+            ],
+            "index": 8
+          }
+        ],
+        "cubes": [
+          {
+            "id": "v2",
+            "x": 0,
+            "y": 0,
+            "value": 2,
+            "state": "hot",
+            "move": "arc",
+            "order": 0
+          },
+          {
+            "id": "v5",
+            "x": 1,
+            "y": 0,
+            "value": 5,
+            "move": "arc",
+            "order": 0
+          },
+          {
+            "id": "v8",
+            "x": 2,
+            "y": 0,
+            "value": 8
+          },
+          {
+            "id": "v3",
+            "x": 3,
+            "y": 0,
+            "value": 3
+          },
+          {
+            "id": "v7",
+            "x": 4,
+            "y": 0,
+            "value": 7
+          },
+          {
+            "id": "v1",
+            "x": 5,
+            "y": 0,
+            "value": 1
+          },
+          {
+            "id": "v6",
+            "x": 6,
+            "y": 0,
+            "value": 6
+          },
+          {
+            "id": "v4",
+            "x": 7,
+            "y": 0,
+            "value": 4,
+            "state": "found"
+          }
+        ],
+        "pointers": [
+          {
+            "at": "v5",
+            "text": "i",
+            "quiet": true
+          },
+          {
+            "at": "v5",
+            "text": "j",
+            "quiet": true
+          }
+        ]
+      },
+      "code": [
+        9,
+        10,
+        11,
+        12
+      ],
+      "counters": [
+        {
+          "label": "Pivot",
+          "value": 4,
+          "hot": true
+        },
+        {
+          "label": "Smaller, on its left",
+          "chips": [
+            "2"
+          ]
+        },
+        {
+          "label": "Bigger, on its right",
+          "chips": [
+            "5"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Keep scanning",
+      "tag": "Partition",
+      "body": "8 stays. 3 is small, so swap it into cell i. 7 stays. 1 is small, so swap it. 6 stays.\n\nEverything before i is now smaller than the pivot. Everything from i up to the pivot is bigger. Neither side is sorted, and that is fine.",
+      "stage": {
+        "type": "board",
+        "unit": "row",
+        "boards": [
+          {
+            "from": [
+              -0.1,
+              -0.1
+            ],
+            "to": [
+              8,
+              1.5
+            ],
+            "index": 8
+          }
+        ],
+        "cubes": [
+          {
+            "id": "v2",
+            "x": 0,
+            "y": 0,
+            "value": 2,
+            "state": "hot"
+          },
+          {
+            "id": "v3",
+            "x": 1,
+            "y": 0,
+            "value": 3,
+            "state": "hot",
+            "move": "arc",
+            "order": 0
+          },
+          {
+            "id": "v1",
+            "x": 2,
+            "y": 0,
+            "value": 1,
+            "state": "hot",
+            "move": "arc",
+            "order": 1
+          },
+          {
+            "id": "v5",
+            "x": 3,
+            "y": 0,
+            "value": 5,
+            "move": "arc",
+            "order": 0
+          },
+          {
+            "id": "v7",
+            "x": 4,
+            "y": 0,
+            "value": 7
+          },
+          {
+            "id": "v8",
+            "x": 5,
+            "y": 0,
+            "value": 8,
+            "move": "arc",
+            "order": 1
+          },
+          {
+            "id": "v6",
+            "x": 6,
+            "y": 0,
+            "value": 6
+          },
+          {
+            "id": "v4",
+            "x": 7,
+            "y": 0,
+            "value": 4,
+            "state": "found"
+          }
+        ],
+        "pointers": [
+          {
+            "at": "v5",
+            "text": "i",
+            "quiet": true
+          },
+          {
+            "at": "v6",
+            "text": "j",
+            "quiet": true
+          }
+        ]
+      },
+      "code": [
+        10,
+        11,
+        12
+      ],
+      "counters": [
+        {
+          "label": "Pivot",
+          "value": 4,
+          "hot": true
+        },
+        {
+          "label": "Smaller, on its left",
+          "chips": [
+            "2",
+            "3",
+            "1"
+          ]
+        },
+        {
+          "label": "Bigger, on its right",
+          "chips": [
+            "5",
+            "7",
+            "8",
+            "6"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "The pivot drops into place",
+      "tag": "Partition",
+      "body": "Finally swap the pivot into cell i, between the two groups.\n\n4 now stands where it will stand in the sorted row. Three smaller items come before it and four bigger items after it. It never moves again.",
+      "stage": {
+        "type": "board",
+        "unit": "row",
+        "boards": [
+          {
+            "from": [
+              -0.1,
+              -0.1
+            ],
+            "to": [
+              8,
+              1.5
+            ],
+            "index": 8
+          }
+        ],
+        "cubes": [
+          {
+            "id": "v2",
+            "x": 0,
+            "y": 0,
+            "value": 2,
+            "state": "hot"
+          },
+          {
+            "id": "v3",
+            "x": 1,
+            "y": 0,
+            "value": 3,
+            "state": "hot"
+          },
+          {
+            "id": "v1",
+            "x": 2,
+            "y": 0,
+            "value": 1,
+            "state": "hot"
+          },
+          {
+            "id": "v4",
+            "x": 3,
+            "y": 0,
+            "value": 4,
+            "state": "found",
+            "move": "arc",
+            "order": 0
+          },
+          {
+            "id": "v7",
+            "x": 4,
+            "y": 0,
+            "value": 7
+          },
+          {
+            "id": "v8",
+            "x": 5,
+            "y": 0,
+            "value": 8
+          },
+          {
+            "id": "v6",
+            "x": 6,
+            "y": 0,
+            "value": 6
+          },
+          {
+            "id": "v5",
+            "x": 7,
+            "y": 0,
+            "value": 5,
+            "move": "arc",
+            "order": 0
+          }
+        ],
+        "bands": [
+          {
+            "from": 3,
+            "to": 3
+          }
+        ],
+        "callout": {
+          "at": "v4",
+          "text": "in its final place",
+          "hot": true
+        }
+      },
+      "code": [
+        13,
+        14
+      ],
+      "counters": [
+        {
+          "label": "Pivot",
+          "value": 4,
+          "hot": true
+        },
+        {
+          "label": "Smaller, on its left",
+          "chips": [
+            "2",
+            "3",
+            "1"
+          ]
+        },
+        {
+          "label": "Bigger, on its right",
+          "chips": [
+            "7",
+            "8",
+            "6",
+            "5"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "The same again, each side",
+      "tag": "Recurse",
+      "body": "Now sort the left group and the right group the same way. Pick a pivot, partition, repeat.\n\nEach partition puts one more item in its final place and leaves two smaller problems. When a piece is one item, the row is sorted. Nothing needs joining.",
+      "stage": {
+        "type": "board",
+        "unit": "row",
+        "boards": [
+          {
+            "from": [
+              -0.1,
+              -0.1
+            ],
+            "to": [
+              8,
+              1.5
+            ],
+            "index": 8
+          }
+        ],
+        "cubes": [
+          {
+            "id": "v1",
+            "x": 0,
+            "y": 0,
+            "value": 1,
+            "state": "found"
+          },
+          {
+            "id": "v2",
+            "x": 1,
+            "y": 0,
+            "value": 2,
+            "state": "found"
+          },
+          {
+            "id": "v3",
+            "x": 2,
+            "y": 0,
+            "value": 3,
+            "state": "found"
+          },
+          {
+            "id": "v4",
+            "x": 3,
+            "y": 0,
+            "value": 4,
+            "state": "found"
+          },
+          {
+            "id": "v5",
+            "x": 4,
+            "y": 0,
+            "value": 5,
+            "state": "found"
+          },
+          {
+            "id": "v6",
+            "x": 5,
+            "y": 0,
+            "value": 6,
+            "state": "found"
+          },
+          {
+            "id": "v7",
+            "x": 6,
+            "y": 0,
+            "value": 7,
+            "state": "found"
+          },
+          {
+            "id": "v8",
+            "x": 7,
+            "y": 0,
+            "value": 8,
+            "state": "found"
+          }
+        ],
+        "bands": [
+          {
+            "from": 0,
+            "to": 7
+          }
+        ]
+      },
+      "code": [
+        3,
+        4,
+        5
+      ],
+      "counters": [
+        {
+          "label": "Pivot",
+          "value": 4,
+          "hot": true
+        },
+        {
+          "label": "Smaller, on its left",
+          "chips": [
+            "1",
+            "2",
+            "3"
+          ]
+        },
+        {
+          "label": "Bigger, on its right",
+          "chips": [
+            "5",
+            "6",
+            "7",
+            "8"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Fast, usually",
+      "tag": "Cost",
+      "body": "When the pivot lands near the middle, the row halves each time. That gives log n levels of n work, like merge sort, but in place and with less copying.\n\nWhen the pivot is always the smallest or the biggest, one side is empty and nothing halves. A sorted row does exactly that if you pick the last item.",
+      "stage": {
+        "type": "board",
+        "unit": "row",
+        "boards": [
+          {
+            "from": [
+              -0.1,
+              -0.1
+            ],
+            "to": [
+              8,
+              1.5
+            ],
+            "index": 8
+          }
+        ],
+        "cubes": [
+          {
+            "id": "v1",
+            "x": 0,
+            "y": 0,
+            "value": 1,
+            "state": "found"
+          },
+          {
+            "id": "v2",
+            "x": 1,
+            "y": 0,
+            "value": 2,
+            "state": "found"
+          },
+          {
+            "id": "v3",
+            "x": 2,
+            "y": 0,
+            "value": 3,
+            "state": "found"
+          },
+          {
+            "id": "v4",
+            "x": 3,
+            "y": 0,
+            "value": 4,
+            "state": "found"
+          },
+          {
+            "id": "v5",
+            "x": 4,
+            "y": 0,
+            "value": 5,
+            "state": "found"
+          },
+          {
+            "id": "v6",
+            "x": 5,
+            "y": 0,
+            "value": 6,
+            "state": "found"
+          },
+          {
+            "id": "v7",
+            "x": 6,
+            "y": 0,
+            "value": 7,
+            "state": "found"
+          },
+          {
+            "id": "v8",
+            "x": 7,
+            "y": 0,
+            "value": 8,
+            "state": "found"
+          }
+        ],
+        "bands": [
+          {
+            "from": 0,
+            "to": 7
+          }
+        ],
+        "callout": {
+          "at": "v4",
+          "text": "sorted in place",
+          "hot": true
+        }
+      },
+      "counters": [
+        {
+          "label": "Pivot",
+          "value": 4,
+          "hot": true
+        },
+        {
+          "label": "Smaller, on its left",
+          "chips": [
+            "1",
+            "2",
+            "3"
+          ]
+        },
+        {
+          "label": "Bigger, on its right",
+          "chips": [
+            "5",
+            "6",
+            "7",
+            "8"
+          ]
+        }
+      ],
+      "callout": {
+        "kind": "tip",
+        "title": "Cost",
+        "text": "O(n log n) on average, O(n squared) at worst. A random pivot makes the worst case very unlikely."
+      }
+    }
+  ]
+}

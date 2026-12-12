@@ -1,0 +1,781 @@
+{
+  "title": "Shortest paths",
+  "subtitle": "Dijkstra: settle the nearest node, then improve its neighbours",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": [
+    "Graphs",
+    "Intermediate"
+  ],
+  "outcomes": [
+    "Why the fewest edges is not the cheapest route",
+    "How settling the nearest node keeps every distance final"
+  ],
+  "code": [
+    "shortest_paths(start):",
+    "  best[start] ← 0, all others ← ∞",
+    "  while some node is not settled:",
+    "    node ← the nearest unsettled node",
+    "    settle it",
+    "    for each edge of weight w to next:",
+    "      if best[node] + w < best[next]:",
+    "        best[next] ← best[node] + w"
+  ],
+  "steps": [
+    {
+      "title": "Not all edges are equal",
+      "tag": "Problem",
+      "body": "When edges have weights, the fewest edges is no longer the shortest way. Going from A to B directly costs 4. Going from A to C to B uses two edges and costs 3.\n\nDijkstra's algorithm finds the cheapest route from one node to every other. It is breadth-first search that pays attention to cost.",
+      "stage": {
+        "type": "board",
+        "unit": "graph",
+        "cubes": [
+          {
+            "id": "a",
+            "x": 0,
+            "y": 8.4,
+            "value": "A",
+            "state": "hot"
+          },
+          {
+            "id": "b",
+            "x": 1.5,
+            "y": 3.3,
+            "value": "B"
+          },
+          {
+            "id": "c",
+            "x": 5.1,
+            "y": 7,
+            "value": "C"
+          },
+          {
+            "id": "d",
+            "x": 4.8,
+            "y": 0,
+            "value": "D"
+          },
+          {
+            "id": "e",
+            "x": 8.4,
+            "y": 3.6,
+            "value": "E"
+          }
+        ],
+        "edges": [
+          {
+            "from": "a",
+            "to": "b",
+            "weight": 4
+          },
+          {
+            "from": "a",
+            "to": "c",
+            "weight": 1
+          },
+          {
+            "from": "c",
+            "to": "b",
+            "weight": 2
+          },
+          {
+            "from": "b",
+            "to": "d",
+            "weight": 3
+          },
+          {
+            "from": "c",
+            "to": "e",
+            "weight": 7
+          },
+          {
+            "from": "d",
+            "to": "e",
+            "weight": 1
+          }
+        ],
+        "callout": {
+          "at": "a",
+          "text": "start here",
+          "hot": true
+        }
+      },
+      "memory": {
+        "title": "Best distance from A",
+        "columns": [
+          "Node",
+          "Best",
+          "State"
+        ],
+        "rows": [
+          [
+            "A",
+            "-",
+            ""
+          ],
+          [
+            "B",
+            "-",
+            ""
+          ],
+          [
+            "C",
+            "-",
+            ""
+          ],
+          [
+            "D",
+            "-",
+            ""
+          ],
+          [
+            "E",
+            "-",
+            ""
+          ]
+        ]
+      }
+    },
+    {
+      "title": "Best guesses",
+      "tag": "Setup",
+      "body": "Give every node a best known distance from A. A itself is 0. Nothing else has been reached, so every other node starts at infinity.\n\nThese are guesses that can only get better. The work is to improve them until they are right.",
+      "stage": {
+        "type": "board",
+        "unit": "graph",
+        "cubes": [
+          {
+            "id": "a",
+            "x": 0,
+            "y": 8.4,
+            "value": "A",
+            "state": "hot"
+          },
+          {
+            "id": "b",
+            "x": 1.5,
+            "y": 3.3,
+            "value": "B"
+          },
+          {
+            "id": "c",
+            "x": 5.1,
+            "y": 7,
+            "value": "C"
+          },
+          {
+            "id": "d",
+            "x": 4.8,
+            "y": 0,
+            "value": "D"
+          },
+          {
+            "id": "e",
+            "x": 8.4,
+            "y": 3.6,
+            "value": "E"
+          }
+        ],
+        "edges": [
+          {
+            "from": "a",
+            "to": "b",
+            "weight": 4
+          },
+          {
+            "from": "a",
+            "to": "c",
+            "weight": 1
+          },
+          {
+            "from": "c",
+            "to": "b",
+            "weight": 2
+          },
+          {
+            "from": "b",
+            "to": "d",
+            "weight": 3
+          },
+          {
+            "from": "c",
+            "to": "e",
+            "weight": 7
+          },
+          {
+            "from": "d",
+            "to": "e",
+            "weight": 1
+          }
+        ],
+        "badges": {
+          "a": 0
+        },
+        "marks": {
+          "b": "∞",
+          "c": "∞",
+          "d": "∞",
+          "e": "∞"
+        }
+      },
+      "code": [
+        2
+      ],
+      "memory": {
+        "title": "Best distance from A",
+        "columns": [
+          "Node",
+          "Best",
+          "State"
+        ],
+        "rows": [
+          [
+            "A",
+            "0",
+            ""
+          ],
+          [
+            "B",
+            "∞",
+            ""
+          ],
+          [
+            "C",
+            "∞",
+            ""
+          ],
+          [
+            "D",
+            "∞",
+            ""
+          ],
+          [
+            "E",
+            "∞",
+            ""
+          ]
+        ]
+      }
+    },
+    {
+      "title": "Settle the nearest",
+      "tag": "Step",
+      "body": "The unsettled node with the smallest distance is A, at 0. Nothing can be closer, so 0 is final. A is settled.\n\nNow try each edge out of A. B can be reached for 4 and C for 1. Both beat infinity.",
+      "stage": {
+        "type": "board",
+        "unit": "graph",
+        "cubes": [
+          {
+            "id": "a",
+            "x": 0,
+            "y": 8.4,
+            "value": "A",
+            "state": "found"
+          },
+          {
+            "id": "b",
+            "x": 1.5,
+            "y": 3.3,
+            "value": "B"
+          },
+          {
+            "id": "c",
+            "x": 5.1,
+            "y": 7,
+            "value": "C",
+            "state": "hot"
+          },
+          {
+            "id": "d",
+            "x": 4.8,
+            "y": 0,
+            "value": "D"
+          },
+          {
+            "id": "e",
+            "x": 8.4,
+            "y": 3.6,
+            "value": "E"
+          }
+        ],
+        "edges": [
+          {
+            "from": "a",
+            "to": "b",
+            "weight": 4,
+            "hot": true
+          },
+          {
+            "from": "a",
+            "to": "c",
+            "weight": 1,
+            "hot": true
+          },
+          {
+            "from": "c",
+            "to": "b",
+            "weight": 2
+          },
+          {
+            "from": "b",
+            "to": "d",
+            "weight": 3
+          },
+          {
+            "from": "c",
+            "to": "e",
+            "weight": 7
+          },
+          {
+            "from": "d",
+            "to": "e",
+            "weight": 1
+          }
+        ],
+        "badges": {
+          "a": 0,
+          "c": 1
+        },
+        "marks": {
+          "b": 4,
+          "d": "∞",
+          "e": "∞"
+        }
+      },
+      "code": [
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "memory": {
+        "title": "Best distance from A",
+        "columns": [
+          "Node",
+          "Best",
+          "State"
+        ],
+        "rows": [
+          [
+            "A",
+            "0",
+            "settled"
+          ],
+          [
+            "B",
+            "4",
+            ""
+          ],
+          [
+            "C",
+            "1",
+            ""
+          ],
+          [
+            "D",
+            "∞",
+            ""
+          ],
+          [
+            "E",
+            "∞",
+            ""
+          ]
+        ]
+      }
+    },
+    {
+      "title": "A better way round",
+      "tag": "Step",
+      "body": "The nearest unsettled node is now C, at 1, so settle it. From C, B costs 1 + 2 = 3. That beats the 4 it had, so the guess for B improves and its route changes.\n\nE is reached for the first time: 1 + 7 = 8.",
+      "callout": {
+        "kind": "idea",
+        "title": "Why settle the nearest",
+        "text": "Any other route to it would go through something farther away first, so none can be shorter."
+      },
+      "stage": {
+        "type": "board",
+        "unit": "graph",
+        "cubes": [
+          {
+            "id": "a",
+            "x": 0,
+            "y": 8.4,
+            "value": "A",
+            "state": "found"
+          },
+          {
+            "id": "b",
+            "x": 1.5,
+            "y": 3.3,
+            "value": "B",
+            "state": "hot"
+          },
+          {
+            "id": "c",
+            "x": 5.1,
+            "y": 7,
+            "value": "C",
+            "state": "found"
+          },
+          {
+            "id": "d",
+            "x": 4.8,
+            "y": 0,
+            "value": "D"
+          },
+          {
+            "id": "e",
+            "x": 8.4,
+            "y": 3.6,
+            "value": "E"
+          }
+        ],
+        "edges": [
+          {
+            "from": "a",
+            "to": "b",
+            "weight": 4
+          },
+          {
+            "from": "a",
+            "to": "c",
+            "weight": 1,
+            "hot": true
+          },
+          {
+            "from": "c",
+            "to": "b",
+            "weight": 2,
+            "hot": true
+          },
+          {
+            "from": "b",
+            "to": "d",
+            "weight": 3
+          },
+          {
+            "from": "c",
+            "to": "e",
+            "weight": 7,
+            "hot": true
+          },
+          {
+            "from": "d",
+            "to": "e",
+            "weight": 1
+          }
+        ],
+        "badges": {
+          "a": 0,
+          "b": 3,
+          "c": 1
+        },
+        "marks": {
+          "d": "∞",
+          "e": 8
+        }
+      },
+      "code": [
+        7,
+        8
+      ],
+      "memory": {
+        "title": "Best distance from A",
+        "columns": [
+          "Node",
+          "Best",
+          "State"
+        ],
+        "rows": [
+          [
+            "A",
+            "0",
+            "settled"
+          ],
+          [
+            "B",
+            "3",
+            ""
+          ],
+          [
+            "C",
+            "1",
+            "settled"
+          ],
+          [
+            "D",
+            "∞",
+            ""
+          ],
+          [
+            "E",
+            "8",
+            ""
+          ]
+        ]
+      }
+    },
+    {
+      "title": "Outwards by cost",
+      "tag": "Step",
+      "body": "B is next, at 3. Through B, D can be reached for 3 + 3 = 6.\n\nThe settled nodes spread out from A in order of distance: 0, 1, 3. Next comes whichever of D and E is closer.",
+      "stage": {
+        "type": "board",
+        "unit": "graph",
+        "cubes": [
+          {
+            "id": "a",
+            "x": 0,
+            "y": 8.4,
+            "value": "A",
+            "state": "found"
+          },
+          {
+            "id": "b",
+            "x": 1.5,
+            "y": 3.3,
+            "value": "B",
+            "state": "found"
+          },
+          {
+            "id": "c",
+            "x": 5.1,
+            "y": 7,
+            "value": "C",
+            "state": "found"
+          },
+          {
+            "id": "d",
+            "x": 4.8,
+            "y": 0,
+            "value": "D",
+            "state": "hot"
+          },
+          {
+            "id": "e",
+            "x": 8.4,
+            "y": 3.6,
+            "value": "E"
+          }
+        ],
+        "edges": [
+          {
+            "from": "a",
+            "to": "b",
+            "weight": 4
+          },
+          {
+            "from": "a",
+            "to": "c",
+            "weight": 1,
+            "hot": true
+          },
+          {
+            "from": "c",
+            "to": "b",
+            "weight": 2,
+            "hot": true
+          },
+          {
+            "from": "b",
+            "to": "d",
+            "weight": 3,
+            "hot": true
+          },
+          {
+            "from": "c",
+            "to": "e",
+            "weight": 7,
+            "hot": true
+          },
+          {
+            "from": "d",
+            "to": "e",
+            "weight": 1
+          }
+        ],
+        "badges": {
+          "a": 0,
+          "b": 3,
+          "c": 1,
+          "d": 6
+        },
+        "marks": {
+          "e": 8
+        }
+      },
+      "code": [
+        4,
+        5
+      ],
+      "memory": {
+        "title": "Best distance from A",
+        "columns": [
+          "Node",
+          "Best",
+          "State"
+        ],
+        "rows": [
+          [
+            "A",
+            "0",
+            "settled"
+          ],
+          [
+            "B",
+            "3",
+            "settled"
+          ],
+          [
+            "C",
+            "1",
+            "settled"
+          ],
+          [
+            "D",
+            "6",
+            ""
+          ],
+          [
+            "E",
+            "8",
+            ""
+          ]
+        ]
+      }
+    },
+    {
+      "title": "Every distance final",
+      "tag": "Result",
+      "body": "D settles at 6, and through it E improves once more: 6 + 1 = 7. That beats the direct road from C. E settles last.\n\nThe coloured edges are the cheapest route to every town. The best way to E uses four roads, and two of the six roads are not used at all.",
+      "callout": {
+        "kind": "tip",
+        "title": "Cost",
+        "text": "O((V + E) log V) with a priority queue to find the nearest. Weights must not be negative."
+      },
+      "stage": {
+        "type": "board",
+        "unit": "graph",
+        "cubes": [
+          {
+            "id": "a",
+            "x": 0,
+            "y": 8.4,
+            "value": "A",
+            "state": "found"
+          },
+          {
+            "id": "b",
+            "x": 1.5,
+            "y": 3.3,
+            "value": "B",
+            "state": "found"
+          },
+          {
+            "id": "c",
+            "x": 5.1,
+            "y": 7,
+            "value": "C",
+            "state": "found"
+          },
+          {
+            "id": "d",
+            "x": 4.8,
+            "y": 0,
+            "value": "D",
+            "state": "found"
+          },
+          {
+            "id": "e",
+            "x": 8.4,
+            "y": 3.6,
+            "value": "E",
+            "state": "found"
+          }
+        ],
+        "edges": [
+          {
+            "from": "a",
+            "to": "b",
+            "weight": 4,
+            "cold": true
+          },
+          {
+            "from": "a",
+            "to": "c",
+            "weight": 1,
+            "hot": true
+          },
+          {
+            "from": "c",
+            "to": "b",
+            "weight": 2,
+            "hot": true
+          },
+          {
+            "from": "b",
+            "to": "d",
+            "weight": 3,
+            "hot": true
+          },
+          {
+            "from": "c",
+            "to": "e",
+            "weight": 7,
+            "cold": true
+          },
+          {
+            "from": "d",
+            "to": "e",
+            "weight": 1,
+            "hot": true
+          }
+        ],
+        "badges": {
+          "a": 0,
+          "b": 3,
+          "c": 1,
+          "d": 6,
+          "e": 7
+        }
+      },
+      "memory": {
+        "title": "Best distance from A",
+        "columns": [
+          "Node",
+          "Best",
+          "State"
+        ],
+        "rows": [
+          [
+            "A",
+            "0",
+            "settled"
+          ],
+          [
+            "B",
+            "3",
+            "settled"
+          ],
+          [
+            "C",
+            "1",
+            "settled"
+          ],
+          [
+            "D",
+            "6",
+            "settled"
+          ],
+          [
+            "E",
+            "7",
+            "settled"
+          ]
+        ]
+      }
+    }
+  ]
+}

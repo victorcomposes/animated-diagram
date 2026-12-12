@@ -1,0 +1,622 @@
+{
+  "title": "Hash tables",
+  "subtitle": "Turn a key into a bucket number and look in one place",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": [
+    "Hashing",
+    "Beginner"
+  ],
+  "outcomes": [
+    "How a hash function sends a key to one bucket",
+    "Why a lookup, hit or miss, checks a single bucket"
+  ],
+  "code": [
+    "hash(key):",
+    "  add up the codes of its letters",
+    "  return the sum mod the bucket count",
+    "",
+    "put(key):",
+    "  bucket[hash(key)] ← key",
+    "",
+    "has(key):",
+    "  return bucket[hash(key)] holds key"
+  ],
+  "counterTitle": "Finding a key",
+  "steps": [
+    {
+      "title": "Find without searching",
+      "tag": "Problem",
+      "body": "An array finds things instantly, but only by index: what is in cell 4? Real questions are about names: is cat in here? Answering that from a list means checking item by item.\n\nA hash table gets the speed of an index for any kind of key. It starts as a plain array of buckets.",
+      "stage": {
+        "type": "board",
+        "unit": "hash",
+        "boards": [
+          {
+            "id": "table",
+            "from": [
+              -0.2,
+              -0.2
+            ],
+            "to": [
+              7.2,
+              1.2
+            ],
+            "index": 7,
+            "thick": 0.45,
+            "slots": {
+              "at": [
+                0,
+                0
+              ],
+              "cols": 7,
+              "step": [
+                1,
+                1
+              ],
+              "size": 0.88,
+              "hot": []
+            }
+          },
+          {
+            "id": "tray",
+            "from": [
+              1.5,
+              2.2
+            ],
+            "to": [
+              3.7,
+              4.4
+            ],
+            "thick": 0.45,
+            "text": "HASH"
+          }
+        ],
+        "cubes": []
+      },
+      "counters": [
+        {
+          "label": "Keys stored",
+          "value": 0
+        },
+        {
+          "label": "Buckets looked in",
+          "note": "last request",
+          "value": "-",
+          "hot": false
+        },
+        {
+          "label": "In a plain list",
+          "note": "worst case",
+          "value": "-"
+        }
+      ]
+    },
+    {
+      "title": "Turn the key into a number",
+      "tag": "Hash",
+      "body": "The trick is a hash function. It is a fixed recipe that turns a key into a number. Here the recipe adds up the code numbers of the letters. For cat that is 99 + 97 + 116 = 312.\n\nThere is no bucket 312, so keep only the remainder after dividing by the number of buckets: 312 mod 7 = 4.",
+      "callout": {
+        "kind": "idea",
+        "title": "The one rule",
+        "text": "The same key must always give the same number. Nothing random, nothing that changes."
+      },
+      "stage": {
+        "type": "board",
+        "unit": "hash",
+        "boards": [
+          {
+            "id": "table",
+            "from": [
+              -0.2,
+              -0.2
+            ],
+            "to": [
+              7.2,
+              1.2
+            ],
+            "index": 7,
+            "thick": 0.45,
+            "slots": {
+              "at": [
+                0,
+                0
+              ],
+              "cols": 7,
+              "step": [
+                1,
+                1
+              ],
+              "size": 0.88,
+              "hot": []
+            }
+          },
+          {
+            "id": "tray",
+            "from": [
+              1.5,
+              2.2
+            ],
+            "to": [
+              3.7,
+              4.4
+            ],
+            "thick": 0.45,
+            "text": "HASH"
+          }
+        ],
+        "cubes": [
+          {
+            "id": "cat",
+            "x": 2.1,
+            "y": 2.77,
+            "value": "cat",
+            "size": 0.86,
+            "height": 0.9
+          }
+        ],
+        "labels": [
+          {
+            "at": "cat",
+            "text": "c+a+t = 312\n312 mod 7 = 4",
+            "side": "left"
+          }
+        ]
+      },
+      "code": [
+        1,
+        2,
+        3
+      ],
+      "counters": [
+        {
+          "label": "Keys stored",
+          "value": 0
+        },
+        {
+          "label": "Buckets looked in",
+          "note": "last request",
+          "value": "-",
+          "hot": false
+        },
+        {
+          "label": "In a plain list",
+          "note": "worst case",
+          "value": "-"
+        }
+      ]
+    },
+    {
+      "title": "Store it there",
+      "tag": "Put",
+      "body": "The hash says bucket 4, so cat goes in bucket 4. No other bucket was even looked at.",
+      "stage": {
+        "type": "board",
+        "unit": "hash",
+        "boards": [
+          {
+            "id": "table",
+            "from": [
+              -0.2,
+              -0.2
+            ],
+            "to": [
+              7.2,
+              1.2
+            ],
+            "index": 7,
+            "thick": 0.45,
+            "slots": {
+              "at": [
+                0,
+                0
+              ],
+              "cols": 7,
+              "step": [
+                1,
+                1
+              ],
+              "size": 0.88,
+              "hot": []
+            }
+          },
+          {
+            "id": "tray",
+            "from": [
+              1.5,
+              2.2
+            ],
+            "to": [
+              3.7,
+              4.4
+            ],
+            "thick": 0.45,
+            "text": "HASH"
+          }
+        ],
+        "cubes": [
+          {
+            "id": "cat",
+            "x": 4,
+            "y": 0,
+            "value": "cat",
+            "size": 0.86,
+            "height": 0.9,
+            "move": "arc"
+          }
+        ]
+      },
+      "code": [
+        5,
+        6
+      ],
+      "counters": [
+        {
+          "label": "Keys stored",
+          "value": 1
+        },
+        {
+          "label": "Buckets looked in",
+          "note": "last request",
+          "value": 1,
+          "hot": true
+        },
+        {
+          "label": "In a plain list",
+          "note": "worst case",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "title": "More keys",
+      "tag": "Put",
+      "body": "Each key is hashed the same way and goes straight to its own bucket. Dog goes to 6 and owl goes to 2.\n\nThe buckets fill in no particular order. A hash table does not keep its keys sorted, or in the order they arrived.",
+      "stage": {
+        "type": "board",
+        "unit": "hash",
+        "boards": [
+          {
+            "id": "table",
+            "from": [
+              -0.2,
+              -0.2
+            ],
+            "to": [
+              7.2,
+              1.2
+            ],
+            "index": 7,
+            "thick": 0.45,
+            "slots": {
+              "at": [
+                0,
+                0
+              ],
+              "cols": 7,
+              "step": [
+                1,
+                1
+              ],
+              "size": 0.88,
+              "hot": []
+            }
+          },
+          {
+            "id": "tray",
+            "from": [
+              1.5,
+              2.2
+            ],
+            "to": [
+              3.7,
+              4.4
+            ],
+            "thick": 0.45,
+            "text": "HASH"
+          }
+        ],
+        "cubes": [
+          {
+            "id": "owl",
+            "x": 2,
+            "y": 0,
+            "value": "owl",
+            "size": 0.86,
+            "height": 0.9
+          },
+          {
+            "id": "cat",
+            "x": 4,
+            "y": 0,
+            "value": "cat",
+            "size": 0.86,
+            "height": 0.9
+          },
+          {
+            "id": "dog",
+            "x": 6,
+            "y": 0,
+            "value": "dog",
+            "size": 0.86,
+            "height": 0.9
+          }
+        ]
+      },
+      "code": [
+        5,
+        6
+      ],
+      "counters": [
+        {
+          "label": "Keys stored",
+          "value": 3
+        },
+        {
+          "label": "Buckets looked in",
+          "note": "last request",
+          "value": 1,
+          "hot": true
+        },
+        {
+          "label": "In a plain list",
+          "note": "worst case",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "title": "Look one up",
+      "tag": "Lookup",
+      "body": "Is dog in the table? Hash it again. The recipe has not changed, so the answer is 6 again. Look in bucket 6, and there it is.\n\nOne bucket checked, however many keys are stored. That is the whole point.",
+      "callout": {
+        "kind": "tip",
+        "title": "Cost",
+        "text": "O(1) on average, for storing and for finding. A list would be O(n)."
+      },
+      "stage": {
+        "type": "board",
+        "unit": "hash",
+        "boards": [
+          {
+            "id": "table",
+            "from": [
+              -0.2,
+              -0.2
+            ],
+            "to": [
+              7.2,
+              1.2
+            ],
+            "index": 7,
+            "thick": 0.45,
+            "slots": {
+              "at": [
+                0,
+                0
+              ],
+              "cols": 7,
+              "step": [
+                1,
+                1
+              ],
+              "size": 0.88,
+              "hot": [
+                6
+              ]
+            }
+          },
+          {
+            "id": "tray",
+            "from": [
+              1.5,
+              2.2
+            ],
+            "to": [
+              3.7,
+              4.4
+            ],
+            "thick": 0.45,
+            "text": "HASH"
+          }
+        ],
+        "cubes": [
+          {
+            "id": "owl",
+            "x": 2,
+            "y": 0,
+            "value": "owl",
+            "size": 0.86,
+            "height": 0.9
+          },
+          {
+            "id": "cat",
+            "x": 4,
+            "y": 0,
+            "value": "cat",
+            "size": 0.86,
+            "height": 0.9
+          },
+          {
+            "id": "dog",
+            "x": 6,
+            "y": 0,
+            "value": "dog",
+            "size": 0.86,
+            "height": 0.9,
+            "state": "found"
+          },
+          {
+            "id": "qdog",
+            "x": 1.9000000000000001,
+            "y": 2.57,
+            "value": "dog?",
+            "size": 1.26,
+            "height": 0.9
+          }
+        ],
+        "labels": [
+          {
+            "at": "qdog",
+            "text": "d+o+g = 314\n314 mod 7 = 6",
+            "side": "left"
+          }
+        ],
+        "callout": {
+          "at": "dog",
+          "text": "dog: found",
+          "hot": true
+        }
+      },
+      "code": [
+        8,
+        9
+      ],
+      "counters": [
+        {
+          "label": "Keys stored",
+          "value": 3
+        },
+        {
+          "label": "Buckets looked in",
+          "note": "last request",
+          "value": 1,
+          "hot": true
+        },
+        {
+          "label": "In a plain list",
+          "note": "worst case",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "title": "A miss is just as quick",
+      "tag": "Lookup",
+      "body": "Is ant in the table? It hashes to 1, and bucket 1 is empty. If ant were stored, that is the only place it could be.\n\nSo it is not here. One look answered that too.",
+      "callout": {
+        "kind": "idea",
+        "title": "Next",
+        "text": "Two different keys can hash to the same bucket. What happens then is the next lesson."
+      },
+      "stage": {
+        "type": "board",
+        "unit": "hash",
+        "boards": [
+          {
+            "id": "table",
+            "from": [
+              -0.2,
+              -0.2
+            ],
+            "to": [
+              7.2,
+              1.2
+            ],
+            "index": 7,
+            "thick": 0.45,
+            "slots": {
+              "at": [
+                0,
+                0
+              ],
+              "cols": 7,
+              "step": [
+                1,
+                1
+              ],
+              "size": 0.88,
+              "hot": [
+                1
+              ]
+            }
+          },
+          {
+            "id": "tray",
+            "from": [
+              1.5,
+              2.2
+            ],
+            "to": [
+              3.7,
+              4.4
+            ],
+            "thick": 0.45,
+            "text": "HASH"
+          }
+        ],
+        "cubes": [
+          {
+            "id": "owl",
+            "x": 2,
+            "y": 0,
+            "value": "owl",
+            "size": 0.86,
+            "height": 0.9
+          },
+          {
+            "id": "cat",
+            "x": 4,
+            "y": 0,
+            "value": "cat",
+            "size": 0.86,
+            "height": 0.9
+          },
+          {
+            "id": "dog",
+            "x": 6,
+            "y": 0,
+            "value": "dog",
+            "size": 0.86,
+            "height": 0.9
+          },
+          {
+            "id": "qant",
+            "x": 1.9000000000000001,
+            "y": 2.57,
+            "value": "ant?",
+            "size": 1.26,
+            "height": 0.9
+          }
+        ],
+        "labels": [
+          {
+            "at": "qant",
+            "text": "a+n+t = 323\n323 mod 7 = 1",
+            "side": "left"
+          }
+        ],
+        "callout": {
+          "at": [
+            1.5,
+            0.5,
+            0
+          ],
+          "text": "empty: not stored",
+          "hot": true
+        }
+      },
+      "code": [
+        8,
+        9
+      ],
+      "counters": [
+        {
+          "label": "Keys stored",
+          "value": 3
+        },
+        {
+          "label": "Buckets looked in",
+          "note": "last request",
+          "value": 1,
+          "hot": true
+        },
+        {
+          "label": "In a plain list",
+          "note": "worst case",
+          "value": 3
+        }
+      ]
+    }
+  ]
+}

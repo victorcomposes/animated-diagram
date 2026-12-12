@@ -1,0 +1,1028 @@
+{
+  "title": "Linked list: insert and delete",
+  "subtitle": "Change two pointers to add a node, one to remove it",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": [
+    "Linked lists",
+    "Beginner"
+  ],
+  "outcomes": [
+    "What a node and a pointer are",
+    "Why the order of the two pointer writes matters"
+  ],
+  "code": [
+    "node:",
+    "  value",
+    "  next → the node after it, or nothing",
+    "get(head, k):",
+    "  cur ← head",
+    "  repeat k times: cur ← cur.next",
+    "  return cur",
+    "insert_after(prev, value):",
+    "  node ← a new node holding value",
+    "  node.next ← prev.next",
+    "  prev.next ← node",
+    "delete_after(prev):",
+    "  prev.next ← prev.next.next"
+  ],
+  "counterTitle": "Work done",
+  "steps": [
+    {
+      "title": "A chain of nodes",
+      "tag": "Concept",
+      "body": "A linked list keeps each value in its own node. Next to the value, the node stores a pointer to the node that comes after it.\n\nThe list itself remembers only where the first node is. That is the head. The last node points at nothing.",
+      "callout": {
+        "kind": "idea",
+        "title": "Picture it",
+        "text": "A treasure hunt. Each clue tells you where to find the next one."
+      },
+      "stage": {
+        "type": "board",
+        "unit": "list",
+        "boards": [
+          {
+            "from": [
+              -0.8,
+              -2.4
+            ],
+            "to": [
+              8.2,
+              1.6
+            ],
+            "text": "LINKED LIST",
+            "thick": 0.45
+          }
+        ],
+        "cubes": [
+          {
+            "id": "a",
+            "x": 0,
+            "y": 0,
+            "value": 12,
+            "shape": "node",
+            "size": 0.9
+          },
+          {
+            "id": "b",
+            "x": 2.1,
+            "y": 0,
+            "value": 27,
+            "shape": "node",
+            "size": 0.9
+          },
+          {
+            "id": "c",
+            "x": 4.2,
+            "y": 0,
+            "value": 45,
+            "shape": "node",
+            "size": 0.9
+          }
+        ],
+        "arrows": [
+          {
+            "from": "a",
+            "to": "b",
+            "quiet": true
+          },
+          {
+            "from": "b",
+            "to": "c",
+            "quiet": true
+          }
+        ],
+        "null": "c",
+        "labels": [
+          {
+            "at": [
+              0.1,
+              0.1,
+              0.8
+            ],
+            "text": "head",
+            "side": "top"
+          }
+        ]
+      },
+      "code": [
+        1,
+        2,
+        3
+      ],
+      "memory": {
+        "columns": [
+          "Address",
+          "Value",
+          "Next",
+          "Place"
+        ],
+        "rows": [
+          [
+            "0x14",
+            "45",
+            "null",
+            "3"
+          ],
+          [
+            "0x2C",
+            "12",
+            "0x58",
+            "1"
+          ],
+          [
+            "0x58",
+            "27",
+            "0x14",
+            "2"
+          ]
+        ]
+      },
+      "counters": [
+        {
+          "label": "Hops to reach 45",
+          "value": 0,
+          "hot": false
+        },
+        {
+          "label": "Pointer writes",
+          "value": 0,
+          "hot": false
+        }
+      ]
+    },
+    {
+      "title": "Follow the pointers",
+      "tag": "Traversal",
+      "body": "Nodes have no index numbers. To reach the third one you start at the head and hop along the pointers, one node at a time.\n\nLook at the table. The nodes are not even next to each other in memory. Only the pointers put them in order.",
+      "callout": {
+        "kind": "tip",
+        "title": "Cost",
+        "text": "Reaching item k takes k hops: O(n). An array jumps straight there."
+      },
+      "stage": {
+        "type": "board",
+        "unit": "list",
+        "boards": [
+          {
+            "from": [
+              -0.8,
+              -2.4
+            ],
+            "to": [
+              8.2,
+              1.6
+            ],
+            "text": "LINKED LIST",
+            "thick": 0.45
+          }
+        ],
+        "cubes": [
+          {
+            "id": "a",
+            "x": 0,
+            "y": 0,
+            "value": 12,
+            "shape": "node",
+            "size": 0.9
+          },
+          {
+            "id": "b",
+            "x": 2.1,
+            "y": 0,
+            "value": 27,
+            "shape": "node",
+            "size": 0.9
+          },
+          {
+            "id": "c",
+            "x": 4.2,
+            "y": 0,
+            "value": 45,
+            "shape": "node",
+            "size": 0.9
+          }
+        ],
+        "arrows": [
+          {
+            "from": "a",
+            "to": "b",
+            "quiet": true
+          },
+          {
+            "from": "b",
+            "to": "c",
+            "quiet": true
+          }
+        ],
+        "null": "c",
+        "labels": [
+          {
+            "at": [
+              0.1,
+              0.1,
+              0.8
+            ],
+            "text": "head",
+            "side": "top"
+          },
+          {
+            "at": [
+              4.65,
+              1.02,
+              0.04
+            ],
+            "text": "2 hops",
+            "side": "bottom",
+            "hot": true
+          }
+        ]
+      },
+      "code": [
+        4,
+        5,
+        6,
+        7
+      ],
+      "memory": {
+        "columns": [
+          "Address",
+          "Value",
+          "Next",
+          "Place"
+        ],
+        "rows": [
+          [
+            "0x14",
+            "45",
+            "null",
+            "3"
+          ],
+          [
+            "0x2C",
+            "12",
+            "0x58",
+            "1"
+          ],
+          [
+            "0x58",
+            "27",
+            "0x14",
+            "2"
+          ]
+        ]
+      },
+      "counters": [
+        {
+          "label": "Hops to reach 45",
+          "value": 2,
+          "hot": true
+        },
+        {
+          "label": "Pointer writes",
+          "value": 0,
+          "hot": false
+        }
+      ]
+    },
+    {
+      "title": "A new node",
+      "tag": "Insert 1 of 3",
+      "body": "Add 33 after 27. First make a node for it.\n\nIt can live anywhere in memory. Nothing points at it yet, so it is not part of the list. It hangs off to one side.",
+      "callout": {
+        "kind": "idea",
+        "title": "Notice",
+        "text": "Nobody had to make room for it. The other nodes stay where they are."
+      },
+      "stage": {
+        "type": "board",
+        "unit": "list",
+        "boards": [
+          {
+            "from": [
+              -0.8,
+              -2.4
+            ],
+            "to": [
+              8.2,
+              1.6
+            ],
+            "text": "LINKED LIST",
+            "thick": 0.45
+          }
+        ],
+        "cubes": [
+          {
+            "id": "a",
+            "x": 0,
+            "y": 0,
+            "value": 12,
+            "shape": "node",
+            "size": 0.9
+          },
+          {
+            "id": "b",
+            "x": 2.1,
+            "y": 0,
+            "value": 27,
+            "shape": "node",
+            "size": 0.9
+          },
+          {
+            "id": "c",
+            "x": 4.2,
+            "y": 0,
+            "value": 45,
+            "shape": "node",
+            "size": 0.9
+          },
+          {
+            "id": "n",
+            "x": 3.4,
+            "y": -1.5,
+            "value": 33,
+            "shape": "node",
+            "size": 0.9,
+            "z": 0.35
+          }
+        ],
+        "arrows": [
+          {
+            "from": "a",
+            "to": "b",
+            "quiet": true
+          },
+          {
+            "from": "b",
+            "to": "c",
+            "quiet": true
+          }
+        ],
+        "null": "c",
+        "labels": [
+          {
+            "at": [
+              0.1,
+              0.1,
+              0.8
+            ],
+            "text": "head",
+            "side": "top"
+          },
+          {
+            "at": [
+              2.5500000000000003,
+              1.02,
+              0.04
+            ],
+            "text": "prev",
+            "side": "bottom",
+            "hot": true
+          }
+        ]
+      },
+      "code": [
+        9
+      ],
+      "memory": {
+        "columns": [
+          "Address",
+          "Value",
+          "Next",
+          "Place"
+        ],
+        "rows": [
+          [
+            "0x14",
+            "45",
+            "null",
+            "3"
+          ],
+          [
+            "0x2C",
+            "12",
+            "0x58",
+            "1"
+          ],
+          [
+            "0x58",
+            "27",
+            "0x14",
+            "2"
+          ],
+          [
+            "0x70",
+            "33",
+            "null",
+            "-"
+          ]
+        ],
+        "changed": [
+          4,
+          2
+        ]
+      },
+      "guess": {
+        "q": "Two pointers must change. Which one goes first?",
+        "options": [
+          "27 points at 33",
+          "33 points at 45"
+        ],
+        "answer": 1,
+        "why": "33 points at 45 first. If 27 is re-pointed first, nothing leads to 45 any more."
+      },
+      "counters": [
+        {
+          "label": "Hops to reach 45",
+          "value": 2,
+          "hot": false
+        },
+        {
+          "label": "Pointer writes",
+          "value": 0,
+          "hot": false
+        }
+      ]
+    },
+    {
+      "title": "Point it forward",
+      "tag": "Insert 2 of 3",
+      "body": "Copy the pointer of 27 into the new node, so 33 points at 45.\n\nThe list still runs 12, 27, 45. Nothing is broken, and nothing can see 33 yet.",
+      "callout": {
+        "kind": "warn",
+        "title": "Order matters",
+        "text": "Do this first. Re-point 27 first and you lose the only way to reach 45."
+      },
+      "stage": {
+        "type": "board",
+        "unit": "list",
+        "boards": [
+          {
+            "from": [
+              -0.8,
+              -2.4
+            ],
+            "to": [
+              8.2,
+              1.6
+            ],
+            "text": "LINKED LIST",
+            "thick": 0.45
+          }
+        ],
+        "cubes": [
+          {
+            "id": "a",
+            "x": 0,
+            "y": 0,
+            "value": 12,
+            "shape": "node",
+            "size": 0.9
+          },
+          {
+            "id": "b",
+            "x": 2.1,
+            "y": 0,
+            "value": 27,
+            "shape": "node",
+            "size": 0.9
+          },
+          {
+            "id": "c",
+            "x": 4.2,
+            "y": 0,
+            "value": 45,
+            "shape": "node",
+            "size": 0.9
+          },
+          {
+            "id": "n",
+            "x": 3.4,
+            "y": -1.5,
+            "value": 33,
+            "shape": "node",
+            "size": 0.9,
+            "z": 0.35
+          }
+        ],
+        "arrows": [
+          {
+            "from": "a",
+            "to": "b",
+            "quiet": true
+          },
+          {
+            "from": "b",
+            "to": "c",
+            "quiet": true
+          },
+          {
+            "from": "n",
+            "to": "c"
+          }
+        ],
+        "null": "c",
+        "labels": [
+          {
+            "at": [
+              0.1,
+              0.1,
+              0.8
+            ],
+            "text": "head",
+            "side": "top"
+          },
+          {
+            "at": [
+              2.5500000000000003,
+              1.02,
+              0.04
+            ],
+            "text": "prev",
+            "side": "bottom",
+            "hot": true
+          }
+        ]
+      },
+      "code": [
+        10
+      ],
+      "memory": {
+        "columns": [
+          "Address",
+          "Value",
+          "Next",
+          "Place"
+        ],
+        "rows": [
+          [
+            "0x14",
+            "45",
+            "null",
+            "3"
+          ],
+          [
+            "0x2C",
+            "12",
+            "0x58",
+            "1"
+          ],
+          [
+            "0x58",
+            "27",
+            "0x14",
+            "2"
+          ],
+          [
+            "0x70",
+            "33",
+            "0x14",
+            "-"
+          ]
+        ],
+        "changed": [
+          4,
+          3
+        ]
+      },
+      "counters": [
+        {
+          "label": "Hops to reach 45",
+          "value": 2,
+          "hot": false
+        },
+        {
+          "label": "Pointer writes",
+          "value": 1,
+          "hot": true
+        }
+      ]
+    },
+    {
+      "title": "Re-link",
+      "tag": "Insert 3 of 3",
+      "body": "Now point 27 at the new node. 33 is part of the list, so it takes its place in line: 12, 27, 33, 45.\n\nThe drawing makes room for it, but no node changed address. Two pointer writes did it all. An array would have had to move 45 in memory.",
+      "callout": {
+        "kind": "tip",
+        "title": "Cost",
+        "text": "O(1) once you are standing at the spot."
+      },
+      "stage": {
+        "type": "board",
+        "unit": "list",
+        "boards": [
+          {
+            "from": [
+              -0.8,
+              -2.4
+            ],
+            "to": [
+              8.2,
+              1.6
+            ],
+            "text": "LINKED LIST",
+            "thick": 0.45
+          }
+        ],
+        "cubes": [
+          {
+            "id": "a",
+            "x": 0,
+            "y": 0,
+            "value": 12,
+            "shape": "node",
+            "size": 0.9
+          },
+          {
+            "id": "b",
+            "x": 2.1,
+            "y": 0,
+            "value": 27,
+            "shape": "node",
+            "size": 0.9
+          },
+          {
+            "id": "n",
+            "x": 4.2,
+            "y": 0,
+            "value": 33,
+            "shape": "node",
+            "size": 0.9
+          },
+          {
+            "id": "c",
+            "x": 6.300000000000001,
+            "y": 0,
+            "value": 45,
+            "shape": "node",
+            "size": 0.9
+          }
+        ],
+        "arrows": [
+          {
+            "from": "a",
+            "to": "b",
+            "quiet": true
+          },
+          {
+            "from": "b",
+            "to": "n"
+          },
+          {
+            "from": "n",
+            "to": "c",
+            "quiet": true
+          }
+        ],
+        "null": "c",
+        "labels": [
+          {
+            "at": [
+              0.1,
+              0.1,
+              0.8
+            ],
+            "text": "head",
+            "side": "top"
+          },
+          {
+            "at": [
+              2.5500000000000003,
+              1.02,
+              0.04
+            ],
+            "text": "prev",
+            "side": "bottom",
+            "hot": true
+          }
+        ]
+      },
+      "code": [
+        11
+      ],
+      "memory": {
+        "columns": [
+          "Address",
+          "Value",
+          "Next",
+          "Place"
+        ],
+        "rows": [
+          [
+            "0x14",
+            "45",
+            "null",
+            "4"
+          ],
+          [
+            "0x2C",
+            "12",
+            "0x58",
+            "1"
+          ],
+          [
+            "0x58",
+            "27",
+            "0x70",
+            "2"
+          ],
+          [
+            "0x70",
+            "33",
+            "0x14",
+            "3"
+          ]
+        ],
+        "changed": [
+          3,
+          3
+        ]
+      },
+      "counters": [
+        {
+          "label": "Hops to reach 45",
+          "value": 2,
+          "hot": false
+        },
+        {
+          "label": "Pointer writes",
+          "value": 2,
+          "hot": true
+        }
+      ]
+    },
+    {
+      "title": "Delete by bypass",
+      "tag": "Delete",
+      "body": "To remove 27, point the node before it straight past it. 12 now points at 33.\n\n27 still points at 33, but nothing points at 27. It drops out of the line, and the list closes up without it.",
+      "callout": {
+        "kind": "tip",
+        "title": "Cost",
+        "text": "One pointer write: O(1), again once you are at the spot."
+      },
+      "stage": {
+        "type": "board",
+        "unit": "list",
+        "boards": [
+          {
+            "from": [
+              -0.8,
+              -2.4
+            ],
+            "to": [
+              8.2,
+              1.6
+            ],
+            "text": "LINKED LIST",
+            "thick": 0.45
+          }
+        ],
+        "cubes": [
+          {
+            "id": "a",
+            "x": 0,
+            "y": 0,
+            "value": 12,
+            "shape": "node",
+            "size": 0.9
+          },
+          {
+            "id": "b",
+            "x": 3,
+            "y": -1.5,
+            "value": 27,
+            "shape": "node",
+            "size": 0.9,
+            "z": 0.35,
+            "state": "out"
+          },
+          {
+            "id": "n",
+            "x": 2.1,
+            "y": 0,
+            "value": 33,
+            "shape": "node",
+            "size": 0.9
+          },
+          {
+            "id": "c",
+            "x": 4.2,
+            "y": 0,
+            "value": 45,
+            "shape": "node",
+            "size": 0.9
+          }
+        ],
+        "arrows": [
+          {
+            "from": "a",
+            "to": "n"
+          },
+          {
+            "from": "b",
+            "to": "n",
+            "quiet": true
+          },
+          {
+            "from": "n",
+            "to": "c",
+            "quiet": true
+          }
+        ],
+        "null": "c",
+        "labels": [
+          {
+            "at": [
+              0.1,
+              0.1,
+              0.8
+            ],
+            "text": "head",
+            "side": "top"
+          },
+          {
+            "at": [
+              0.45,
+              1.02,
+              0.04
+            ],
+            "text": "prev",
+            "side": "bottom",
+            "hot": true
+          }
+        ]
+      },
+      "code": [
+        13
+      ],
+      "memory": {
+        "columns": [
+          "Address",
+          "Value",
+          "Next",
+          "Place"
+        ],
+        "rows": [
+          [
+            "0x14",
+            "45",
+            "null",
+            "3"
+          ],
+          [
+            "0x2C",
+            "12",
+            "0x70",
+            "1"
+          ],
+          [
+            "0x58",
+            "27",
+            "0x70",
+            "-"
+          ],
+          [
+            "0x70",
+            "33",
+            "0x14",
+            "2"
+          ]
+        ],
+        "changed": [
+          2,
+          3
+        ]
+      },
+      "counters": [
+        {
+          "label": "Hops to reach 45",
+          "value": 2,
+          "hot": false
+        },
+        {
+          "label": "Pointer writes",
+          "value": 3,
+          "hot": true
+        }
+      ]
+    },
+    {
+      "title": "What you trade",
+      "tag": "Recap",
+      "body": "The unreachable node drifts off to be cleaned up. The list is now 12, 33, 45.\n\nLinked lists make adding and removing cheap. They pay for it with slow lookups and one extra pointer per item.",
+      "callout": {
+        "kind": "idea",
+        "title": "Rule of thumb",
+        "text": "Lots of inserting and removing in the middle: a linked list. Lots of give me item k: an array."
+      },
+      "stage": {
+        "type": "board",
+        "unit": "list",
+        "boards": [
+          {
+            "from": [
+              -0.8,
+              -2.4
+            ],
+            "to": [
+              8.2,
+              1.6
+            ],
+            "text": "LINKED LIST",
+            "thick": 0.45
+          }
+        ],
+        "cubes": [
+          {
+            "id": "a",
+            "x": 0,
+            "y": 0,
+            "value": 12,
+            "shape": "node",
+            "size": 0.9
+          },
+          {
+            "id": "n",
+            "x": 2.1,
+            "y": 0,
+            "value": 33,
+            "shape": "node",
+            "size": 0.9
+          },
+          {
+            "id": "c",
+            "x": 4.2,
+            "y": 0,
+            "value": 45,
+            "shape": "node",
+            "size": 0.9
+          }
+        ],
+        "arrows": [
+          {
+            "from": "a",
+            "to": "n",
+            "quiet": true
+          },
+          {
+            "from": "n",
+            "to": "c",
+            "quiet": true
+          }
+        ],
+        "null": "c",
+        "labels": [
+          {
+            "at": [
+              0.1,
+              0.1,
+              0.8
+            ],
+            "text": "head",
+            "side": "top"
+          }
+        ]
+      },
+      "memory": {
+        "columns": [
+          "Address",
+          "Value",
+          "Next",
+          "Place"
+        ],
+        "rows": [
+          [
+            "0x14",
+            "45",
+            "null",
+            "3"
+          ],
+          [
+            "0x2C",
+            "12",
+            "0x70",
+            "1"
+          ],
+          [
+            "0x70",
+            "33",
+            "0x14",
+            "2"
+          ]
+        ]
+      },
+      "counters": [
+        {
+          "label": "Hops to reach 45",
+          "value": 2,
+          "hot": false
+        },
+        {
+          "label": "Pointer writes",
+          "value": 3,
+          "hot": false
+        }
+      ]
+    }
+  ]
+}

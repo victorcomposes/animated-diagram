@@ -1,0 +1,719 @@
+{
+  "title": "Binary trees",
+  "subtitle": "Nodes with two children, and how tall a tree grows",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": [
+    "Trees",
+    "Beginner"
+  ],
+  "outcomes": [
+    "What a root, a child, a leaf and a subtree are",
+    "Why the height of a tree decides what it costs"
+  ],
+  "code": [
+    "node:",
+    "  value",
+    "  left    // a node or nothing",
+    "  right   // a node or nothing",
+    "",
+    "tree:",
+    "  root    // the node with no parent"
+  ],
+  "counterTitle": "This tree",
+  "steps": [
+    {
+      "title": "One node, two children",
+      "tag": "Concept",
+      "body": "A linked-list node points at one other node. Give a node two pointers, left and right, and the list becomes a tree.\n\nA is the root. Nothing points at it. B and C are its children, and A is their parent.",
+      "callout": {
+        "kind": "idea",
+        "title": "Picture it",
+        "text": "A family tree with the oldest ancestor at the top."
+      },
+      "stage": {
+        "type": "board",
+        "unit": "tree7",
+        "cubes": [
+          {
+            "id": "a",
+            "x": 0,
+            "y": 0,
+            "value": "A"
+          },
+          {
+            "id": "b",
+            "x": 0,
+            "y": 2.8,
+            "value": "B"
+          },
+          {
+            "id": "c",
+            "x": 2.8,
+            "y": 0,
+            "value": "C"
+          }
+        ],
+        "edges": [
+          {
+            "from": "a",
+            "to": "b"
+          },
+          {
+            "from": "a",
+            "to": "c"
+          }
+        ],
+        "callout": {
+          "at": "a",
+          "text": "the root",
+          "hot": true
+        }
+      },
+      "code": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "counters": [
+        {
+          "label": "Nodes",
+          "value": 3
+        },
+        {
+          "label": "Leaves",
+          "note": "no children",
+          "value": 2
+        },
+        {
+          "label": "Height",
+          "note": "longest way down",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "title": "It keeps branching",
+      "tag": "Concept",
+      "body": "Each child can have two children of its own, and so on down.\n\nA node with no children is a leaf. D, E, F and G are the leaves here. Every path down from the root ends at one.",
+      "stage": {
+        "type": "board",
+        "unit": "tree7",
+        "cubes": [
+          {
+            "id": "a",
+            "x": 0,
+            "y": 0,
+            "value": "A"
+          },
+          {
+            "id": "b",
+            "x": 0,
+            "y": 2.8,
+            "value": "B"
+          },
+          {
+            "id": "c",
+            "x": 2.8,
+            "y": 0,
+            "value": "C"
+          },
+          {
+            "id": "d",
+            "x": 0,
+            "y": 4.5,
+            "value": "D",
+            "state": "hot"
+          },
+          {
+            "id": "e",
+            "x": 1.7,
+            "y": 2.8,
+            "value": "E",
+            "state": "hot"
+          },
+          {
+            "id": "f",
+            "x": 2.8,
+            "y": 1.7,
+            "value": "F",
+            "state": "hot"
+          },
+          {
+            "id": "g",
+            "x": 4.5,
+            "y": 0,
+            "value": "G",
+            "state": "hot"
+          }
+        ],
+        "edges": [
+          {
+            "from": "a",
+            "to": "b"
+          },
+          {
+            "from": "a",
+            "to": "c"
+          },
+          {
+            "from": "b",
+            "to": "d"
+          },
+          {
+            "from": "b",
+            "to": "e"
+          },
+          {
+            "from": "c",
+            "to": "f"
+          },
+          {
+            "from": "c",
+            "to": "g"
+          }
+        ],
+        "callout": {
+          "at": "d",
+          "text": "a leaf",
+          "hot": true
+        }
+      },
+      "counters": [
+        {
+          "label": "Nodes",
+          "value": 7
+        },
+        {
+          "label": "Leaves",
+          "note": "no children",
+          "value": 4
+        },
+        {
+          "label": "Height",
+          "note": "longest way down",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "title": "Depth and height",
+      "tag": "Measure",
+      "body": "The depth of a node is how many branches lie between it and the root. The root has depth 0 and its children have depth 1.\n\nThe height of the tree is the depth of its deepest leaf. Here it is 2. Most of what a tree costs depends on its height.",
+      "stage": {
+        "type": "board",
+        "unit": "tree7",
+        "cubes": [
+          {
+            "id": "a",
+            "x": 0,
+            "y": 0,
+            "value": "A"
+          },
+          {
+            "id": "b",
+            "x": 0,
+            "y": 2.8,
+            "value": "B"
+          },
+          {
+            "id": "c",
+            "x": 2.8,
+            "y": 0,
+            "value": "C"
+          },
+          {
+            "id": "d",
+            "x": 0,
+            "y": 4.5,
+            "value": "D"
+          },
+          {
+            "id": "e",
+            "x": 1.7,
+            "y": 2.8,
+            "value": "E"
+          },
+          {
+            "id": "f",
+            "x": 2.8,
+            "y": 1.7,
+            "value": "F"
+          },
+          {
+            "id": "g",
+            "x": 4.5,
+            "y": 0,
+            "value": "G"
+          }
+        ],
+        "edges": [
+          {
+            "from": "a",
+            "to": "b"
+          },
+          {
+            "from": "a",
+            "to": "c"
+          },
+          {
+            "from": "b",
+            "to": "d"
+          },
+          {
+            "from": "b",
+            "to": "e"
+          },
+          {
+            "from": "c",
+            "to": "f"
+          },
+          {
+            "from": "c",
+            "to": "g"
+          }
+        ],
+        "labels": [
+          {
+            "at": "a",
+            "text": "depth 0",
+            "side": "left"
+          },
+          {
+            "at": "b",
+            "text": "depth 1",
+            "side": "left"
+          },
+          {
+            "at": "d",
+            "text": "depth 2",
+            "side": "left"
+          }
+        ]
+      },
+      "counters": [
+        {
+          "label": "Nodes",
+          "value": 7
+        },
+        {
+          "label": "Leaves",
+          "note": "no children",
+          "value": 4
+        },
+        {
+          "label": "Height",
+          "note": "longest way down",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "title": "Trees inside trees",
+      "tag": "Concept",
+      "body": "Look only at B and everything below it. That is a tree too, with B as its root. It is a subtree.\n\nEvery node is the root of its own subtree. This is why so much tree code is recursive. Do the job for a node, then for its left subtree, then for its right subtree.",
+      "stage": {
+        "type": "board",
+        "unit": "tree7",
+        "cubes": [
+          {
+            "id": "a",
+            "x": 0,
+            "y": 0,
+            "value": "A",
+            "state": "out"
+          },
+          {
+            "id": "b",
+            "x": 0,
+            "y": 2.8,
+            "value": "B",
+            "state": "hot"
+          },
+          {
+            "id": "c",
+            "x": 2.8,
+            "y": 0,
+            "value": "C",
+            "state": "out"
+          },
+          {
+            "id": "d",
+            "x": 0,
+            "y": 4.5,
+            "value": "D",
+            "state": "hot"
+          },
+          {
+            "id": "e",
+            "x": 1.7,
+            "y": 2.8,
+            "value": "E",
+            "state": "hot"
+          },
+          {
+            "id": "f",
+            "x": 2.8,
+            "y": 1.7,
+            "value": "F",
+            "state": "out"
+          },
+          {
+            "id": "g",
+            "x": 4.5,
+            "y": 0,
+            "value": "G",
+            "state": "out"
+          }
+        ],
+        "edges": [
+          {
+            "from": "a",
+            "to": "b"
+          },
+          {
+            "from": "a",
+            "to": "c"
+          },
+          {
+            "from": "b",
+            "to": "d"
+          },
+          {
+            "from": "b",
+            "to": "e"
+          },
+          {
+            "from": "c",
+            "to": "f"
+          },
+          {
+            "from": "c",
+            "to": "g"
+          }
+        ],
+        "callout": {
+          "at": "b",
+          "text": "a subtree",
+          "hot": true
+        }
+      },
+      "counters": [
+        {
+          "label": "Nodes",
+          "value": 3
+        },
+        {
+          "label": "Leaves",
+          "note": "no children",
+          "value": 2
+        },
+        {
+          "label": "Height",
+          "note": "longest way down",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "title": "How much fits",
+      "tag": "Growth",
+      "body": "Each level holds twice as many nodes as the one above: 1, 2, 4, 8. One more level roughly doubles the whole tree.\n\nA full tree of height 3 holds 15 nodes. A tree of height 20 holds over two million. A lot of data sits only a few steps from the root.",
+      "callout": {
+        "kind": "tip",
+        "title": "Remember",
+        "text": "n nodes fit in a height of about log2 n. Tree speed comes from this."
+      },
+      "stage": {
+        "type": "board",
+        "unit": "tree15",
+        "cubes": [
+          {
+            "id": "a",
+            "x": 0,
+            "y": 0,
+            "value": "A"
+          },
+          {
+            "id": "b",
+            "x": 0,
+            "y": 2.8,
+            "value": "B"
+          },
+          {
+            "id": "c",
+            "x": 2.8,
+            "y": 0,
+            "value": "C"
+          },
+          {
+            "id": "d",
+            "x": 0,
+            "y": 4.5,
+            "value": "D"
+          },
+          {
+            "id": "e",
+            "x": 1.7,
+            "y": 2.8,
+            "value": "E"
+          },
+          {
+            "id": "f",
+            "x": 2.8,
+            "y": 1.7,
+            "value": "F"
+          },
+          {
+            "id": "g",
+            "x": 4.5,
+            "y": 0,
+            "value": "G"
+          },
+          {
+            "id": "h",
+            "x": 0,
+            "y": 5.5,
+            "value": "H"
+          },
+          {
+            "id": "i",
+            "x": 1,
+            "y": 4.5,
+            "value": "I"
+          },
+          {
+            "id": "j",
+            "x": 1.7,
+            "y": 3.8,
+            "value": "J"
+          },
+          {
+            "id": "k",
+            "x": 2.7,
+            "y": 2.8,
+            "value": "K"
+          },
+          {
+            "id": "l",
+            "x": 2.8,
+            "y": 2.7,
+            "value": "L"
+          },
+          {
+            "id": "m",
+            "x": 3.8,
+            "y": 1.7,
+            "value": "M"
+          },
+          {
+            "id": "n",
+            "x": 4.5,
+            "y": 1,
+            "value": "N"
+          },
+          {
+            "id": "o",
+            "x": 5.5,
+            "y": 0,
+            "value": "O"
+          }
+        ],
+        "edges": [
+          {
+            "from": "a",
+            "to": "b"
+          },
+          {
+            "from": "a",
+            "to": "c"
+          },
+          {
+            "from": "b",
+            "to": "d"
+          },
+          {
+            "from": "b",
+            "to": "e"
+          },
+          {
+            "from": "c",
+            "to": "f"
+          },
+          {
+            "from": "c",
+            "to": "g"
+          },
+          {
+            "from": "d",
+            "to": "h"
+          },
+          {
+            "from": "d",
+            "to": "i"
+          },
+          {
+            "from": "e",
+            "to": "j"
+          },
+          {
+            "from": "e",
+            "to": "k"
+          },
+          {
+            "from": "f",
+            "to": "l"
+          },
+          {
+            "from": "f",
+            "to": "m"
+          },
+          {
+            "from": "g",
+            "to": "n"
+          },
+          {
+            "from": "g",
+            "to": "o"
+          }
+        ],
+        "labels": [
+          {
+            "at": "a",
+            "text": "d0",
+            "side": "left"
+          },
+          {
+            "at": "b",
+            "text": "d1",
+            "side": "left"
+          },
+          {
+            "at": "d",
+            "text": "d2",
+            "side": "left"
+          },
+          {
+            "at": "h",
+            "text": "d3",
+            "side": "left"
+          }
+        ]
+      },
+      "counters": [
+        {
+          "label": "Nodes",
+          "value": 15
+        },
+        {
+          "label": "Leaves",
+          "note": "no children",
+          "value": 8
+        },
+        {
+          "label": "Height",
+          "note": "longest way down",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "title": "Not always tidy",
+      "tag": "Watch out",
+      "body": "Nothing says a binary tree must be full. Binary only promises at most two children.\n\nThis tree has five nodes and is as tall as the fifteen-node tree was. With one child everywhere, a tree turns into a linked list.",
+      "stage": {
+        "type": "board",
+        "unit": "tree15",
+        "cubes": [
+          {
+            "id": "a",
+            "x": 0,
+            "y": 0,
+            "value": "A"
+          },
+          {
+            "id": "b",
+            "x": 0,
+            "y": 2.8,
+            "value": "B"
+          },
+          {
+            "id": "c",
+            "x": 2.8,
+            "y": 0,
+            "value": "C"
+          },
+          {
+            "id": "g",
+            "x": 4.5,
+            "y": 0,
+            "value": "G"
+          },
+          {
+            "id": "o",
+            "x": 5.5,
+            "y": 0,
+            "value": "O"
+          }
+        ],
+        "edges": [
+          {
+            "from": "a",
+            "to": "b"
+          },
+          {
+            "from": "a",
+            "to": "c"
+          },
+          {
+            "from": "c",
+            "to": "g"
+          },
+          {
+            "from": "g",
+            "to": "o"
+          }
+        ],
+        "labels": [
+          {
+            "at": "a",
+            "text": "d0",
+            "side": "left"
+          },
+          {
+            "at": "b",
+            "text": "d1",
+            "side": "left"
+          },
+          {
+            "at": "g",
+            "text": "d2",
+            "side": "right"
+          },
+          {
+            "at": "o",
+            "text": "d3",
+            "side": "right"
+          }
+        ]
+      },
+      "counters": [
+        {
+          "label": "Nodes",
+          "value": 5
+        },
+        {
+          "label": "Leaves",
+          "note": "no children",
+          "value": 2
+        },
+        {
+          "label": "Height",
+          "note": "longest way down",
+          "value": 3
+        }
+      ]
+    }
+  ]
+}
