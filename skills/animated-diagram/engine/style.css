@@ -954,6 +954,40 @@ li:not(:last-child) > .st::after { content: ""; position: absolute; left: 19px; 
 .ft-grs { fill: var(--text); font-weight: 700; } .ft-grf { fill: var(--head); font-weight: 700; }
 /* end stage gears */
 
+/* stage piston: a 3D cutaway of a cylinder (an engine block cut open at the front, or a clear pump tube) in the light of the board stage (top light, left dark, right light, ink outline). The cut faces carry the hatching of an engineering section. The gas arrows and the force arrow use the accent (--b-acc). */
+.f-piston { pointer-events: none; --b-top: #f4efe7; --b-l: #d9d1c4; --b-r: #e8e1d6; --b-ink: #1d1d1f; --pi-dk: #1d1d1f; --gw: #a99f90; --pi-cav: #766d61; --pi-b0: #9f9686; --pi-b1: #cfc6b6; --pi-hbA: #ece5d8; --pi-hbB: #d9d0c0; --pi-glass: rgba(150, 200, 235, .18); }
+[data-theme="dark"] .f-piston { --b-top: #e9e4dc; --b-l: #b9b2a6; --b-r: #cfc8bc; --b-ink: #ece9e3; --pi-dk: #1d1d1f; --gw: #8b857a; --pi-cav: #14171c; --pi-b0: #262a31; --pi-b1: #444a54; --pi-hbA: #444a54; --pi-hbB: #2f343c; --pi-glass: rgba(140, 190, 235, .16); }
+.f-piston path { stroke-linejoin: round; }
+.pi-s0 { stop-color: var(--pi-b0); } .pi-s1 { stop-color: var(--pi-b1); } .pi-hbA { fill: var(--pi-hbA); } .pi-hbB { fill: var(--pi-hbB); } .pi-hl { stroke: var(--b-ink); stroke-width: 1; opacity: .42; }
+.pi-fws { fill: var(--gw); stroke: var(--pi-dk); stroke-width: 1.3; } .pi-fw { fill: var(--b-top); stroke: var(--pi-dk); stroke-width: 1.3; }
+.pi-cw { fill: var(--b-l); stroke: var(--pi-dk); stroke-width: 1; } .pi-fwr { fill: none; stroke: var(--pi-dk); stroke-width: 1; opacity: .5; } .pi-tk { fill: none; stroke: var(--pi-dk); stroke-width: 1.6; opacity: .65; }
+.pi-bore { fill: url(#pi-gb); stroke: none; } .pi-cutA { fill: url(#pi-hatchA); stroke: var(--b-ink); stroke-width: 1.3; } .pi-cutB { fill: url(#pi-hatchB); stroke: var(--b-ink); stroke-width: 1.3; }
+.pi-fx { fill: color-mix(in srgb, var(--b-r) 86%, #8a8070); stroke: var(--pi-dk); stroke-width: 1.3; } .pi-fy { fill: color-mix(in srgb, var(--b-l) 78%, #6b6254); stroke: var(--pi-dk); stroke-width: 1.3; } .pi-ft { fill: var(--b-top); stroke: var(--pi-dk); stroke-width: 1.3; } .pi-seam { fill: none; stroke: var(--pi-dk); stroke-width: 1.3; opacity: .6; }
+.pi-rods { fill: var(--gw); stroke: var(--pi-dk); stroke-width: 1.3; } .pi-vt, .pi-plt, .pi-cet { fill: var(--b-top); stroke: var(--pi-dk); stroke-width: 1.2; } .pi-cav { fill: var(--pi-cav); stroke: var(--b-ink); stroke-width: 1.3; }
+.pi-armo { fill: none; stroke: var(--pi-dk); stroke-linecap: round; } .pi-arm { fill: none; stroke: var(--gw); stroke-linecap: round; }
+.pi-rod { fill: var(--b-l); stroke: var(--pi-dk); stroke-width: 1.3; } .pi-pin, .pi-hub { fill: var(--b-top); stroke: var(--pi-dk); stroke-width: 1.3; } .pi-hc { fill: var(--pi-dk); }
+.pi-pst { fill: var(--b-l); stroke: var(--pi-dk); stroke-width: 1.3; } .pi-pct { fill: var(--b-top); stroke: var(--pi-dk); stroke-width: 1.3; } .pi-ring { fill: none; stroke: var(--pi-dk); stroke-width: 1.2; }
+.pi-vl { fill: var(--b-r); stroke: var(--pi-dk); stroke-width: 1.3; } .pi-plg { fill: var(--gw); stroke: var(--pi-dk); stroke-width: 1.3; } .pi-cer { fill: #f7f3ec; stroke: var(--pi-dk); stroke-width: 1.3; }
+.pi-plgs { fill: none; stroke: var(--pi-dk); stroke-width: 2.4; stroke-linecap: round; }
+.pi-gas, .pi-dot { stroke: none; } .pi-glow { fill: url(#pi-gl); stroke: none; }
+.pi-spg { fill: url(#pi-gl); stroke: none; } .pi-spo { fill: none; stroke: var(--pi-dk); stroke-width: 4.8; stroke-linecap: round; } .pi-sp { fill: none; stroke: #ffe14a; stroke-width: 2.4; stroke-linecap: round; }
+.pi-fo { fill: none; stroke: var(--pi-dk); stroke-width: 6.4; stroke-linecap: round; stroke-dasharray: 9 11; animation: pi-march .7s linear infinite; }
+.pi-fl { fill: none; stroke: var(--b-acc); stroke-width: 3.4; stroke-dasharray: 9 11; animation: pi-march .7s linear infinite; }
+.pi-fh, .pi-push { fill: var(--b-acc); stroke: var(--pi-dk); stroke-width: 1.3; }
+@keyframes pi-march { to { stroke-dashoffset: -20; } }
+@media (prefers-reduced-motion: reduce) { .pi-fo, .pi-fl { animation: none; } }
+.pi-ro { fill: none; stroke: var(--pi-dk); stroke-linecap: round; } .pi-r { fill: none; stroke: var(--gw); stroke-linecap: round; } .pi-hd { fill: none; stroke: var(--b-acc); stroke-linecap: round; }
+.pi-cs { fill: var(--b-l); stroke: var(--pi-dk); stroke-width: 1.3; } .pi-cf { fill: var(--b-top); stroke: var(--pi-dk); stroke-width: 1.3; }
+.pi-hole { fill: var(--pi-cav); stroke: var(--b-ink); stroke-width: 1.2; } .pi-hole2 { fill: #0b0c0e; stroke: none; }
+.pi-gl { fill: var(--pi-glass); stroke: var(--b-ink); stroke-width: 1.6; } .pi-glh { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; opacity: .6; }
+.pi-th { fill: #e8b48d; stroke: var(--pi-dk); stroke-width: 1.5; } .pi-thn { fill: #f6d9c3; stroke: var(--pi-dk); stroke-width: 1; }
+.pi-ld { fill: none; stroke: var(--text); stroke-width: 1.6; stroke-dasharray: 2 4; stroke-linecap: round; opacity: .85; } .pi-ldd { fill: var(--text); stroke: none; }
+/* the texts of the piston sit over the leaders: a halo in the stage colour keeps a line from running through a letter */
+.ft-pil, .ft-pit { paint-order: stroke; stroke: var(--stage); stroke-width: 4px; stroke-linejoin: round; }
+.ft-pil { font-family: var(--f-name); fill: var(--head); font-weight: 700; } [data-style="blueprint"] .ft-pil { font-weight: 600; letter-spacing: .02em; }
+.ft-pit { fill: var(--text); font-weight: 700; }
+/* end stage piston */
+
 /* stage board: an isometric board of cubes. The tokens are the same in both styles, so cubes look alike everywhere. Outlines and pills follow the page style. */
 :root { --b-acc: #e25c42; --b-acc-fill: #cc4529; }
 .f-board { --b-top: #f4efe7; --b-l: #d9d1c4; --b-r: #e8e1d6; --b-board: #ece6dc; --b-side: #2b2b2e; --b-ok: #4a9f7a; --b-ok-soft: #d5eadf; --b-ink: #1d1d1f; --b-hot-t: #f6b8a8; --b-hot-l: #f0a08c; }

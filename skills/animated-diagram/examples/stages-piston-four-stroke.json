@@ -1,0 +1,305 @@
+{
+  "title": "The four-stroke engine",
+  "subtitle": "One piston, four strokes, two turns",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": [
+    "Piston stage",
+    "Beginner"
+  ],
+  "steps": [
+    {
+      "title": "The cylinder at rest",
+      "tag": "At rest",
+      "body": "This is one cylinder of an engine, cut open at the front. The **piston** slides up and down inside it. The **crank** turns that up and down into a spin. Two **valves** in the head open and shut. The **spark plug** lights the fuel.",
+      "stage": {
+        "type": "piston",
+        "unit": "stroke",
+        "look": "engine",
+        "piston": {
+          "at": 1,
+          "text": "Piston"
+        },
+        "gas": {
+          "fill": "none"
+        },
+        "valves": [
+          {
+            "id": "in",
+            "label": "Intake valve",
+            "open": false
+          },
+          {
+            "id": "out",
+            "label": "Exhaust valve",
+            "open": false
+          }
+        ],
+        "crank": {
+          "deg": 0,
+          "text": "0 degrees"
+        },
+        "caption": "The crank is at 0 degrees: the piston is at the top."
+      }
+    },
+    {
+      "title": "Intake: the piston falls",
+      "tag": "Intake",
+      "body": "**Intake.** The piston moves down and the intake valve is open. The falling piston sucks in a mix of fuel and air, just as a bicycle pump sucks in air. The crank turns half a turn: 180 degrees.",
+      "stage": {
+        "type": "piston",
+        "unit": "stroke",
+        "look": "engine",
+        "piston": {
+          "text": "Piston goes down"
+        },
+        "gas": {
+          "fill": "mix",
+          "text": "Fuel and air"
+        },
+        "valves": [
+          {
+            "id": "in",
+            "label": "Intake valve",
+            "open": true
+          },
+          {
+            "id": "out",
+            "label": "Exhaust valve",
+            "open": false
+          }
+        ],
+        "crank": {
+          "deg": 180,
+          "text": "180 degrees"
+        },
+        "flow": "in"
+      }
+    },
+    {
+      "title": "The intake valve shuts",
+      "tag": "Valve shuts",
+      "body": "At the bottom the intake valve shuts. The cylinder is full of mix and sealed. Nothing moves yet.",
+      "stage": {
+        "type": "piston",
+        "unit": "stroke",
+        "look": "engine",
+        "piston": {
+          "text": "Piston at the bottom"
+        },
+        "gas": {
+          "fill": "mix",
+          "text": "Fuel and air"
+        },
+        "valves": [
+          {
+            "id": "in",
+            "label": "Intake valve",
+            "open": false
+          },
+          {
+            "id": "out",
+            "label": "Exhaust valve",
+            "open": false
+          }
+        ],
+        "crank": {
+          "deg": 180,
+          "text": "180 degrees"
+        }
+      }
+    },
+    {
+      "title": "Compression: the piston rises",
+      "tag": "Compression",
+      "body": "**Compression.** Both valves are shut. The piston moves up and squeezes the mix into a tenth of the space. The crank has turned another half turn: 360 degrees.",
+      "stage": {
+        "type": "piston",
+        "unit": "stroke",
+        "look": "engine",
+        "piston": {
+          "text": "Piston goes up"
+        },
+        "gas": {
+          "fill": "mix",
+          "squeeze": 10,
+          "text": "Squeezed mix"
+        },
+        "valves": [
+          {
+            "id": "in",
+            "label": "Intake valve",
+            "open": false
+          },
+          {
+            "id": "out",
+            "label": "Exhaust valve",
+            "open": false
+          }
+        ],
+        "crank": {
+          "deg": 360,
+          "text": "360 degrees"
+        },
+        "push": {
+          "dir": "up",
+          "text": "crank pushes"
+        }
+      },
+      "guess": {
+        "q": "Both valves are shut and the piston rises. What happens to the mix?",
+        "options": [
+          "It leaks out",
+          "It is squeezed small",
+          "It stays as it was"
+        ],
+        "answer": 1,
+        "why": "It is squeezed. With both valves shut the gas has nowhere to go, so the rising piston packs it into a tenth of the space, like your thumb on the pump."
+      }
+    },
+    {
+      "title": "Spark: the mix burns",
+      "tag": "Spark",
+      "body": "**Spark.** At the top of the stroke the spark plug fires. The squeezed mix burns in a flash and turns into hot gas that wants to expand.",
+      "stage": {
+        "type": "piston",
+        "unit": "stroke",
+        "look": "engine",
+        "piston": {
+          "text": "Piston at the top"
+        },
+        "gas": {
+          "fill": "burning",
+          "squeeze": 10,
+          "text": "Burning gas"
+        },
+        "valves": [
+          {
+            "id": "in",
+            "label": "Intake valve",
+            "open": false
+          },
+          {
+            "id": "out",
+            "label": "Exhaust valve",
+            "open": false
+          }
+        ],
+        "spark": true,
+        "crank": {
+          "deg": 360,
+          "text": "360 degrees"
+        }
+      }
+    },
+    {
+      "title": "Power: the gas pushes",
+      "tag": "Power",
+      "body": "**Power.** The hot gas expands and shoves the piston down hard. The crank turns another half turn: 540 degrees. This is the only stroke that makes power.",
+      "stage": {
+        "type": "piston",
+        "unit": "stroke",
+        "look": "engine",
+        "piston": {
+          "text": "Piston goes down"
+        },
+        "gas": {
+          "fill": "burning",
+          "text": "Hot gas expands"
+        },
+        "valves": [
+          {
+            "id": "in",
+            "label": "Intake valve",
+            "open": false
+          },
+          {
+            "id": "out",
+            "label": "Exhaust valve",
+            "open": false
+          }
+        ],
+        "crank": {
+          "deg": 540,
+          "text": "540 degrees"
+        },
+        "push": {
+          "dir": "down",
+          "text": "gas pushes"
+        },
+        "caption": "Only this stroke makes power."
+      }
+    },
+    {
+      "title": "Exhaust: the gas leaves",
+      "tag": "Exhaust",
+      "body": "**Exhaust.** The exhaust valve opens. The flywheel keeps the crank turning, and the piston rises and pushes the burnt gas out. The crank reaches 720 degrees: two full turns.",
+      "stage": {
+        "type": "piston",
+        "unit": "stroke",
+        "look": "engine",
+        "piston": {
+          "text": "Piston goes up"
+        },
+        "gas": {
+          "fill": "burnt",
+          "text": "Burnt gas"
+        },
+        "valves": [
+          {
+            "id": "in",
+            "label": "Intake valve",
+            "open": false
+          },
+          {
+            "id": "out",
+            "label": "Exhaust valve",
+            "open": true
+          }
+        ],
+        "crank": {
+          "deg": 720,
+          "text": "720 degrees"
+        },
+        "flow": "out",
+        "push": {
+          "dir": "up",
+          "text": "piston pushes"
+        }
+      }
+    },
+    {
+      "title": "Two turns, one push",
+      "tag": "One cycle",
+      "body": "Intake, compression, power, exhaust: four strokes and two crank turns, 720 degrees, for one push. The flywheel carries the crank through the other three strokes.",
+      "stage": {
+        "type": "piston",
+        "unit": "stroke",
+        "look": "engine",
+        "piston": {
+          "text": "Back at the top"
+        },
+        "gas": {
+          "fill": "none"
+        },
+        "valves": [
+          {
+            "id": "in",
+            "label": "Intake valve",
+            "open": false
+          },
+          {
+            "id": "out",
+            "label": "Exhaust valve",
+            "open": false
+          }
+        ],
+        "crank": {
+          "deg": 720,
+          "text": "720 degrees"
+        },
+        "caption": "Four strokes, two turns, one power stroke."
+      }
+    }
+  ]
+}

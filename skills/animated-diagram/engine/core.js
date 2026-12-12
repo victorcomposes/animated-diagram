@@ -291,6 +291,16 @@
     Object.keys(GEARSM.VALUE_ALIAS).forEach(function (k) { VALUE_ALIAS[k] = VALUE_ALIAS[k] || {}; Object.keys(GEARSM.VALUE_ALIAS[k]).forEach(function (v) { VALUE_ALIAS[k][v] = GEARSM.VALUE_ALIAS[k][v]; }); });
   }
 
+  // hook piston: the piston stage keeps its keys, aliases, limits and checks in stage-piston.js, loaded the same way
+  var PISTONM = typeof module === 'object' && module.exports ? require('./stage-piston.js') : null;
+  function pistonM() { return PISTONM || self.AD_STAGE_PISTON; }
+  if (PISTONM) {
+    STAGE_TYPES.push('piston');
+    Object.keys(PISTONM.KEYS).forEach(function (k) { KEYS[k] = PISTONM.KEYS[k]; });
+    Object.keys(PISTONM.ALIAS).forEach(function (k) { ALIAS[k] = PISTONM.ALIAS[k]; });
+    Object.keys(PISTONM.VALUE_ALIAS).forEach(function (k) { VALUE_ALIAS[k] = VALUE_ALIAS[k] || {}; Object.keys(PISTONM.VALUE_ALIAS[k]).forEach(function (v) { VALUE_ALIAS[k][v] = PISTONM.VALUE_ALIAS[k][v]; }); });
+  }
+
   function aliasFor(obj, kind, field) {
     var al = ALIAS[kind] || {};
     for (var k in obj) if (obj.hasOwnProperty(k) && KEYS[kind].indexOf(k) < 0 && al[k.toLowerCase().replace(/[\s_-]/g, '')] === field) return obj[k];
@@ -679,6 +689,7 @@
       if (st.type === 'subset') return SUBSETM.check(st, sw, { err: err, str: str, oneOf: oneOf, checkKeys: checkKeys, aliasFor: aliasFor, isObj: isObj, typeName: typeName, suggest: suggest, tones: BTONES }); // hook subset: its checks live in stage-subset.js
       if (st.type === 'cycle') return CYCLEM.check(st, sw, { err: err, str: str, oneOf: oneOf, checkKeys: checkKeys, aliasFor: aliasFor, isObj: isObj, typeName: typeName, suggest: suggest, tones: BTONES }); // hook cycle: its checks live in stage-cycle.js
       if (st.type === 'gears') return GEARSM.check(st, sw, { err: err, str: str, oneOf: oneOf, checkKeys: checkKeys, aliasFor: aliasFor, isObj: isObj, typeName: typeName, suggest: suggest }); // hook gears: its checks live in stage-gears.js
+      if (st.type === 'piston') return PISTONM.check(st, sw, { err: err, str: str, oneOf: oneOf, checkKeys: checkKeys, aliasFor: aliasFor, isObj: isObj, typeName: typeName, suggest: suggest }); // hook piston: its checks live in stage-piston.js
       if (st.type === 'pull') return PULLM.check(st, sw, { err: err, str: str, oneOf: oneOf, checkKeys: checkKeys, aliasFor: aliasFor, isObj: isObj, typeName: typeName, suggest: suggest, tones: BTONES }); // hook pull: its checks live in stage-pull.js
       checkKeys(st, 'bars', sw);
       ['left', 'right', 'zero'].forEach(function (k) { str(st, k, sw, { max: BARS.side }); });
@@ -911,6 +922,7 @@
   NORM_STAGE.subset = function (stage) { return subsetM().norm(stage); }; // hook subset
   NORM_STAGE.cycle = function (stage) { return cycleM().norm(stage); }; // hook cycle
   NORM_STAGE.gears = function (stage) { return gearsM().norm(stage); }; // hook gears
+  NORM_STAGE.piston = function (stage) { return pistonM().norm(stage); }; // hook piston
   function normStage(stage) {
     var n = NORM_STAGE[stage.type](stage);
     n.type = stage.type; n.unit = stage.unit || '';

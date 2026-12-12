@@ -19,6 +19,7 @@
   var LOOP = typeof module === 'object' && module.exports ? require('./stage-loop.js') : self.AD_STAGE_LOOP; // hook loop: the loop stage lives in stage-loop.js
   var SUBSET = typeof module === 'object' && module.exports ? require('./stage-subset.js') : self.AD_STAGE_SUBSET; // hook subset: the subset stage lives in stage-subset.js
   var CYCLE = typeof module === 'object' && module.exports ? require('./stage-cycle.js') : self.AD_STAGE_CYCLE; // hook cycle: the cycle stage lives in stage-cycle.js
+  var PISTON = typeof module === 'object' && module.exports ? require('./stage-piston.js') : self.AD_STAGE_PISTON; // hook piston: the piston stage lives in stage-piston.js
   var GEARS = typeof module === 'object' && module.exports ? require('./stage-gears.js') : self.AD_STAGE_GEARS; // hook gears: the gears stage lives in stage-gears.js
   // bars in 3D: a bar is a column that stands on a plinth, one plinth per row. The engine's isometric projection of the plan axes: u goes to (PX, PY), v to (-PX, PY) and up is -y,
   // so the plan of a column is a rhombus and its height is the value. Texts stay flat. A row without a bar on one side still keeps the lane of that side, so rows stay in line.
@@ -218,6 +219,7 @@
     if (run.type === 'subset') return SUBSET.layoutRun(M, run, o); // hook subset
     if (run.type === 'cycle') return CYCLE.layoutRun(M, run, o); // hook cycle
     if (run.type === 'gears') return GEARS.layoutRun(M, run, o); // hook gears
+    if (run.type === 'piston') return PISTON.layoutRun(M, run, o); // hook piston
     var scr = esize(o), padX = scr.pad, area = { x0: padX, x1: o.W - padX, y0: o.top, y1: o.H - o.bottom }, W = area.x1 - area.x0;
     return placeRun(M, run, o, scr, area, runStats(M, run, o, scr), W);
   }
@@ -276,6 +278,7 @@
     if (run.type === 'subset') return SUBSET.need(M, run, o, cap); // hook subset
     if (run.type === 'cycle') return CYCLE.need(M, run, o, cap); // hook cycle
     if (run.type === 'gears') return GEARS.need(M, run, o, cap); // hook gears
+    if (run.type === 'piston') return PISTON.need(M, run, o, cap); // hook piston
     var t, r, h, s;
     for (t = 0; t < VARIANTS.length; t++) {
       r = layoutRun(M, run, Object.assign({}, o, { H: 1e6, tier: t })); h = 0;
@@ -306,6 +309,7 @@
     if (L.type === 'subset') return SUBSET.frameOf(L); // hook subset
     if (L.type === 'cycle') return CYCLE.frameOf(L); // hook cycle
     if (L.type === 'gears') return GEARS.frameOf(L); // hook gears
+    if (L.type === 'piston') return PISTON.frameOf(L); // hook piston
     return {
       floors: (L.floors || []).map(function (f) { return { key: f.key, ox: f.ox, oy: f.oy, U: f.U, V: f.V, T: f.T, mid: f.mid, op: 1 }; }),
       bars: L.bars.map(function (b) { return { id: b.id, side: b.side, x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, g: b.g, tone: b.tone, look: b.look, own: b.row }; }),
@@ -334,6 +338,7 @@
     if ((b || a) && (b || a).type === 'subset') return SUBSET.interp(a, b, p, raw); // hook subset
     if ((b || a) && (b || a).type === 'cycle') return CYCLE.interp(a, b, p, raw); // hook cycle
     if ((b || a) && (b || a).type === 'gears') return GEARS.interp(a, b, p, raw); // hook gears
+    if ((b || a) && (b || a).type === 'piston') return PISTON.interp(a, b, p, raw); // hook piston
     if (a && b && a.run !== b.run) a = apart(a);
     var A = frameOf(a), B = frameOf(b), out = { floors: lerpFloors(A.floors, B.floors, p), bars: [], texts: [], lines: [] }, ba = byKey(A.bars, 'id'), bb = byKey(B.bars, 'id');
     B.bars.forEach(function (n) {
@@ -389,6 +394,7 @@
     if (sn.type === 'subset') return SUBSET.describe(sn); // hook subset
     if (sn.type === 'cycle') return CYCLE.describe(sn); // hook cycle
     if (sn.type === 'gears') return GEARS.describe(sn); // hook gears
+    if (sn.type === 'piston') return PISTON.describe(sn); // hook piston
     var out = ['Bar chart.'];
     if (sn.readings) out.push('A lens with two readings: "' + sn.readings[0].name + '", then "' + sn.readings[1].name + '". The chart ends on the second.');
     if (sn.left) out.push('Left side: ' + sn.left + '.');
@@ -439,7 +445,7 @@
           if (L.dropped.some(function (d) { return d.kind === 'note'; })) msgs.push('note (no action needed, estimated): ' + on + 'step ' + (s + 1) + (run.type === 'cycle' ? ' lists the phase notes in the step panel, because the ring has no room for them beside the phases. To show them on the ring, shorten them or use fewer phases.' : ' lists the row notes in the step panel, because the chart has no room beside the bars. To show them on the chart, shorten them.'));
           if (L.dropped.some(function (d) { return d.kind === 'caption'; })) msgs.push('note (no action needed, estimated): ' + on + 'step ' + (s + 1) + ' lists the caption in the step panel, because the chart has no room for it. To show it on the chart, shorten it.');
           if (run.type === 'path') PATH.notes(L, s, on, msgs); // shared-change path
-          if (!L.fits) msgs.push('note (action suggested, estimated): ' + on + 'step ' + (s + 1) + ' does not fit its stage. ' + (run.type === 'scales' ? 'Remove a weight or shorten the weight texts.' : run.type === 'pull' ? 'Remove a row, drop some ticks or shorten the texts.' : run.type === 'board' ? 'Remove a cube or shorten the pill texts. ' + L.problems.slice(0, 2).join('; ') + '.' : run.type === 'timeline' ? 'Remove an event or shorten the event texts. ' + L.problems.slice(0, 2).join('; ') + '.' : run.type === 'tally' ? 'Shorten the bin names or count fewer cases. ' + L.problems.slice(0, 2).join('; ') + '.' : run.type === 'subset' ? 'Shorten the labels or bring the outer values of the run closer. ' + L.problems.slice(0, 2).join('; ') + '.' : run.type === 'loop' ? 'Shorten the part labels or texts, or use fewer parts. ' + L.problems.slice(0, 2).join('; ') + '.' : run.type === 'tank' ? 'Shorten the tank labels, the rate texts or the mark texts, or use fewer tanks. ' + L.problems.slice(0, 2).join('; ') + '.' : run.type === 'gears' ? 'Shorten the gear names and texts, or use fewer teeth. ' + L.problems.slice(0, 2).join('; ') + '.' : run.type === 'cycle' ? 'Shorten the phase labels, the event texts or the detail, or use fewer phases. ' + L.problems.slice(0, 2).join('; ') + '.' : 'Remove a row or shorten the texts.'));
+          if (!L.fits) msgs.push('note (action suggested, estimated): ' + on + 'step ' + (s + 1) + ' does not fit its stage. ' + (run.type === 'scales' ? 'Remove a weight or shorten the weight texts.' : run.type === 'pull' ? 'Remove a row, drop some ticks or shorten the texts.' : run.type === 'board' ? 'Remove a cube or shorten the pill texts. ' + L.problems.slice(0, 2).join('; ') + '.' : run.type === 'timeline' ? 'Remove an event or shorten the event texts. ' + L.problems.slice(0, 2).join('; ') + '.' : run.type === 'tally' ? 'Shorten the bin names or count fewer cases. ' + L.problems.slice(0, 2).join('; ') + '.' : run.type === 'subset' ? 'Shorten the labels or bring the outer values of the run closer. ' + L.problems.slice(0, 2).join('; ') + '.' : run.type === 'loop' ? 'Shorten the part labels or texts, or use fewer parts. ' + L.problems.slice(0, 2).join('; ') + '.' : run.type === 'tank' ? 'Shorten the tank labels, the rate texts or the mark texts, or use fewer tanks. ' + L.problems.slice(0, 2).join('; ') + '.' : run.type === 'gears' ? 'Shorten the gear names and texts, or use fewer teeth. ' + L.problems.slice(0, 2).join('; ') + '.' : run.type === 'piston' ? 'Shorten the piston, gas, valve and push texts. ' + L.problems.slice(0, 2).join('; ') + '.' : run.type === 'cycle' ? 'Shorten the phase labels, the event texts or the detail, or use fewer phases. ' + L.problems.slice(0, 2).join('; ') + '.' : 'Remove a row or shorten the texts.'));
           msgs.forEach(function (m) { if (!seen[m]) { seen[m] = 1; out.push(m); } });
         }
         si = run.to + 1;
