@@ -1,0 +1,908 @@
+{
+  "title": "Prefix sums",
+  "subtitle": "Pay once for a prefix row, then sum any range with one subtraction",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": [
+    "Algorithms",
+    "Beginner"
+  ],
+  "outcomes": [
+    "Build the prefix row in one pass",
+    "Answer range(i, j) with one subtraction",
+    "Handle a range that starts at index 0"
+  ],
+  "code": [
+    "build(a):",
+    "  running ← 0",
+    "  for i from 0 to n − 1:",
+    "    running ← running + a[i]",
+    "    prefix[i] ← running",
+    "range(i, j):",
+    "  if i = 0: return prefix[j]",
+    "  return prefix[j] − prefix[i − 1]"
+  ],
+  "counterTitle": "Range sum check",
+  "steps": [
+    {
+      "title": "Summing a range",
+      "short": "A range",
+      "tag": "Problem",
+      "body": "Summing a[1..4] directly reads four cells: 1 + 4 + 1 + 5 = 11. A second query on a[2..5] reads three of them again.\n\nA range of m values takes m − 1 additions, every time it is asked.",
+      "stage": {
+        "type": "board",
+        "unit": "one",
+        "boards": [
+          {
+            "from": [
+              -0.1,
+              -0.1
+            ],
+            "to": [
+              6,
+              1.5
+            ],
+            "index": 6
+          }
+        ],
+        "cubes": [
+          {
+            "id": "a0",
+            "x": 0,
+            "y": 0,
+            "value": 3
+          },
+          {
+            "id": "a1",
+            "x": 1,
+            "y": 0,
+            "value": 1,
+            "state": "hot"
+          },
+          {
+            "id": "a2",
+            "x": 2,
+            "y": 0,
+            "value": 4,
+            "state": "hot"
+          },
+          {
+            "id": "a3",
+            "x": 3,
+            "y": 0,
+            "value": 1,
+            "state": "hot"
+          },
+          {
+            "id": "a4",
+            "x": 4,
+            "y": 0,
+            "value": 5,
+            "state": "hot"
+          },
+          {
+            "id": "a5",
+            "x": 5,
+            "y": 0,
+            "value": 9
+          }
+        ],
+        "bands": [
+          {
+            "from": 1,
+            "to": 4,
+            "y": 0,
+            "hot": true
+          }
+        ],
+        "labels": [
+          {
+            "at": [
+              0.2,
+              -0.1
+            ],
+            "text": "values",
+            "side": "top"
+          }
+        ],
+        "callout": {
+          "at": "a2",
+          "text": "1 + 4 + 1 + 5 = 11",
+          "hot": true
+        },
+        "runner": {
+          "path": [
+            "a1",
+            "a2",
+            "a3",
+            "a4"
+          ],
+          "light": true
+        }
+      },
+      "counters": [
+        {
+          "label": "Direct sum",
+          "value": "1+4+1+5 = 11"
+        },
+        {
+          "label": "From the prefix row",
+          "value": "–"
+        }
+      ]
+    },
+    {
+      "title": "Build the prefix row",
+      "short": "Prefix row",
+      "tag": "Build",
+      "body": "A second row holds, in each cell, the total of all values from index 0 up to that index.\n\n`running` starts at 0 and adds each value in turn, so the row reads 3, 4, 8, 9, 14, 23. One pass, one addition per cell.",
+      "callout": {
+        "kind": "idea",
+        "title": "A variant",
+        "text": "Some code makes the prefix row one cell longer, with a 0 in front. That removes the special case for a range starting at 0."
+      },
+      "stage": {
+        "type": "board",
+        "unit": "two",
+        "boards": [
+          {
+            "from": [
+              -0.1,
+              2.9
+            ],
+            "to": [
+              6,
+              4.5
+            ],
+            "index": 6
+          },
+          {
+            "from": [
+              0.9,
+              -0.1
+            ],
+            "to": [
+              7,
+              1.1
+            ],
+            "index": 6
+          }
+        ],
+        "cubes": [
+          {
+            "id": "a0",
+            "x": 0,
+            "y": 3,
+            "value": 3
+          },
+          {
+            "id": "a1",
+            "x": 1,
+            "y": 3,
+            "value": 1
+          },
+          {
+            "id": "a2",
+            "x": 2,
+            "y": 3,
+            "value": 4
+          },
+          {
+            "id": "a3",
+            "x": 3,
+            "y": 3,
+            "value": 1
+          },
+          {
+            "id": "a4",
+            "x": 4,
+            "y": 3,
+            "value": 5
+          },
+          {
+            "id": "a5",
+            "x": 5,
+            "y": 3,
+            "value": 9
+          },
+          {
+            "id": "t0",
+            "x": 1,
+            "y": 0,
+            "value": 3,
+            "order": 0
+          },
+          {
+            "id": "t1",
+            "x": 2,
+            "y": 0,
+            "value": 4,
+            "order": 0
+          },
+          {
+            "id": "t2",
+            "x": 3,
+            "y": 0,
+            "value": 8,
+            "order": 1
+          },
+          {
+            "id": "t3",
+            "x": 4,
+            "y": 0,
+            "value": 9,
+            "order": 2
+          },
+          {
+            "id": "t4",
+            "x": 5,
+            "y": 0,
+            "value": 14,
+            "order": 3
+          },
+          {
+            "id": "t5",
+            "x": 6,
+            "y": 0,
+            "value": 23,
+            "order": 4
+          }
+        ],
+        "labels": [
+          {
+            "at": [
+              0.2,
+              2.9
+            ],
+            "text": "values",
+            "side": "top"
+          },
+          {
+            "at": [
+              1.2,
+              -0.1
+            ],
+            "text": "prefix sums",
+            "side": "top"
+          }
+        ]
+      },
+      "code": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "counters": [
+        {
+          "label": "Direct sum",
+          "value": "–"
+        },
+        {
+          "label": "From the prefix row",
+          "value": "–"
+        }
+      ],
+      "counterNote": "The build adds each of the 6 values once."
+    },
+    {
+      "title": "One subtraction",
+      "tag": "Query",
+      "body": "`prefix[4]` is a[0] + … + a[4] = 14. Remove a[0], which is `prefix[0]` = 3. Only a[1] to a[4] remain: 11.\n\nThat is one subtraction in place of three additions.",
+      "callout": {
+        "kind": "tip",
+        "title": "Why it works",
+        "text": "Both prefix values start at index 0. The subtraction cancels the shared part and leaves only the values from i to j."
+      },
+      "stage": {
+        "type": "board",
+        "unit": "two",
+        "boards": [
+          {
+            "from": [
+              -0.1,
+              2.9
+            ],
+            "to": [
+              6,
+              4.5
+            ],
+            "index": 6
+          },
+          {
+            "from": [
+              0.9,
+              -0.1
+            ],
+            "to": [
+              7,
+              1.1
+            ],
+            "index": 6
+          }
+        ],
+        "cubes": [
+          {
+            "id": "a0",
+            "x": 0,
+            "y": 3,
+            "value": 3
+          },
+          {
+            "id": "a1",
+            "x": 1,
+            "y": 3,
+            "value": 1
+          },
+          {
+            "id": "a2",
+            "x": 2,
+            "y": 3,
+            "value": 4
+          },
+          {
+            "id": "a3",
+            "x": 3,
+            "y": 3,
+            "value": 1
+          },
+          {
+            "id": "a4",
+            "x": 4,
+            "y": 3,
+            "value": 5
+          },
+          {
+            "id": "a5",
+            "x": 5,
+            "y": 3,
+            "value": 9
+          },
+          {
+            "id": "t0",
+            "x": 1,
+            "y": 0,
+            "value": 3,
+            "state": "hot"
+          },
+          {
+            "id": "t1",
+            "x": 2,
+            "y": 0,
+            "value": 4
+          },
+          {
+            "id": "t2",
+            "x": 3,
+            "y": 0,
+            "value": 8
+          },
+          {
+            "id": "t3",
+            "x": 4,
+            "y": 0,
+            "value": 9
+          },
+          {
+            "id": "t4",
+            "x": 5,
+            "y": 0,
+            "value": 14,
+            "state": "found"
+          },
+          {
+            "id": "t5",
+            "x": 6,
+            "y": 0,
+            "value": 23
+          }
+        ],
+        "labels": [
+          {
+            "at": [
+              0.2,
+              2.9
+            ],
+            "text": "values",
+            "side": "top"
+          },
+          {
+            "at": [
+              1.2,
+              -0.1
+            ],
+            "text": "prefix sums",
+            "side": "top"
+          }
+        ],
+        "bands": [
+          {
+            "id": "q",
+            "from": 1,
+            "to": 4,
+            "y": 3,
+            "hot": true
+          }
+        ],
+        "callout": {
+          "at": "t4",
+          "text": "14 − 3 = 11",
+          "hot": true
+        }
+      },
+      "code": [
+        6,
+        8
+      ],
+      "counters": [
+        {
+          "label": "Direct sum",
+          "value": "1+4+1+5 = 11"
+        },
+        {
+          "label": "From the prefix row",
+          "value": "14−3 = 11",
+          "hot": true
+        }
+      ]
+    },
+    {
+      "title": "Another range",
+      "tag": "Query",
+      "body": "For range(3, 5), the code reads `prefix[5]` = 23 and `prefix[2]` = 8.\n\n23 − 8 = 15, matching 1 + 5 + 9. A range of a thousand values would still cost one subtraction.",
+      "stage": {
+        "type": "board",
+        "unit": "two",
+        "boards": [
+          {
+            "from": [
+              -0.1,
+              2.9
+            ],
+            "to": [
+              6,
+              4.5
+            ],
+            "index": 6
+          },
+          {
+            "from": [
+              0.9,
+              -0.1
+            ],
+            "to": [
+              7,
+              1.1
+            ],
+            "index": 6
+          }
+        ],
+        "cubes": [
+          {
+            "id": "a0",
+            "x": 0,
+            "y": 3,
+            "value": 3
+          },
+          {
+            "id": "a1",
+            "x": 1,
+            "y": 3,
+            "value": 1
+          },
+          {
+            "id": "a2",
+            "x": 2,
+            "y": 3,
+            "value": 4
+          },
+          {
+            "id": "a3",
+            "x": 3,
+            "y": 3,
+            "value": 1
+          },
+          {
+            "id": "a4",
+            "x": 4,
+            "y": 3,
+            "value": 5
+          },
+          {
+            "id": "a5",
+            "x": 5,
+            "y": 3,
+            "value": 9
+          },
+          {
+            "id": "t0",
+            "x": 1,
+            "y": 0,
+            "value": 3
+          },
+          {
+            "id": "t1",
+            "x": 2,
+            "y": 0,
+            "value": 4
+          },
+          {
+            "id": "t2",
+            "x": 3,
+            "y": 0,
+            "value": 8,
+            "state": "hot"
+          },
+          {
+            "id": "t3",
+            "x": 4,
+            "y": 0,
+            "value": 9
+          },
+          {
+            "id": "t4",
+            "x": 5,
+            "y": 0,
+            "value": 14
+          },
+          {
+            "id": "t5",
+            "x": 6,
+            "y": 0,
+            "value": 23,
+            "state": "found"
+          }
+        ],
+        "labels": [
+          {
+            "at": [
+              0.2,
+              2.9
+            ],
+            "text": "values",
+            "side": "top"
+          },
+          {
+            "at": [
+              1.2,
+              -0.1
+            ],
+            "text": "prefix sums",
+            "side": "top"
+          }
+        ],
+        "bands": [
+          {
+            "id": "q",
+            "from": 3,
+            "to": 5,
+            "y": 3,
+            "hot": true
+          }
+        ],
+        "callout": {
+          "at": "t5",
+          "text": "23 − 8 = 15",
+          "hot": true
+        }
+      },
+      "code": [
+        6,
+        8
+      ],
+      "counters": [
+        {
+          "label": "Direct sum",
+          "value": "1+5+9 = 15"
+        },
+        {
+          "label": "From the prefix row",
+          "value": "23−8 = 15",
+          "hot": true
+        }
+      ]
+    },
+    {
+      "title": "From the start",
+      "tag": "Query",
+      "body": "range(0, 3) begins at index 0, so `prefix[i − 1]` would point before the row. Line 7 catches this case.\n\nReturn `prefix[3]` directly. It holds 3 + 1 + 4 + 1 = 9.",
+      "callout": {
+        "kind": "warn",
+        "title": "Index −1",
+        "text": "Drop line 7 and range(0, 3) becomes `prefix[3] − prefix[−1]`. C# throws an IndexOutOfRangeException. JavaScript reads undefined, and the result is NaN."
+      },
+      "stage": {
+        "type": "board",
+        "unit": "two",
+        "boards": [
+          {
+            "from": [
+              -0.1,
+              2.9
+            ],
+            "to": [
+              6,
+              4.5
+            ],
+            "index": 6
+          },
+          {
+            "from": [
+              0.9,
+              -0.1
+            ],
+            "to": [
+              7,
+              1.1
+            ],
+            "index": 6
+          }
+        ],
+        "cubes": [
+          {
+            "id": "a0",
+            "x": 0,
+            "y": 3,
+            "value": 3
+          },
+          {
+            "id": "a1",
+            "x": 1,
+            "y": 3,
+            "value": 1
+          },
+          {
+            "id": "a2",
+            "x": 2,
+            "y": 3,
+            "value": 4
+          },
+          {
+            "id": "a3",
+            "x": 3,
+            "y": 3,
+            "value": 1
+          },
+          {
+            "id": "a4",
+            "x": 4,
+            "y": 3,
+            "value": 5
+          },
+          {
+            "id": "a5",
+            "x": 5,
+            "y": 3,
+            "value": 9
+          },
+          {
+            "id": "t0",
+            "x": 1,
+            "y": 0,
+            "value": 3
+          },
+          {
+            "id": "t1",
+            "x": 2,
+            "y": 0,
+            "value": 4
+          },
+          {
+            "id": "t2",
+            "x": 3,
+            "y": 0,
+            "value": 8
+          },
+          {
+            "id": "t3",
+            "x": 4,
+            "y": 0,
+            "value": 9,
+            "state": "found"
+          },
+          {
+            "id": "t4",
+            "x": 5,
+            "y": 0,
+            "value": 14
+          },
+          {
+            "id": "t5",
+            "x": 6,
+            "y": 0,
+            "value": 23
+          }
+        ],
+        "labels": [
+          {
+            "at": [
+              0.2,
+              2.9
+            ],
+            "text": "values",
+            "side": "top"
+          },
+          {
+            "at": [
+              1.2,
+              -0.1
+            ],
+            "text": "prefix sums",
+            "side": "top"
+          }
+        ],
+        "bands": [
+          {
+            "id": "q",
+            "from": 0,
+            "to": 3,
+            "y": 3,
+            "hot": true
+          }
+        ],
+        "callout": {
+          "at": "t3",
+          "text": "prefix[3] = 9",
+          "hot": true
+        }
+      },
+      "code": [
+        6,
+        7
+      ],
+      "counters": [
+        {
+          "label": "Direct sum",
+          "value": "3+1+4+1 = 9"
+        },
+        {
+          "label": "From the prefix row",
+          "value": "9",
+          "hot": true
+        }
+      ]
+    },
+    {
+      "title": "What you trade",
+      "tag": "Recap",
+      "body": "Building the prefix row costs O(n) time and n extra cells, paid once. After that every range sum is O(1).\n\nChange a[2] from 4 to 6 and `prefix[2]` to `prefix[5]` each rise by 2. One update costs O(n).",
+      "callout": {
+        "kind": "note",
+        "title": "When it pays",
+        "text": "For a single question, summing the range directly is cheaper. The build pays off when many range questions follow."
+      },
+      "stage": {
+        "type": "board",
+        "unit": "two",
+        "boards": [
+          {
+            "from": [
+              -0.1,
+              2.9
+            ],
+            "to": [
+              6,
+              4.5
+            ],
+            "index": 6
+          },
+          {
+            "from": [
+              0.9,
+              -0.1
+            ],
+            "to": [
+              7,
+              1.1
+            ],
+            "index": 6
+          }
+        ],
+        "cubes": [
+          {
+            "id": "a0",
+            "x": 0,
+            "y": 3,
+            "value": 3
+          },
+          {
+            "id": "a1",
+            "x": 1,
+            "y": 3,
+            "value": 1
+          },
+          {
+            "id": "a2",
+            "x": 2,
+            "y": 3,
+            "value": 4
+          },
+          {
+            "id": "a3",
+            "x": 3,
+            "y": 3,
+            "value": 1
+          },
+          {
+            "id": "a4",
+            "x": 4,
+            "y": 3,
+            "value": 5
+          },
+          {
+            "id": "a5",
+            "x": 5,
+            "y": 3,
+            "value": 9
+          },
+          {
+            "id": "t0",
+            "x": 1,
+            "y": 0,
+            "value": 3
+          },
+          {
+            "id": "t1",
+            "x": 2,
+            "y": 0,
+            "value": 4
+          },
+          {
+            "id": "t2",
+            "x": 3,
+            "y": 0,
+            "value": 8
+          },
+          {
+            "id": "t3",
+            "x": 4,
+            "y": 0,
+            "value": 9
+          },
+          {
+            "id": "t4",
+            "x": 5,
+            "y": 0,
+            "value": 14
+          },
+          {
+            "id": "t5",
+            "x": 6,
+            "y": 0,
+            "value": 23
+          }
+        ],
+        "labels": [
+          {
+            "at": [
+              0.2,
+              2.9
+            ],
+            "text": "values",
+            "side": "top"
+          },
+          {
+            "at": [
+              1.2,
+              -0.1
+            ],
+            "text": "prefix sums",
+            "side": "top"
+          }
+        ]
+      },
+      "counters": [
+        {
+          "label": "Direct sum",
+          "value": "–"
+        },
+        {
+          "label": "From the prefix row",
+          "value": "–"
+        }
+      ],
+      "counterNote": "O(n) to build once, then O(1) for each range."
+    }
+  ]
+}

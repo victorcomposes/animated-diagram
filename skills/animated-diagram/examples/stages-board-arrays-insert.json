@@ -1,0 +1,662 @@
+{
+  "title": "Arrays",
+  "subtitle": "Why a read by index is instant and an insert is not",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": [
+    "Algorithms",
+    "Beginner"
+  ],
+  "outcomes": [
+    "Explain why a[i] costs the same for every i",
+    "Count the values an insert or a remove has to move",
+    "Say why a full array cannot take one more value"
+  ],
+  "code": [
+    "read(i):",
+    "  return a[i]",
+    "",
+    "insert(i, x):",
+    "  for k from size − 1 down to i:",
+    "    a[k + 1] ← a[k]",
+    "  a[i] ← x, size ← size + 1",
+    "",
+    "remove(i):",
+    "  for k from i + 1 to size − 1:",
+    "    a[k − 1] ← a[k]",
+    "  size ← size − 1",
+    "",
+    "append(x):",
+    "  a[size] ← x",
+    "  size ← size + 1"
+  ],
+  "counterTitle": "Cost per operation",
+  "steps": [
+    {
+      "title": "Cells in a row",
+      "tag": "Concept",
+      "body": "The runtime reserves the array’s memory in one piece. Each slot has the same width, and slots are counted from 0.\n\nThis block has seven cells. Our code uses five of them and tracks that count in `size`. Cells 5 and 6 are spare until `size` grows.",
+      "callout": {
+        "kind": "note",
+        "title": "In C#",
+        "text": "`new int[7]` reserves one block with room for seven ints. The length is set when the array is created and never changes. All seven cells start as 0."
+      },
+      "stage": {
+        "type": "board",
+        "unit": "row",
+        "boards": [
+          {
+            "from": [
+              -0.15,
+              -0.15
+            ],
+            "to": [
+              7.15,
+              1.15
+            ],
+            "index": 7,
+            "thick": 0.5,
+            "slots": {
+              "at": [
+                0.06,
+                0.06
+              ],
+              "cols": 7,
+              "rows": 1,
+              "size": 0.88,
+              "hot": [
+                5,
+                6
+              ]
+            }
+          }
+        ],
+        "cubes": [
+          {
+            "id": "v7",
+            "x": 0.1,
+            "y": 0.1,
+            "value": 7
+          },
+          {
+            "id": "v12",
+            "x": 1.1,
+            "y": 0.1,
+            "value": 12
+          },
+          {
+            "id": "v19",
+            "x": 2.1,
+            "y": 0.1,
+            "value": 19
+          },
+          {
+            "id": "v25",
+            "x": 3.1,
+            "y": 0.1,
+            "value": 25
+          },
+          {
+            "id": "v31",
+            "x": 4.1,
+            "y": 0.1,
+            "value": 31
+          }
+        ]
+      },
+      "counters": [
+        {
+          "label": "Read a[i]",
+          "value": "O(1)"
+        },
+        {
+          "label": "Insert inside",
+          "value": "O(n)"
+        },
+        {
+          "label": "Remove inside",
+          "value": "O(n)"
+        },
+        {
+          "label": "Append",
+          "value": "O(1)"
+        }
+      ],
+      "counterNote": "Each step lights the operation it performs."
+    },
+    {
+      "title": "Read by index",
+      "tag": "Read",
+      "body": "To read `a[3]`, the machine takes the start address of the block and adds 3 times the cell size. That sum is the address of the cell.\n\nOne multiply, one add, one read. The work is identical for index 3 and for index 3 million, so a read is O(1).",
+      "callout": {
+        "kind": "tip",
+        "title": "Why count from 0",
+        "text": "Cell 0 sits at the start address itself. Cell i is i cells further on, so the address sum needs no correction."
+      },
+      "stage": {
+        "type": "board",
+        "unit": "row",
+        "boards": [
+          {
+            "from": [
+              -0.15,
+              -0.15
+            ],
+            "to": [
+              7.15,
+              1.15
+            ],
+            "index": 7,
+            "thick": 0.5,
+            "slots": {
+              "at": [
+                0.06,
+                0.06
+              ],
+              "cols": 7,
+              "rows": 1,
+              "size": 0.88,
+              "hot": [
+                5,
+                6
+              ]
+            },
+            "hotIndex": [
+              3
+            ]
+          }
+        ],
+        "cubes": [
+          {
+            "id": "v7",
+            "x": 0.1,
+            "y": 0.1,
+            "value": 7
+          },
+          {
+            "id": "v12",
+            "x": 1.1,
+            "y": 0.1,
+            "value": 12
+          },
+          {
+            "id": "v19",
+            "x": 2.1,
+            "y": 0.1,
+            "value": 19
+          },
+          {
+            "id": "v25",
+            "x": 3.1,
+            "y": 0.1,
+            "value": 25,
+            "state": "hot"
+          },
+          {
+            "id": "v31",
+            "x": 4.1,
+            "y": 0.1,
+            "value": 31
+          }
+        ],
+        "callout": {
+          "at": "v25",
+          "text": "a[3] = 25",
+          "hot": true
+        }
+      },
+      "code": [
+        1,
+        2
+      ],
+      "counters": [
+        {
+          "label": "Read a[i]",
+          "value": "O(1)",
+          "hot": true
+        },
+        {
+          "label": "Insert inside",
+          "value": "O(n)"
+        },
+        {
+          "label": "Remove inside",
+          "value": "O(n)"
+        },
+        {
+          "label": "Append",
+          "value": "O(1)"
+        }
+      ],
+      "counterNote": "No other value moved."
+    },
+    {
+      "title": "Insert in the middle",
+      "short": "Insert",
+      "tag": "Insert",
+      "body": "An insert opens a slot by moving the tail one cell right. Here 15 must go to index 2, which is occupied.\n\nThe tail moves last value first: 31, then 25, then 19. Then 15 is written into cell 2 and `size` grows to 6. An insert at index 0 would move every value, so insert is O(n).",
+      "callout": {
+        "kind": "warn",
+        "title": "Start from the end",
+        "text": "Moving 19 first would write it over 25 before 25 had moved. Working from the last value means each write lands in a free cell."
+      },
+      "stage": {
+        "type": "board",
+        "unit": "row",
+        "boards": [
+          {
+            "from": [
+              -0.15,
+              -0.15
+            ],
+            "to": [
+              7.15,
+              1.15
+            ],
+            "index": 7,
+            "thick": 0.5,
+            "slots": {
+              "at": [
+                0.06,
+                0.06
+              ],
+              "cols": 7,
+              "rows": 1,
+              "size": 0.88,
+              "hot": [
+                6
+              ]
+            }
+          }
+        ],
+        "cubes": [
+          {
+            "id": "v7",
+            "x": 0.1,
+            "y": 0.1,
+            "value": 7
+          },
+          {
+            "id": "v12",
+            "x": 1.1,
+            "y": 0.1,
+            "value": 12
+          },
+          {
+            "id": "v15",
+            "x": 2.1,
+            "y": 0.1,
+            "value": 15,
+            "order": 3
+          },
+          {
+            "id": "v19",
+            "x": 3.1,
+            "y": 0.1,
+            "value": 19,
+            "order": 2
+          },
+          {
+            "id": "v25",
+            "x": 4.1,
+            "y": 0.1,
+            "value": 25,
+            "order": 1
+          },
+          {
+            "id": "v31",
+            "x": 5.1,
+            "y": 0.1,
+            "value": 31,
+            "order": 0
+          }
+        ]
+      },
+      "code": [
+        4,
+        5,
+        6,
+        7
+      ],
+      "counters": [
+        {
+          "label": "Read a[i]",
+          "value": "O(1)"
+        },
+        {
+          "label": "Insert inside",
+          "value": "O(n)",
+          "hot": true
+        },
+        {
+          "label": "Remove inside",
+          "value": "O(n)"
+        },
+        {
+          "label": "Append",
+          "value": "O(1)"
+        }
+      ],
+      "counterNote": "3 values moved to make room."
+    },
+    {
+      "title": "Remove from the middle",
+      "short": "Remove",
+      "tag": "Remove",
+      "body": "Next, delete the 12 at index 1. The values in use must stay contiguous, so the gap has to close.\n\nStarting with 15, the four later values each move one cell left, and `size` drops to 5. A delete at index 0 shifts all n − 1 later values, so remove is O(n).",
+      "callout": {
+        "kind": "idea",
+        "title": "When order does not matter",
+        "text": "Copy the last value into the gap and shrink the size by one. That removal moves a single value, so it is O(1)."
+      },
+      "stage": {
+        "type": "board",
+        "unit": "row",
+        "boards": [
+          {
+            "from": [
+              -0.15,
+              -0.15
+            ],
+            "to": [
+              7.15,
+              1.15
+            ],
+            "index": 7,
+            "thick": 0.5,
+            "slots": {
+              "at": [
+                0.06,
+                0.06
+              ],
+              "cols": 7,
+              "rows": 1,
+              "size": 0.88,
+              "hot": [
+                5,
+                6
+              ]
+            }
+          }
+        ],
+        "cubes": [
+          {
+            "id": "v7",
+            "x": 0.1,
+            "y": 0.1,
+            "value": 7
+          },
+          {
+            "id": "v15",
+            "x": 1.1,
+            "y": 0.1,
+            "value": 15,
+            "order": 1
+          },
+          {
+            "id": "v19",
+            "x": 2.1,
+            "y": 0.1,
+            "value": 19,
+            "order": 2
+          },
+          {
+            "id": "v25",
+            "x": 3.1,
+            "y": 0.1,
+            "value": 25,
+            "order": 3
+          },
+          {
+            "id": "v31",
+            "x": 4.1,
+            "y": 0.1,
+            "value": 31,
+            "order": 4
+          }
+        ]
+      },
+      "code": [
+        9,
+        10,
+        11,
+        12
+      ],
+      "counters": [
+        {
+          "label": "Read a[i]",
+          "value": "O(1)"
+        },
+        {
+          "label": "Insert inside",
+          "value": "O(n)"
+        },
+        {
+          "label": "Remove inside",
+          "value": "O(n)",
+          "hot": true
+        },
+        {
+          "label": "Append",
+          "value": "O(1)"
+        }
+      ],
+      "counterNote": "4 values moved to close the gap."
+    },
+    {
+      "title": "Add at the end",
+      "short": "Append",
+      "tag": "Append",
+      "body": "Append 40. Our code keeps the count in `size`, so the first free cell is `a[size]`.\n\nCell 5 receives 40 in a single write and `size` becomes 6. The values already stored stay where they are, so append is O(1).",
+      "callout": {
+        "kind": "tip",
+        "title": "Build from the back",
+        "text": "Filling an array by inserting at the front moves every value each time. n such inserts cost O(n²) where n appends cost O(n)."
+      },
+      "stage": {
+        "type": "board",
+        "unit": "row",
+        "boards": [
+          {
+            "from": [
+              -0.15,
+              -0.15
+            ],
+            "to": [
+              7.15,
+              1.15
+            ],
+            "index": 7,
+            "thick": 0.5,
+            "slots": {
+              "at": [
+                0.06,
+                0.06
+              ],
+              "cols": 7,
+              "rows": 1,
+              "size": 0.88,
+              "hot": [
+                6
+              ]
+            }
+          }
+        ],
+        "cubes": [
+          {
+            "id": "v7",
+            "x": 0.1,
+            "y": 0.1,
+            "value": 7
+          },
+          {
+            "id": "v15",
+            "x": 1.1,
+            "y": 0.1,
+            "value": 15
+          },
+          {
+            "id": "v19",
+            "x": 2.1,
+            "y": 0.1,
+            "value": 19
+          },
+          {
+            "id": "v25",
+            "x": 3.1,
+            "y": 0.1,
+            "value": 25
+          },
+          {
+            "id": "v31",
+            "x": 4.1,
+            "y": 0.1,
+            "value": 31
+          },
+          {
+            "id": "v40",
+            "x": 5.1,
+            "y": 0.1,
+            "value": 40
+          }
+        ]
+      },
+      "code": [
+        14,
+        15,
+        16
+      ],
+      "counters": [
+        {
+          "label": "Read a[i]",
+          "value": "O(1)"
+        },
+        {
+          "label": "Insert inside",
+          "value": "O(n)"
+        },
+        {
+          "label": "Remove inside",
+          "value": "O(n)"
+        },
+        {
+          "label": "Append",
+          "value": "O(1)",
+          "hot": true
+        }
+      ],
+      "counterNote": "No other value moved."
+    },
+    {
+      "title": "When it is full",
+      "short": "Full",
+      "tag": "Limit",
+      "body": "52 fills cell 6, the last spare one, and `size` reaches 7. The block now has no free cell.\n\nThe next append has nowhere to go. Growing in place is not possible, since the bytes after the block may hold other data. The next lesson shows the usual fix.",
+      "callout": {
+        "kind": "warn",
+        "title": "Past the end",
+        "text": "In C#, writing to index 7 of a seven-cell array throws an IndexOutOfRangeException. Nothing is written outside the block."
+      },
+      "stage": {
+        "type": "board",
+        "unit": "row",
+        "boards": [
+          {
+            "from": [
+              -0.15,
+              -0.15
+            ],
+            "to": [
+              7.15,
+              1.15
+            ],
+            "index": 7,
+            "thick": 0.5,
+            "slots": {
+              "at": [
+                0.06,
+                0.06
+              ],
+              "cols": 7,
+              "rows": 1,
+              "size": 0.88
+            }
+          }
+        ],
+        "cubes": [
+          {
+            "id": "v7",
+            "x": 0.1,
+            "y": 0.1,
+            "value": 7
+          },
+          {
+            "id": "v15",
+            "x": 1.1,
+            "y": 0.1,
+            "value": 15
+          },
+          {
+            "id": "v19",
+            "x": 2.1,
+            "y": 0.1,
+            "value": 19
+          },
+          {
+            "id": "v25",
+            "x": 3.1,
+            "y": 0.1,
+            "value": 25
+          },
+          {
+            "id": "v31",
+            "x": 4.1,
+            "y": 0.1,
+            "value": 31
+          },
+          {
+            "id": "v40",
+            "x": 5.1,
+            "y": 0.1,
+            "value": 40
+          },
+          {
+            "id": "v52",
+            "x": 6.1,
+            "y": 0.1,
+            "value": 52
+          }
+        ],
+        "callout": {
+          "at": "v52",
+          "text": "full"
+        }
+      },
+      "code": [
+        14,
+        15,
+        16
+      ],
+      "counters": [
+        {
+          "label": "Read a[i]",
+          "value": "O(1)"
+        },
+        {
+          "label": "Insert inside",
+          "value": "O(n)"
+        },
+        {
+          "label": "Remove inside",
+          "value": "O(n)"
+        },
+        {
+          "label": "Append",
+          "value": "O(1)",
+          "hot": true
+        }
+      ],
+      "counterNote": "No other value moved."
+    }
+  ]
+}

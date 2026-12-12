@@ -62,6 +62,7 @@ function evalJs(js) {
 const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
 const failures = new Map();
+const repeats = new Map(); // problem key to the later frames where it shows again (a problem that shows in a finished frame too is not only a mid-move fault)
 // Layout findings of the page shell that only show at the two extra viewports. They are listed as notes, never as failures.
 // Console errors, the page's own layout issues, thrown errors and a probe that did not run fail in every mode.
 let noteMode = false;
@@ -72,7 +73,7 @@ const saved = [];
 const perKind = {};
 function fail(key, m) {
   if (noteMode && !STRICT.test(key)) { if (!shellNotes.has(key)) shellNotes.set(key, m); return; }
-  if (failures.has(key)) return;
+  if (failures.has(key)) { const fr = /^(\S+ \S+):/.exec(m); if (fr) { if (!repeats.has(key)) repeats.set(key, []); repeats.get(key).push(fr[1]); } return; } // the same problem on a later frame is counted once, but the frames are listed at the end
   failures.set(key, m);
   const kind = key.replace(/[^a-z].*$/, '');
   perKind[kind] = (perKind[kind] || 0) + 1;
@@ -470,6 +471,7 @@ console.log('');
 console.log(`screenshots (${saved.length}) in ${shots}`);
 warnings.forEach((w) => console.log('WARN ' + w));
 shellNotes.forEach((m) => console.log('note: shell fault at an extra viewport, not a failure of the page under check: ' + m));
+repeats.forEach((frames, key) => console.log('also at ' + [...new Set(frames)].slice(0, 10).join(', ') + (new Set(frames).size > 10 ? ', ...' : '') + ': ' + failures.get(key).slice(0, 110)));
 if (failures.size) {
   console.log(`\ncheck: FAILED with ${failures.size} problem${failures.size === 1 ? '' : 's'}. Each line above names what to change.`);
   process.exit(1);

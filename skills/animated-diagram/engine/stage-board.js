@@ -478,7 +478,7 @@
     });
     if (phone) sn.boards.forEach(function (b) { // on a phone the numbers along a board front give way when a value stands on them (the text alternative still counts the cells)
       var own = B.idx.filter(function (x) { return x.bid === b.id && x.cls === 'b-idx'; });
-      if (own.some(function (d) { var hw = d.font * Math.max(0.45, 0.31 * d.text.length), bx = { x0: d.x - hw, x1: d.x + hw, y0: d.y - d.font * 0.5, y1: d.y + d.font * 0.9 }; return B.cubes.some(function (c) { return c.v !== '' && hit(valueBox(c), bx, 1); }); })) {
+      if (own.some(function (d) { var hw = d.font * Math.max(0.45, 0.31 * d.text.length), bx = { x0: d.x - hw, x1: d.x + hw, y0: d.y - d.font * 0.5, y1: d.y + d.font * 0.9 }; return B.cubes.some(function (c) { return c.vb && hit({ x0: c.x + c.vx - c.vb.hw, x1: c.x + c.vx + c.vb.hw, y0: c.y + c.vy - c.vb.hh, y1: c.y + c.vy + c.vb.hh }, bx, 1); }); })) { // the box a value takes in the overlap test, not the smaller estimate
         B.idx = B.idx.filter(function (x) { return !(x.bid === b.id && x.cls === 'b-idx'); }); allObs = allObs.filter(function (o) { return String(o.key).indexOf('idx:' + b.id + ':') !== 0; });
       }
     });
@@ -569,20 +569,35 @@
     function badgeFree(box, id, vals) { // clear of every pill and badge, of every cube in front of its own, and (vals) of the values of the cubes
       for (var i = 0; i < allObs.length; i++) if (hit(box, allObs[i], 2)) return false;
       for (var o in B.hexes) if (o !== id && dpOf[o] > dpOf[id] + 0.001 && hitsOne(o, box)) return false;
-      return !vals || !B.cubes.some(function (c2) { return c2.v !== '' && hit(valueBox(c2), box, -1); });
+      return !vals || !B.cubes.some(function (c2) { return c2.vb && hit({ x0: c2.x + c2.vx - c2.vb.hw, x1: c2.x + c2.vx + c2.vb.hw, y0: c2.y + c2.vy - c2.vb.hh, y1: c2.y + c2.vy + c2.vb.hh }, box, -1); }); // the box a value takes in the overlap test
     }
-    sn.badges.forEach(function (b) {
-      var c = cubeBy[b.at], m = topC(b.at, 0.5, 0.5), bh = Math.round(px * 1.5), bw = Math.max(bh, ms(b.text, px, 'monoB') + px * 0.55), cy0 = m[1] - c.s * u * 0.5 - bh / 2 - 2, bx = function (y) { return { x0: m[0] - bw / 2, x1: m[0] + bw / 2, y0: y - bh / 2, y1: y + bh / 2 }; }; // the text keeps its size, the badge fits it
-      for (var s3 = 0; s3 < 80 && !hitsOne(b.at, bx(cy0)); s3++) cy0 += 1; // down from above the cube until the badge touches its top
-      cy0 -= 1;
-      // in order: on the top corner, on the top face, on the top corner over the edge of a value (a dense scene), then up the column
-      var cands = [[cy0, 1], [m[1], 1], [cy0, 0]], cy = cy0;
-      for (var s6 = 1; s6 <= 30; s6++) cands.push([cy0 - 6 * s6, 1]);
-      for (var s7 = 0; s7 < cands.length; s7++) if (badgeFree(bx(cands[s7][0]), b.at, cands[s7][1])) { cy = cands[s7][0]; break; }
-      var R = { key: (b.quiet ? 'mrk:' : 'bdg:') + b.at, x0: m[0] - bw / 2, x1: m[0] + bw / 2, y0: cy - bh / 2, y1: cy + bh / 2, own: c.id, q: b.quiet };
-      B.badges.push(R); extBox(B.ext, R); allObs.push(R);
-      B.texts.push({ key: R.key, text: b.text, cls: b.quiet ? 'bp' : 'bb', px: px, font: 'monoB', x: m[0], cy: cy, anchor: 'middle', own: c.id, box: { x0: m[0] - ms(b.text, px, 'monoB') / 2, x1: m[0] + ms(b.text, px, 'monoB') / 2, y0: cy - lh / 2, y1: cy + lh / 2 } });
-    });
+    // The badges are placed at the pill size first. When some badge cannot stand on its own cube (on the top corner or the top face) the whole step tries a smaller text,
+    // down to the floor (9 px on a phone, 11 px on a desk): a dense tree on a phone has cubes about as wide as the badges. The size with the fewest badges that had to give way wins, the larger on a tie.
+    var bFloor = phone ? 9 : 11, bTry = [px], bBest = null;
+    for (var bs = Math.floor(px) - 1; bs > bFloor; bs--) bTry.push(bs);
+    if (px > bFloor) bTry.push(bFloor);
+    var nObs = allObs.length, extKeep = { x0: B.ext.x0, y0: B.ext.y0, x1: B.ext.x1, y1: B.ext.y1 };
+    for (var bi = 0; bi < bTry.length && (!bBest || bBest.bad); bi++) {
+      var bpx = bTry[bi], blh = Math.round(bpx * 1.3), place = { badges: [], texts: [], bad: 0 };
+      allObs.length = nObs; B.ext = { x0: extKeep.x0, y0: extKeep.y0, x1: extKeep.x1, y1: extKeep.y1 };
+      sn.badges.forEach(function (b) {
+        var c = cubeBy[b.at], m = topC(b.at, 0.5, 0.5), bh = Math.round(bpx * 1.5), bw = Math.max(bh, ms(b.text, bpx, 'monoB') + bpx * 0.55), cy0 = m[1] - c.s * u * 0.5 - bh / 2 - 2, bx = function (y) { return { x0: m[0] - bw / 2, x1: m[0] + bw / 2, y0: y - bh / 2, y1: y + bh / 2 }; }; // the badge fits its text
+        for (var s3 = 0; s3 < 80 && !hitsOne(b.at, bx(cy0)); s3++) cy0 += 1; // down from above the cube until the badge touches its top
+        cy0 -= 1;
+        // in order: on the top corner, on the top face, on the top corner over a value (a dense scene), then up the column.
+        // Only the first two keep the badge on its cube clear of every value, so a smaller text is tried before the others.
+        var cands = [[cy0, 1], [m[1], 1], [cy0, 0]], cy = cy0, at = -1;
+        for (var s6 = 1; s6 <= 30; s6++) cands.push([cy0 - 6 * s6, 1]);
+        for (var s7 = 0; s7 < cands.length; s7++) if (badgeFree(bx(cands[s7][0]), b.at, cands[s7][1])) { cy = cands[s7][0]; at = s7; break; }
+        if (at < 0 || at > 1) place.bad++;
+        var R = { key: (b.quiet ? 'mrk:' : 'bdg:') + b.at, x0: m[0] - bw / 2, x1: m[0] + bw / 2, y0: cy - bh / 2, y1: cy + bh / 2, own: c.id, q: b.quiet };
+        place.badges.push(R); extBox(B.ext, R); allObs.push(R);
+        place.texts.push({ key: R.key, text: b.text, cls: b.quiet ? 'bp' : 'bb', px: bpx, font: 'monoB', x: m[0], cy: cy, anchor: 'middle', own: c.id, box: { x0: m[0] - ms(b.text, bpx, 'monoB') / 2, x1: m[0] + ms(b.text, bpx, 'monoB') / 2, y0: cy - blh / 2, y1: cy + blh / 2 } });
+      });
+      place.obs = allObs.slice(nObs); place.ext = B.ext;
+      if (!bBest || place.bad < bBest.bad) bBest = place;
+    }
+    if (bBest) { allObs.length = nObs; bBest.obs.forEach(function (o) { allObs.push(o); }); B.ext = bBest.ext; bBest.badges.forEach(function (r) { B.badges.push(r); }); bBest.texts.forEach(function (t) { B.texts.push(t); }); }
     // pointers: on the board front for a cube on a numbered board, else above the cube
     var above = Object.create(null), ptrs = [];
     sn.pointers.forEach(function (p, i) {
@@ -710,6 +725,31 @@
     var S = solve(0);
     if (hasGoal && S.r1.B.some(function (B) { return goalHits(B); })) S = solve(S.r1.B[0].pillH + 24);
     var res = { mode: 'iso', layouts: {} }, sc = S.sc;
+    // A cube that moves into the cell of another cube never starts before it: it waits until the old cube has left (a cube that goes, order 1) or starts with it (a cube that moves, its order),
+    // so two values never meet in that cell. Two cubes that swap places pass each other by design and keep their own orders.
+    S.r1.B.forEach(function (B, i) {
+      var Q = S.r1.B[i - 1]; if (!Q) return;
+      var kept = byKey(B.cubes, 'key'), home = byKey(Q.cubes, 'key'), tol = 0.35 * U0 * sc, near = function (a, b) { return Math.abs(a.x - b.x) + Math.abs(a.y - b.y) < tol; }, up = true;
+      for (var it = 0; up && it < 8; it++) {
+        up = false;
+        B.cubes.forEach(function (n) {
+          Q.cubes.forEach(function (m) {
+            if (m.key === n.key || !near(m, n)) return; // m stood where n goes
+            var d = kept[m.key];
+            if (d && (near(d, m) || (home[n.key] && near(d, home[n.key])))) return; // m stays, or m and n swap
+            var need = d ? d.ord : 1;
+            if (n.ord < need) { n.ord = need; up = true; }
+          });
+        });
+      }
+      B.cubes.forEach(function (n) { B.maxOrder = Math.max(B.maxOrder, n.ord); });
+    });
+    S.r1.B.forEach(function (B, i) {
+      var Q = S.r1.B[i - 1]; if (!Q) return;
+      var kept = byKey(B.cubes, 'key'), gone = Q.cubes.filter(function (o) { return !kept[o.key]; });
+      if (!gone.length) return;
+      B.cubes.forEach(function (n) { if (n.ord < 1 && gone.some(function (o) { return Math.abs(o.x - n.x) + Math.abs(o.y - n.y) < 0.35 * U0 * sc; })) { n.ord = 1; B.maxOrder = Math.max(B.maxOrder, 1); } });
+    });
     S.r1.B.forEach(function (B, i) {
       var L = {
         type: 'board', step: steps[i].si, run: run.from, mode: 'iso', size: 'u' + Math.round(U0 * sc), bars: [], lines: [], texts: B.texts, dropped: [], minBar: 0, area: area, W: o.W, H: o.H, scr: o.screen, used: S.used, need: o.top + S.used + o.bottom, first: null, dur: MOVE + exOf(B), maxOrder: B.maxOrder, sweepSpan: B.sweepSpan, sweepStep: B.sweepStep, runner: B.runner, runSpan: B.runSpan,
@@ -760,7 +800,7 @@
     }
     var vbx = L.cubes.filter(function (c) { return c.vb; }).map(function (c) { return { c: c, x0: c.x + c.vx - c.vb.hw, x1: c.x + c.vx + c.vb.hw, y0: c.y + c.vy - c.vb.hh, y1: c.y + c.vy + c.vb.hh }; });
     for (i = 0; i < vbx.length; i++) for (j = i + 1; j < vbx.length; j++) if (hit(vbx[i], vbx[j], -1)) out.push('the values "' + vbx[i].c.v + '" and "' + vbx[j].c.v + '" overlap');
-    L.late.badges.forEach(function (p) { L.cubes.forEach(function (c) { if (c.v !== '' && p.x0 < c.x + c.vx && c.x + c.vx < p.x1 && p.y0 < c.y + c.vy && c.y + c.vy < p.y1) out.push('"' + textOf(L, p.key) + '" covers the middle of the value of the cube "' + c.key + '"'); }); });
+    L.late.badges.forEach(function (p) { vbx.forEach(function (c) { if (hit(p, c, -1)) out.push('"' + textOf(L, p.key) + '" covers the value of the cube "' + c.c.key + '"'); }); }); // a badge never covers the box of a value, edge or middle
     for (i = 0; i < L.texts.length; i++) for (j = i + 1; j < L.texts.length; j++) if (hit(L.texts[i].box, L.texts[j].box, -0.5)) out.push('"' + L.texts[i].text + '" overlaps "' + L.texts[j].text + '"'); // the two lines of a pill touch: half a pixel of overlap is rounding, not a fault
     var seen = Object.create(null); return out.filter(function (m) { if (seen[m]) return false; seen[m] = 1; return true; });
   }
@@ -839,7 +879,8 @@
         cubes.push(cubeOut(n, x, y, lerp(o.op, n.op, q), (ra !== undefined ? raw * total >= ra : b.sweepStep ? raw * total >= n.rk * b.sweepStep : slot(n.ord) >= 0.5) ? n.state : o.state, lift));
       } else { cubes.push(cubeOut(n, n.x, n.y - drop * (1 - q), clamp01(q / 0.75) * n.op, n.state, 0)); air = Math.max(air, drop * (1 - q)); }
     });
-    if (a) a.cubes.forEach(function (o) { if (!cb[o.key]) { cubes.push(cubeOut(o, o.x, o.y - drop * 0.5 * clamp01(p / 0.7), o.op * (1 - clamp01(p / 0.7)), o.state, 0)); air = Math.max(air, drop * 0.5 * clamp01(p / 0.7)); } });
+    var lv = clamp01((ex ? ease(0) : p) / 0.7); // a cube that goes lifts and fades during the first move, so a cube that takes its cell (order 1 or more) finds it empty
+    if (a) a.cubes.forEach(function (o) { if (!cb[o.key]) { cubes.push(cubeOut(o, o.x, o.y - drop * 0.5 * lv, o.op * (1 - lv), o.state, 0)); air = Math.max(air, drop * 0.5 * lv); } });
     var fly = air; cubes.forEach(function (c) { fly = Math.max(fly, c.sy - (c.sy > 4 && c.so >= 0.85 ? 4 : 0)); });
     var ab = a ? byKey(a.boards, 'key') : Object.create(null), boards = !b.sweepStep ? b.boards : b.boards.map(function (x) { // a sweep lights the lit cells of a board one after another, in the order of "hot"
       return Object.assign({}, x, { slots: x.slots.map(function (s, i) { var o = ab[x.key]; return s.rk < 0 || raw * total >= s.rk * b.sweepStep ? s : Object.assign({}, s, { hot: !!(o && o.slots[i] && o.slots[i].hot) }); }) });
@@ -852,6 +893,12 @@
       return Object.assign({}, x, { g: pos, d: bandD(b.G, pos), live: true });
     });
     var g = gOf(b, { boards: boards, cubes: sortCubes(cubes), bands: bandsNow, lateOp: lateOp, baseOp: a ? 1 : clamp01(raw / 0.3), idxOp: 1 - 0.88 * clamp01(fly / (0.5 * u)) }); // the numbers and words on a board front dim while a cube flies over them
+    var mg = b.scr === 'phone' ? 1 : -1; // on a phone the layout leaves a number out when a value is within a pixel of it, so a frame in motion does the same
+    g.idx = b.idx.filter(function (n) { // a number along a board front gives way to a value that stands on it or passes over it, as long as it does (a cube that has not moved yet still stands where it was)
+      if (n.cls !== 'b-idx') return true;
+      var hw = n.font * Math.max(0.45, 0.31 * n.text.length), bx = { x0: n.x - hw, x1: n.x + hw, y0: n.y - n.font * 0.5, y1: n.y + n.font * 0.9 };
+      return !cubes.some(function (c) { return c.op >= 0.15 && c.vb && hit({ x0: c.x + c.vx - c.vb.hw, x1: c.x + c.vx + c.vb.hw, y0: c.y + c.vy - c.vb.hh, y1: c.y + c.vy + c.vb.hh }, bx, mg); });
+    });
     g.runner = b.runner ? runnerAt(b.runner, raw * total, b.G ? b.G.sc : 1) : null;
     var texts = textsOf(b, lateOp, a ? 1 : clamp01(raw / 0.3));
     if (a && a.late && b.late) { slideTags(a, b, g, texts, ease(0), 1 - clamp01(raw * total / (MOVE * 0.35))); keepArrows(a, b, g, raw * total); }

@@ -1,0 +1,734 @@
+{
+  "title": "Dynamic arrays",
+  "subtitle": "How a list keeps growing on top of a block that cannot",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": [
+    "Algorithms",
+    "Beginner"
+  ],
+  "outcomes": [
+    "Tell size apart from capacity",
+    "Trace the three parts of a grow",
+    "Explain why appends are O(1) on average"
+  ],
+  "code": [
+    "append(x):",
+    "  if size = capacity:",
+    "    grow()",
+    "  a[size] ← x",
+    "  size ← size + 1",
+    "",
+    "grow():",
+    "  new ← block of 2 × capacity cells",
+    "  for k from 0 to size − 1:",
+    "    new[k] ← a[k]",
+    "  a ← new, capacity ← 2 × capacity"
+  ],
+  "counterTitle": "Room in the array",
+  "steps": [
+    {
+      "title": "A fixed number of cells",
+      "short": "Fixed cells",
+      "tag": "Concept",
+      "body": "A dynamic array is a plain array plus two numbers. Capacity is how many cells the block has. Size is how many of them hold values.\n\nThis block has 3 cells and 2 of them are in use. Cell 2 is free for the next append.",
+      "callout": {
+        "kind": "note",
+        "title": "In .NET",
+        "text": "`List<T>` is built this way. `Capacity` reports the cells of its internal array, and `Count` reports the values in use."
+      },
+      "stage": {
+        "type": "board",
+        "unit": "small",
+        "boards": [
+          {
+            "from": [
+              -0.4,
+              -0.4
+            ],
+            "to": [
+              3.4,
+              1.9
+            ],
+            "index": 3,
+            "thick": 0.5,
+            "slots": {
+              "at": [
+                0.06,
+                0.06
+              ],
+              "cols": 3,
+              "rows": 1,
+              "size": 0.88,
+              "hot": [
+                2
+              ]
+            }
+          }
+        ],
+        "cubes": [
+          {
+            "id": "v5",
+            "x": 0.1,
+            "y": 0.1,
+            "value": 5
+          },
+          {
+            "id": "v8",
+            "x": 1.1,
+            "y": 0.1,
+            "value": 8
+          }
+        ],
+        "labels": [
+          {
+            "at": [
+              -0.1,
+              -0.4
+            ],
+            "text": "capacity 3",
+            "side": "top"
+          }
+        ]
+      },
+      "counters": [
+        {
+          "label": "Used / capacity",
+          "value": "2 / 3"
+        },
+        {
+          "label": "Copies so far",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "title": "Append, while there is room",
+      "short": "Room to append",
+      "tag": "Append",
+      "body": "Append 13. Size is 2 and capacity is 3, so the test on line 2 is false.\n\nCell 2 receives 13 and size rises to 3. That cost one write, the same as on a plain array. No free cell remains.",
+      "stage": {
+        "type": "board",
+        "unit": "small",
+        "boards": [
+          {
+            "from": [
+              -0.4,
+              -0.4
+            ],
+            "to": [
+              3.4,
+              1.9
+            ],
+            "index": 3,
+            "thick": 0.5,
+            "slots": {
+              "at": [
+                0.06,
+                0.06
+              ],
+              "cols": 3,
+              "rows": 1,
+              "size": 0.88
+            }
+          }
+        ],
+        "cubes": [
+          {
+            "id": "v5",
+            "x": 0.1,
+            "y": 0.1,
+            "value": 5
+          },
+          {
+            "id": "v8",
+            "x": 1.1,
+            "y": 0.1,
+            "value": 8
+          },
+          {
+            "id": "v13",
+            "x": 2.1,
+            "y": 0.1,
+            "value": 13
+          }
+        ],
+        "labels": [
+          {
+            "at": [
+              -0.1,
+              -0.4
+            ],
+            "text": "capacity 3",
+            "side": "top"
+          }
+        ],
+        "callout": {
+          "at": "v13",
+          "text": "full",
+          "hot": true
+        }
+      },
+      "code": [
+        1,
+        4,
+        5
+      ],
+      "counters": [
+        {
+          "label": "Used / capacity",
+          "value": "3 / 3",
+          "hot": true
+        },
+        {
+          "label": "Copies so far",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "title": "No room",
+      "tag": "Problem",
+      "body": "The next value is 21. Line 2 finds size and capacity both at 3, so a grow must run before the write.\n\nThe bytes after the block may hold other data, so the block stays as it is. 21 waits outside.",
+      "stage": {
+        "type": "board",
+        "unit": "small",
+        "boards": [
+          {
+            "from": [
+              -0.4,
+              -0.4
+            ],
+            "to": [
+              3.4,
+              1.9
+            ],
+            "index": 3,
+            "thick": 0.5,
+            "slots": {
+              "at": [
+                0.06,
+                0.06
+              ],
+              "cols": 3,
+              "rows": 1,
+              "size": 0.88
+            }
+          }
+        ],
+        "cubes": [
+          {
+            "id": "v5",
+            "x": 0.1,
+            "y": 0.1,
+            "value": 5
+          },
+          {
+            "id": "v8",
+            "x": 1.1,
+            "y": 0.1,
+            "value": 8
+          },
+          {
+            "id": "v13",
+            "x": 2.1,
+            "y": 0.1,
+            "value": 13
+          },
+          {
+            "id": "v21",
+            "x": 3.1,
+            "y": 0.1,
+            "value": 21
+          }
+        ],
+        "labels": [
+          {
+            "at": [
+              -0.1,
+              -0.4
+            ],
+            "text": "capacity 3",
+            "side": "top"
+          }
+        ]
+      },
+      "code": [
+        1,
+        2
+      ],
+      "counters": [
+        {
+          "label": "Used / capacity",
+          "value": "3 / 3",
+          "hot": true
+        },
+        {
+          "label": "Copies so far",
+          "value": 0
+        }
+      ],
+      "counterNote": "Used equals capacity, so this append must grow first."
+    },
+    {
+      "title": "Double the block",
+      "tag": "Grow",
+      "body": "Grow requests a fresh block of six cells, double the old three.\n\nThe new block starts empty. The old block still holds 5, 8 and 13, and 21 is still waiting.",
+      "callout": {
+        "kind": "idea",
+        "title": "Growth factor",
+        "text": "Growing by one cell copies the whole array on every append, which totals O(n²). Doubling pushes each copy further away."
+      },
+      "stage": {
+        "type": "board",
+        "unit": "grown",
+        "boards": [
+          {
+            "id": "new",
+            "from": [
+              0.85,
+              -0.15
+            ],
+            "to": [
+              7.15,
+              1.15
+            ],
+            "index": 6,
+            "thick": 0.5,
+            "slots": {
+              "at": [
+                1.06,
+                0.06
+              ],
+              "cols": 6,
+              "rows": 1,
+              "size": 0.88,
+              "hot": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            }
+          },
+          {
+            "id": "old",
+            "from": [
+              -0.15,
+              2.45
+            ],
+            "to": [
+              3.15,
+              3.75
+            ],
+            "index": 3,
+            "thick": 0.5,
+            "slots": {
+              "at": [
+                0.06,
+                2.66
+              ],
+              "cols": 3,
+              "rows": 1,
+              "size": 0.88
+            }
+          }
+        ],
+        "cubes": [
+          {
+            "id": "v5",
+            "x": 0.1,
+            "y": 2.7,
+            "value": 5
+          },
+          {
+            "id": "v8",
+            "x": 1.1,
+            "y": 2.7,
+            "value": 8
+          },
+          {
+            "id": "v13",
+            "x": 2.1,
+            "y": 2.7,
+            "value": 13
+          },
+          {
+            "id": "v21",
+            "x": 4.1,
+            "y": 2.7,
+            "value": 21
+          }
+        ],
+        "labels": [
+          {
+            "at": [
+              1.3,
+              -0.15
+            ],
+            "text": "capacity 6",
+            "side": "top"
+          },
+          {
+            "at": [
+              0.3,
+              2.45
+            ],
+            "text": "capacity 3",
+            "side": "top"
+          }
+        ]
+      },
+      "code": [
+        3,
+        7,
+        8
+      ],
+      "counters": [
+        {
+          "label": "Used / capacity",
+          "value": "3 / 3",
+          "hot": true
+        },
+        {
+          "label": "Copies so far",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "title": "Copy every value",
+      "short": "Copy values",
+      "tag": "Grow",
+      "body": "Copying runs from index 0 upwards: 5 lands in new cell 0, 8 in cell 1, 13 in cell 2.\n\nThe copy work equals the number of values, here 3. So the append of 21 alone costs O(n), not O(1).",
+      "callout": {
+        "kind": "note",
+        "title": "Plan ahead",
+        "text": "When you know the final count, pass it as the starting capacity, as in `new List<T>(1000)`. Then no grow happens while you fill it."
+      },
+      "stage": {
+        "type": "board",
+        "unit": "grown",
+        "boards": [
+          {
+            "id": "new",
+            "from": [
+              0.85,
+              -0.15
+            ],
+            "to": [
+              7.15,
+              1.15
+            ],
+            "index": 6,
+            "thick": 0.5,
+            "slots": {
+              "at": [
+                1.06,
+                0.06
+              ],
+              "cols": 6,
+              "rows": 1,
+              "size": 0.88,
+              "hot": [
+                3,
+                4,
+                5
+              ]
+            }
+          },
+          {
+            "id": "old",
+            "from": [
+              -0.15,
+              2.45
+            ],
+            "to": [
+              3.15,
+              3.75
+            ],
+            "index": 3,
+            "thick": 0.5,
+            "slots": {
+              "at": [
+                0.06,
+                2.66
+              ],
+              "cols": 3,
+              "rows": 1,
+              "size": 0.88,
+              "hot": [
+                0,
+                1,
+                2
+              ]
+            }
+          }
+        ],
+        "cubes": [
+          {
+            "id": "v5",
+            "x": 1.1,
+            "y": 0.1,
+            "value": 5,
+            "order": 2
+          },
+          {
+            "id": "v8",
+            "x": 2.1,
+            "y": 0.1,
+            "value": 8,
+            "order": 1
+          },
+          {
+            "id": "v13",
+            "x": 3.1,
+            "y": 0.1,
+            "value": 13,
+            "order": 0
+          },
+          {
+            "id": "v21",
+            "x": 4.1,
+            "y": 2.7,
+            "value": 21
+          }
+        ],
+        "labels": [
+          {
+            "at": [
+              1.3,
+              -0.15
+            ],
+            "text": "capacity 6",
+            "side": "top"
+          },
+          {
+            "at": [
+              0.3,
+              2.45
+            ],
+            "text": "capacity 3",
+            "side": "top"
+          }
+        ]
+      },
+      "code": [
+        9,
+        10
+      ],
+      "counters": [
+        {
+          "label": "Used / capacity",
+          "value": "3 / 3"
+        },
+        {
+          "label": "Copies so far",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "title": "Switch blocks, then write",
+      "short": "Switch, write",
+      "tag": "Append",
+      "body": "Line 11 points `a` at the new block and sets capacity to 6. In .NET the garbage collector later reclaims the old block.\n\n21 is then written to cell 3. Size is 4 and capacity is 6.",
+      "stage": {
+        "type": "board",
+        "unit": "six",
+        "boards": [
+          {
+            "id": "new",
+            "from": [
+              -0.15,
+              -0.15
+            ],
+            "to": [
+              6.15,
+              1.15
+            ],
+            "index": 6,
+            "thick": 0.5,
+            "slots": {
+              "at": [
+                0.06,
+                0.06
+              ],
+              "cols": 6,
+              "rows": 1,
+              "size": 0.88,
+              "hot": [
+                4,
+                5
+              ]
+            }
+          }
+        ],
+        "cubes": [
+          {
+            "id": "v5",
+            "x": 0.1,
+            "y": 0.1,
+            "value": 5
+          },
+          {
+            "id": "v8",
+            "x": 1.1,
+            "y": 0.1,
+            "value": 8
+          },
+          {
+            "id": "v13",
+            "x": 2.1,
+            "y": 0.1,
+            "value": 13
+          },
+          {
+            "id": "v21",
+            "x": 3.1,
+            "y": 0.1,
+            "value": 21,
+            "order": 1
+          }
+        ],
+        "labels": [
+          {
+            "at": [
+              0.3,
+              -0.15
+            ],
+            "text": "capacity 6",
+            "side": "top"
+          }
+        ]
+      },
+      "code": [
+        4,
+        5,
+        11
+      ],
+      "counters": [
+        {
+          "label": "Used / capacity",
+          "value": "4 / 6"
+        },
+        {
+          "label": "Copies so far",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "title": "Back to one write",
+      "short": "One write again",
+      "tag": "Result",
+      "body": "34 and 55 cost one write each. Size reaches 6 of 6.\n\nCopies so far: 3. Later grows copy 6, then 12, then 24. A doubling series sums to less than twice its last term, and the last grow copies fewer than n values. So 3 + 6 + 12 + … stays below 2n.",
+      "callout": {
+        "kind": "tip",
+        "title": "Amortised cost",
+        "text": "Amortised cost is the total for n operations divided by n. One append can copy everything, yet n appends cost O(n) in total."
+      },
+      "stage": {
+        "type": "board",
+        "unit": "six",
+        "boards": [
+          {
+            "id": "new",
+            "from": [
+              -0.15,
+              -0.15
+            ],
+            "to": [
+              6.15,
+              1.15
+            ],
+            "index": 6,
+            "thick": 0.5,
+            "slots": {
+              "at": [
+                0.06,
+                0.06
+              ],
+              "cols": 6,
+              "rows": 1,
+              "size": 0.88
+            }
+          }
+        ],
+        "cubes": [
+          {
+            "id": "v5",
+            "x": 0.1,
+            "y": 0.1,
+            "value": 5
+          },
+          {
+            "id": "v8",
+            "x": 1.1,
+            "y": 0.1,
+            "value": 8
+          },
+          {
+            "id": "v13",
+            "x": 2.1,
+            "y": 0.1,
+            "value": 13
+          },
+          {
+            "id": "v21",
+            "x": 3.1,
+            "y": 0.1,
+            "value": 21
+          },
+          {
+            "id": "v34",
+            "x": 4.1,
+            "y": 0.1,
+            "value": 34,
+            "order": 0
+          },
+          {
+            "id": "v55",
+            "x": 5.1,
+            "y": 0.1,
+            "value": 55,
+            "order": 1
+          }
+        ],
+        "labels": [
+          {
+            "at": [
+              0.3,
+              -0.15
+            ],
+            "text": "capacity 6",
+            "side": "top"
+          }
+        ],
+        "callout": {
+          "at": "v55",
+          "text": "full",
+          "hot": true
+        }
+      },
+      "code": [
+        4,
+        5
+      ],
+      "counters": [
+        {
+          "label": "Used / capacity",
+          "value": "6 / 6",
+          "hot": true
+        },
+        {
+          "label": "Copies so far",
+          "value": 3
+        }
+      ],
+      "counterNote": "6 appends cost 3 copies in total."
+    }
+  ]
+}
