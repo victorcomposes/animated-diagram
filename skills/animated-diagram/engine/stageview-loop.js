@@ -43,6 +43,7 @@
         if (it.sw) e.p.setAttribute('stroke-width', f2(it.sw));
         if (it.tr) e.p.setAttribute('transform', it.tr);
         e.p.style.opacity = it.op === undefined ? 1 : it.op;
+        if (e.ov) e.ov.style.opacity = (it.op === undefined ? 1 : it.op) * 0.5; // the shade of a cylinder fades with it (a part that grows in or shrinks away)
         if (it.dash) {
           var dl = period * 0.58, gp = period - dl;
           e.p.setAttribute('stroke-dasharray', f2(dl) + ' ' + f2(gp)); e.p.style.display = it.show ? '' : 'none';

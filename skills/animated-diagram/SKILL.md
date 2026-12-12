@@ -823,11 +823,31 @@ A closed circuit in 3D. A source and 2 to 5 more parts stand on one rounded-rect
     "parts": [
       { "id": "bat", "kind": "source", "label": "Battery", "text": "9 V", "drop": { "value": 9, "text": "+9 V" } },
       { "id": "r1", "kind": "resist", "label": "Resistor", "text": "4 ohm", "drop": { "value": 0, "text": "0 V" } },
-      { "id": "lamp", "kind": "lamp", "label": "Lamp", "drop": { "value": 0, "text": "0 V" } },
+      { "id": "lamp", "kind": "lamp", "label": "Lamp", "glow": 0.5, "drop": { "value": 0, "text": "0 V" } },
       { "id": "sw", "kind": "switch", "label": "Switch", "text": "open", "open": true, "drop": { "value": 9, "text": "-9 V" } }
     ],
     "flow": { "rate": 0, "text": "0 A flow" },
     "caption": "An open switch stops the flow in every part."
+  }
+}
+```
+
+- Stage fields: `type` (`"loop"`), `unit`, `parts` (required), `flow` (required), `gauges` and `caption`.
+- `parts` lists 3 to 6 parts in the order round the loop, clockwise on the screen. You give the order only: the engine lays the loop out, places every text clear of the objects and fits the drawing to the stage, a phone included. One part at least must be a `source` or a `pump`: it is the push.
+- A part has `kind` and `label` (required), `id`, `text`, `drop`, `left`, `width`, `open`, `lit` and `glow`. `kind` is `source` (a battery), `resist` (a block with stripes), `lamp` (a glass bulb that glows), `switch` (two posts and a lever), `pump` (a wide cylinder with a dome) or `narrow` (a thin stretch of pipe with a collar at each end).
+- `drop` is `{"value", "text"}`. `value` is a number of 0 or more: how far the push falls across the part. For a `source` or a `pump` it is how far the push rises, and the part must have it. The engine formats no number: write `text` yourself.
+- `left` is the text under the gauge of the part: what is left of the push after the part, for example `"5 V left"`, or `"9 V"` for the source. It is 14 characters or fewer and no word is over 10. The engine formats no number, so you write it. A zero drop never gets a minus sign: the build rejects a text like `"-0 V"`.
+- `width` is a number from 0.2 to 1 (default 1, and 0.4 for `narrow`). The pipe is drawn thinner at the part by that factor.
+- `open` is for a `switch` only. `open: true` lifts the lever. An open switch stops all flow, so the build rejects a step that has `open` and a `flow` rate above 0. `lit` is for a `lamp` only. A lamp glows while the flow runs: set `lit` to change that.
+- `glow` is for a `lamp` only: a number from 0 to 1, how bright the lamp is when it is lit (default 1). You set the number: the engine does not compute a brightness from the flow. The halo grows and the glass fills in with the number, and a move between two steps tweens it. A lamp at 0.25 is still plainly lit, and a lamp at 0.5 is clearly dimmer than a lamp at 1, in both themes. Give the real ratio when it teaches something: two equal bulbs in series each get a quarter of the power of one bulb, so `"glow": 0.25`. A lamp that is not lit (no flow, or `"lit": false`) is dark, whatever `glow` says.
+- `flow` is `{"rate", "text"}`. `rate` is a number of 0 or more. It is the same in every part of a series loop. The marching dashes run round the whole tube at a speed in proportion to `rate` on one scale for the run: the largest `rate` of the run runs at full speed, so 0.5 A runs at half the speed of 1 A. A tiny rate runs at a minimum speed (about an eighth of the full speed), so that it still reads as moving. A rate of 0 stops them. Flow is drawn as dashes, never as moving dots. With reduced motion the dashes stand still. Put the steps that compare two flows in one run, so they share the scale.
+- A part with a drop above 0, and every source and pump, has a gauge column on the floor right next to it, on the outside of the track, with its `left` text directly under the gauge. A part with no drop (a closed switch, a wire) has no gauge and no text: its gauge fades away when the drop is 0 in a step. `"gauges": false` on the stage hides every gauge and its text in that step: use it to show the loop first and bring the gauges in at a later step, where they fade in. The layout reserves the room for them, so the texts do not move. When the gauge text finds no room under its gauge, it stands above it. When two parts stand close, the gauges are moved apart, never drawn on top of each other. The glass frame of a gauge is the full scale of the run. The blue part is the level of the push after the part. A hatched coral step is a drop and a green step is a rise, so the staircase of the gauges goes down by each drop round the loop. The lowest level of the loop is 0. A run shares one gauge scale.
+- The 3D scene uses the isometric projection of the board stage. The labels are flat text. On a wide stage a text stands beside its part or in a column at the side of the loop, with a leader line when it is far. On a phone the texts stand in two rows, above and under the loop, each block joined to its part by a leader line.
+- A run (consecutive `loop` steps with equal `unit`) shares one size, one gauge scale and one flow scale. Parts may join or leave a run: a part is the same part in every step that lists it, matched by `id` (give every part an `id`, a part without one is matched by its `label`). Keep its `kind` the same. Keep the parts that steps share in the same order round the loop. A part that joins grows in on the track and the track lays itself out again, the parts sliding to their new places. A part that leaves shrinks away. Between steps the gauges step to their new levels, the lever moves, the lamp light changes and the dashes change speed. A step may change the numbers, the texts, `open`, `lit`, `glow`, `gauges` and `flow` freely. Do not give a step another `unit` just to change its parts: that starts a new run, with its own scales.
+- Limits: 3 to 6 parts. `label` 16 characters and no word over 12. `text` 16 and no word over 12. `drop` text 10. `flow` text 16. `caption` 90 and no word over 30. `unit` 12.
+- Examples: `examples/stages-loop-series-circuit.json` (one bulb with the gauges hidden, the gauges coming in, a second bulb joining the loop so that both bulbs dim and the dashes halve, the second bulb leaving, and a switch that opens) and `stages-loop-blood.json` (a heart, arteries, narrow capillaries and veins). `stages-loop-stress.json` holds six parts, the longest texts and the thinnest pipe.
+<!-- end stage loop -->
+
 <!-- stage cycle -->
 ### cycle
 
@@ -852,20 +872,6 @@ Phases round a ring, a state machine in 3D. Use it where a system is in one phas
 }
 ```
 
-- Stage fields: `type` (`"loop"`), `unit`, `parts` (required), `flow` (required) and `caption`.
-- `parts` lists 3 to 6 parts in the order round the loop, clockwise on the screen. You give the order only: the engine lays the loop out, places every text clear of the objects and fits the drawing to the stage, a phone included. One part at least must be a `source` or a `pump`: it is the push.
-- A part has `kind` and `label` (required), `id`, `text`, `drop`, `left`, `width`, `open` and `lit`. `kind` is `source` (a battery), `resist` (a block with stripes), `lamp` (a glass bulb that glows), `switch` (two posts and a lever), `pump` (a wide cylinder with a dome) or `narrow` (a thin stretch of pipe with a collar at each end).
-- `drop` is `{"value", "text"}`. `value` is a number of 0 or more: how far the push falls across the part. For a `source` or a `pump` it is how far the push rises, and the part must have it. The engine formats no number: write `text` yourself.
-- `left` is the text under the gauge of the part: what is left of the push after the part, for example `"5 V left"`, or `"9 V"` for the source. It is 14 characters or fewer and no word is over 10. The engine formats no number, so you write it. A zero drop never gets a minus sign: the build rejects a text like `"-0 V"`.
-- `width` is a number from 0.2 to 1 (default 1, and 0.4 for `narrow`). The pipe is drawn thinner at the part by that factor.
-- `open` is for a `switch` only. `open: true` lifts the lever. An open switch stops all flow, so the build rejects a step that has `open` and a `flow` rate above 0. `lit` is for a `lamp` only. A lamp glows while the flow runs: set `lit` to change that.
-- `flow` is `{"rate", "text"}`. `rate` is a number of 0 or more. It is the same in every part of a series loop. The marching dashes run round the whole tube at a speed set by `rate` on one scale for the run. A rate of 0 stops them. Flow is drawn as dashes, never as moving dots. With reduced motion the dashes stand still.
-- A part with a drop above 0, and every source and pump, has a gauge column on the floor right next to it, on the outside of the track, with its `left` text directly under the gauge. A part with no drop (a closed switch, a wire) has no gauge and no text: its gauge fades away when the drop is 0 in a step. When two parts stand close, the gauges are moved apart, never drawn on top of each other. The glass frame of a gauge is the full scale of the run. The blue part is the level of the push after the part. A hatched coral step is a drop and a green step is a rise, so the staircase of the gauges goes down by each drop round the loop. The lowest level of the loop is 0. A run shares one gauge scale.
-- The 3D scene uses the isometric projection of the board stage. The labels are flat text. On a wide stage a text stands beside its part or in a column at the side of the loop, with a leader line when it is far. On a phone the texts stand in two rows, above and under the loop, each block joined to its part by a leader line.
-- A run (consecutive `loop` steps with equal `unit`) shares one geometry: keep the parts, their ids and their kinds equal in every step, and change the numbers, the texts, `open`, `lit` and `flow`. The gauges step to their new levels, the lever moves, the lamp glow fades and the dashes change speed.
-- Limits: 3 to 6 parts. `label` 16 characters and no word over 12. `text` 16 and no word over 12. `drop` text 10. `flow` text 16. `caption` 90 and no word over 30. `unit` 12.
-- Examples: `examples/stages-loop-series-circuit.json` (a battery, two resistors, a lamp and a switch that opens in the last step) and `stages-loop-blood.json` (a heart, arteries, narrow capillaries and veins). `stages-loop-stress.json` holds six parts, the longest texts and the thinnest pipe.
-<!-- end stage loop -->
 - Fields: `type` (`"cycle"`), `unit`, `phases` (required), `at` (required), `via`, `lap`, `exits`, `took`, `refused`, `detail` and `caption`.
 - A phase has `label` (required), `id` (default the label), `note` and `tone` (`info`, `ok`, `error`, `warn`, `muted`, a tint of the pad). The engine places 2 to 8 phases evenly on the ring, the first at the top, and the order of the list is the order round the ring, clockwise.
 - `at` is the id of the phase the system is in. `via` is the event on the arc just taken. The arc into `at` lights and the event stands on it as a pill. Without `via` the step shows no event.
@@ -999,7 +1005,11 @@ Run `node $SK/build.mjs --icon-sheet icons.html` to see every icon in all four s
 | `no part pushes the flow` or `"parts" has 2 parts` (loop) | Give the loop 3 to 6 parts, and one of them the kind `source` (a battery) or `pump` (a heart). |
 | `Never print a minus sign for a zero drop` | A drop of 0 has no sign. Write `"0 V"` or remove the `text`. A part with a drop of 0 has no gauge. |
 | `a switch is open, so nothing flows round the loop` | Set `"flow": {"rate": 0}` in that step, or remove `"open": true` from the switch. |
-| `"open" is only for a part of kind "switch"` or `"lit" is only for a part of kind "lamp"` | Remove the field, or change the `kind` of the part. |
+| `"open" is only for a part of kind "switch"`, `"lit" is only for a part of kind "lamp"` or `"glow" is only for a part of kind "lamp"` | Remove the field, or change the `kind` of the part. |
+| `"glow" is 2. Use a number from 0 to 1` or `"glow" must be a number` | `glow` is how bright a lamp is: 0 is dark and 1 is full. Write a number such as `0.25` with no quotes. |
+| `"gauges" must be true or false` | Write `"gauges": false` to hide the gauges in that step, or remove the field to show them. |
+| `part "x" has the kind "resist", but in step N it has the kind "lamp"` (loop) | A part keeps its kind in a run. Give the new part its own `id`, or restore the kind. |
+| `part "x" comes after "y", but in an earlier step it comes before` (loop) | Parts that two steps share must come in the same order round the loop in both. Reorder the parts of that step. New parts may stand anywhere. |
 | `"min" must be below "max"` or `"level": "value" is N, below "min"` (tank) | `min` is the empty tank and `max` is the rim. Keep `min` below `max` and every `level`, `mark` and `reset` from `min` up. A level above `max` is allowed and spills. |
 | `tank "x" fires, but it has no "reset"` | Add `"reset": {"value": 10, "text": "10 mV"}` to the tank that `fire` names. |
 | `"feeds" is "c", but a tank can only feed the next tank` or `feeds "b" but has no "out" pipe` | Put the fed tank right after the feeding tank, and give the feeding tank an `out` pipe. |

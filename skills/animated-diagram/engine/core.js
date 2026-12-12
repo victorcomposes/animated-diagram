@@ -865,6 +865,15 @@
         if (Array.isArray(s.focus)) s.focus.forEach(function (id) { chk(id, w + ', focus'); });
       });
     }
+    if (LOOPM && Array.isArray(data.steps)) { // hook loop: the steps of one run are checked together (a part keeps its kind, and the parts steps share keep their order)
+      var lrun = [], lunit = null;
+      var lflush = function () { if (lrun.length > 1) LOOPM.checkRun(lrun, { err: err }); lrun = []; };
+      data.steps.forEach(function (s, si) {
+        if (isObj(s) && isObj(s.stage) && s.stage.type === 'loop') { var un = s.stage.unit === undefined ? '' : s.stage.unit; if (lrun.length && un !== lunit) lflush(); lunit = un; lrun.push({ st: s.stage, w: 'step ' + (si + 1) }); }
+        else lflush();
+      });
+      lflush();
+    }
     if (layout === 'network' && sideSeen) notes.push('note (no action needed): "code", "counters", "memory" and "guess" in a step show only in the lesson layout. This page does not show them.');
     if (data.summary !== undefined) {
       if (!isObj(data.summary)) err('root: "summary" must be an object {"title", "body", "rows"}.');

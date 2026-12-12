@@ -1,5 +1,6 @@
 /* animated-diagram stage "loop": a closed circuit in 3D. A source and 2 to 5 more parts stand on one rounded-rectangle loop on an isometric floor. In a series loop the flow is the same
- * everywhere, and the push drops across each part. Marching dashes run round the whole loop at a speed set by the rate, and a gauge column beside each part steps down by its drop.
+ * everywhere, and the push drops across each part. Marching dashes run round the whole loop at a speed in proportion to the rate (on one scale for the run), and a gauge column beside each part steps down by its drop.
+ * A lamp glows by its own "glow" (0 to 1). Parts may join or leave inside one run, matched by id: a new part grows in on the track and the track lays itself out again. A step may hide the gauges.
  * Pure (no DOM), shared by build.mjs, selftest.mjs and the browser. The author gives the order of the parts only: the engine lays the loop out, places every text clear of the objects,
  * and fits the whole drawing to the stage (a phone included). The engine formats no number: a drop and a flow are a number plus a text.
  * The projection is the isometric projection of the board stage: P(x, y, z) = [(x - y) * u * .866, (x + y) * u * .5 - z * u]. Labels stay flat above and beside the objects. */
@@ -11,14 +12,14 @@
   var LIM = { parts: 6, label: 16, lword: 12, text: 16, tword: 12, drop: 10, left: 14, lefword: 10, flow: 16, caption: 90, cword: 30, unit: 12, id: 24, max: 1e12 };
   var KINDS = ['source', 'resist', 'lamp', 'switch', 'pump', 'narrow'], PUSH = { source: 1, pump: 1 };
   var KEYS = {
-    loop: ['type', 'unit', 'parts', 'flow', 'caption'],
-    looppart: ['id', 'kind', 'label', 'text', 'drop', 'left', 'width', 'open', 'lit'],
+    loop: ['type', 'unit', 'parts', 'flow', 'gauges', 'caption'],
+    looppart: ['id', 'kind', 'label', 'text', 'drop', 'left', 'width', 'open', 'lit', 'glow'],
     loopflow: ['rate', 'text'],
     loopdrop: ['value', 'text']
   };
   var ALIAS = {
-    loop: { kind: 'type', units: 'unit', components: 'parts', elements: 'parts', items: 'parts', circuit: 'parts', current: 'flow', flowrate: 'flow', note: 'caption', footnote: 'caption', text: 'caption' },
-    looppart: { name: 'label', title: 'label', key: 'id', type: 'kind', shape: 'kind', description: 'text', detail: 'text', remaining: 'left', after: 'left', leftover: 'left', fall: 'drop', voltage: 'drop', push: 'drop', pressure: 'drop', thickness: 'width', size: 'width', closed: 'open', state: 'open', on: 'lit', glowing: 'lit' },
+    loop: { kind: 'type', units: 'unit', components: 'parts', elements: 'parts', items: 'parts', circuit: 'parts', current: 'flow', flowrate: 'flow', gauge: 'gauges', meters: 'gauges', dials: 'gauges', showgauges: 'gauges', note: 'caption', footnote: 'caption', text: 'caption' },
+    looppart: { name: 'label', title: 'label', key: 'id', type: 'kind', shape: 'kind', description: 'text', detail: 'text', remaining: 'left', after: 'left', leftover: 'left', fall: 'drop', voltage: 'drop', push: 'drop', pressure: 'drop', thickness: 'width', size: 'width', closed: 'open', state: 'open', on: 'lit', glowing: 'lit', brightness: 'glow', intensity: 'glow' },
     loopflow: { value: 'rate', amount: 'rate', speed: 'rate', current: 'rate', shown: 'text', label: 'text' },
     loopdrop: { number: 'value', amount: 'value', size: 'value', shown: 'text', label: 'text' }
   };
@@ -91,6 +92,10 @@
           if (typeof p.lit !== 'boolean') err(pw + ': "lit" must be true or false, got ' + name(p.lit) + '.');
           else if (p.kind !== 'lamp') err(pw + ': "lit" is only for a part of kind "lamp", but this part is "' + p.kind + '". Remove "lit".');
         }
+        if (p.glow !== undefined) {
+          var gl = num(p, 'glow', pw, 'looppart', false, 'how bright the lamp glows, 0 (dark) to 1 (full)', 0.5, 0, 1);
+          if (gl !== undefined && p.kind !== 'lamp') err(pw + ': "glow" is only for a part of kind "lamp", but this part is "' + p.kind + '". Remove "glow".');
+        }
       });
       if (P.length >= 3 && kinds.length === P.length && !kinds.some(function (k) { return PUSH[k]; })) err(sw + ': no part pushes the flow. Give one part the kind "source" (a battery) or "pump" (a heart): without it nothing moves round the loop.');
     }
@@ -105,22 +110,59 @@
       words(F.text, sw + ', flow', 'text', LIM.tword);
       if (r !== undefined && r > 0 && anyOpen) err(sw + ': a switch is open, so nothing flows round the loop. Set "flow": {"rate": 0}, or close the switch.');
     }
+    if (st.gauges !== undefined && typeof st.gauges !== 'boolean') err(sw + ': "gauges" must be true or false, got ' + name(st.gauges) + '.' + (st.gauges === 'true' || st.gauges === 'false' ? ' Remove the quotes.' : ' Write "gauges": false to hide the gauges in this step.'));
     h.str(st, 'caption', sw, { max: LIM.caption });
     words(st.caption, sw, 'caption', LIM.cword);
     return ids;
   }
+  // The steps of one run (consecutive loop steps with equal units), checked together: a part is the same part in every step it is listed in (same id, same kind),
+  // and the parts that two steps share come in the same order round the loop. Parts may join or leave from step to step. steps: [{ st, w }], w is "step N".
+  function partIdOf(p) { return p && typeof p === 'object' && !Array.isArray(p) ? (typeof p.id === 'string' && p.id ? p.id : typeof p.label === 'string' && p.label ? p.label : null) : null; }
+  function checkRun(steps, h) {
+    var order = [], kind = Object.create(null);
+    steps.forEach(function (x) {
+      var P = x.st && Array.isArray(x.st.parts) ? x.st.parts : null, ids = [], bad = false, last = -1, lastId = null;
+      if (!P) return;
+      P.forEach(function (p) {
+        var id = partIdOf(p); if (id === null) return;
+        ids.push(id);
+        var k = typeof p.kind === 'string' ? p.kind : null;
+        if (k && kind[id] && kind[id].kind !== k) h.err(x.w + ': part "' + id + '" has the kind "' + k + '", but in ' + kind[id].w + ' it has the kind "' + kind[id].kind + '". A part keeps its kind in a run. Give the new part its own "id".');
+        else if (k && !kind[id]) kind[id] = { kind: k, w: x.w };
+        if (order.indexOf(id) >= 0) {
+          var at = order.indexOf(id);
+          if (!bad && at < last) { bad = true; h.err(x.w + ': part "' + id + '" comes after "' + lastId + '", but in an earlier step it comes before. Keep the parts that steps share in the same order round the loop.'); }
+          if (at > last) { last = at; lastId = id; }
+        }
+      });
+      // a part that no step has had yet is put after the part before it in this step, so later steps are compared with one order
+      var prevAt = -1;
+      ids.forEach(function (id) {
+        var at = order.indexOf(id);
+        if (at < 0) { order.splice(prevAt + 1, 0, id); at = prevAt + 1; }
+        prevAt = at;
+      });
+    });
+  }
   function numText(v) { return String(+Number(v).toPrecision(8)); }
   function norm(st) {
+    var gaugesOn = st.gauges !== false;
     var parts = (Array.isArray(st.parts) ? st.parts : []).filter(function (p) { return p && typeof p === 'object'; }).map(function (p) {
       var d = p.drop && typeof p.drop === 'object' && typeof p.drop.value === 'number' ? { value: Math.max(0, p.drop.value), text: p.drop.text !== undefined ? p.drop.text : numText(p.drop.value) } : { value: 0, text: '' };
       var kind = KINDS.indexOf(p.kind) >= 0 ? p.kind : 'resist';
-      return { id: p.id || p.label, kind: kind, label: p.label || '', text: p.text || '', left: p.left || '', gauge: !!PUSH[kind] || d.value > 0, drop: d, width: typeof p.width === 'number' ? p.width : kind === 'narrow' ? 0.4 : 1, open: p.open === true, lit: p.lit };
+      return { id: p.id || p.label, kind: kind, label: p.label || '', text: p.text || '', left: p.left || '', gauge: gaugesOn && (!!PUSH[kind] || d.value > 0), drop: d, width: typeof p.width === 'number' ? p.width : kind === 'narrow' ? 0.4 : 1, open: p.open === true, lit: p.lit, glow: typeof p.glow === 'number' && isFinite(p.glow) ? clamp01(p.glow) : 1 };
     });
     var f = st.flow && typeof st.flow === 'object' && typeof st.flow.rate === 'number' ? { rate: Math.max(0, st.flow.rate), text: st.flow.text !== undefined ? st.flow.text : numText(st.flow.rate) } : { rate: 0, text: '' };
     var anyOpen = parts.some(function (p) { return p.kind === 'switch' && p.open; });
     parts.forEach(function (p) { if (p.kind === 'lamp') p.lit = p.lit === undefined ? (f.rate > 0 && !anyOpen) : p.lit === true; });
-    return { parts: parts, flow: f, flowing: f.rate > 0 && !anyOpen, caption: st.caption || '' };
+    return { parts: parts, flow: f, flowing: f.rate > 0 && !anyOpen, gauges: gaugesOn, caption: st.caption || '' };
   }
+  // How bright a lamp looks at a brightness b (0 dark, 1 full): the size of the halo, the opacity of the halo and the opacity of the lit glass. The glass follows a curve
+  // that rises fast, so a lamp at 0.25 is still plainly lit, and the halo grows with b, so a dim lamp is smaller and fainter than a full one.
+  function lampLight(b) { b = clamp01(b); return { rad: 1 + 0.7 * b, halo: 0.6 * b, fill: Math.pow(b, 0.5) }; }
+  // The speed of the dashes in px per second: in proportion to the flow on the scale of the run (the largest flow of the run runs at DASH_MAX), never below DASH_MIN while anything flows, and 0 when nothing flows.
+  var DASH_MAX = 100, DASH_MIN = 12;
+  function dashSpeed(rate, maxRate) { return rate > 1e-9 && maxRate > 0 ? Math.round(Math.max(DASH_MIN, DASH_MAX * Math.min(1, rate / maxRate))) : 0; }
 
   /* ---------- small helpers ---------- */
   // shortcut: eighth copy of wrap and pt (stage-path.js, stage-scales.js, stage-pull.js, stage-timeline.js, stage-tally.js, stage-subset.js, stage-tank.js), merge when the stage files share a helper module
@@ -184,7 +226,7 @@
       return { side: 'M' + f1(b[0] - rx) + ' ' + f1(b[1]) + 'V' + f1(a[1]) + 'A' + f1(rx) + ' ' + f1(ry) + ' 0 0 0 ' + f1(a[0] + rx) + ' ' + f1(a[1]) + 'V' + f1(b[1]) + 'A' + f1(rx) + ' ' + f1(ry) + ' 0 0 1 ' + f1(b[0] - rx) + ' ' + f1(b[1]) + 'Z', top: ell(cx, cy, z1, r).d,
         pts: [[a[0] - rx, a[1] + ry], [a[0] + rx, a[1] + ry], [b[0] - rx, b[1] - ry], [b[0] + rx, b[1] - ry]] };
     }
-    return { P: P, poly: poly, box: box, ell: ell, cyl: cyl, u: u };
+    return { P: P, poly: poly, box: box, ell: ell, cyl: cyl, u: u, ox: ox, oy: oy };
   }
 
   /* ---------- the parts, drawn in 3D ---------- */
@@ -206,10 +248,10 @@
       add('l', 'lp-bl', b.l); add('r', 'lp-br', b.r); add('t', 'lp-bt', b.t);
       [-0.2, 0, 0.2].forEach(function (o, i) { var s = S.box(x + o - 0.05, y - 0.36, 0, x + o + 0.05, y + 0.36, 0.52); add('s' + i + 'l', 'lp-sl', s.l); add('s' + i + 'r', 'lp-sr', s.r); add('s' + i + 't', 'lp-st', s.t); });
       pts = b.pts.concat([P(x - 0.34, y + 0.36, 0.52), P(x + 0.34, y - 0.36, 0.52)]);
-    } else if (p.kind === 'lamp') { // a glass bulb on a base. The glow is a halo that fades with the state.
-      var bs = S.cyl(x, y, 0.22, 0, 0.2), bc = P(x, y, 0.62), r0 = 0.3 * u * 1.1;
+    } else if (p.kind === 'lamp') { // a glass bulb on a base. The glow is a halo that grows and fades with the brightness of the lamp.
+      var bs = S.cyl(x, y, 0.22, 0, 0.2), bc = P(x, y, 0.62), r0 = 0.3 * u * 1.1, lb = lampLight(st && st.glow !== undefined ? st.glow : p.lit ? p.glow : 0);
       add('base', 'lp-bd', bs.side); add('bast', 'lp-bt', bs.top);
-      add('halo', 'lp-halo', circle(bc[0], bc[1], r0 * 1.7), { glow: 1 });
+      add('halo', 'lp-halo', circle(bc[0], bc[1], r0 * lb.rad), { glow: 1 });
       add('bulb', 'lp-bulb', circle(bc[0], bc[1], r0)); add('lit', 'lp-lit', circle(bc[0], bc[1], r0), { glow: 2 });
       add('fil', 'lp-fil', 'M' + f1(bc[0] - r0 * 0.4) + ' ' + f1(bc[1] + r0 * 0.3) + 'L' + f1(bc[0] - r0 * 0.15) + ' ' + f1(bc[1] - r0 * 0.2) + 'L' + f1(bc[0] + r0 * 0.15) + ' ' + f1(bc[1] + r0 * 0.3) + 'L' + f1(bc[0] + r0 * 0.4) + ' ' + f1(bc[1] - r0 * 0.2));
       pts = bs.pts.concat([[bc[0] - r0 * 1.7, bc[1] - r0 * 1.7], [bc[0] + r0 * 1.7, bc[1] + r0 * 1.7]]);
@@ -249,16 +291,26 @@
   }
   function bboxOf(pts) { var b = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 }; pts.forEach(function (p) { b.x0 = Math.min(b.x0, p[0]); b.y0 = Math.min(b.y0, p[1]); b.x1 = Math.max(b.x1, p[0]); b.y1 = Math.max(b.y1, p[1]); }); return b; }
   function pad(b, g) { return { x0: b.x0 - g, y0: b.y0 - g, x1: b.x1 + g, y1: b.y1 + g }; }
-  // The parts of a run in order. Every step of a run lists the same parts: the geometry comes from the first step, the text sizes from all of them.
+  // The parts of a group of steps in order. The steps of one group list the same part ids: the geometry comes from the first step, the text sizes from all of them.
+  // A run is cut into groups of steps by their part ids (a part that joins or leaves starts a new group), and every group has its own layout on the size and the scales of the run.
   function partsOf(M, run) { return M.steps[run.from].sn.parts; }
+  function groupsOf(M, run) {
+    var gs = [], by = Object.create(null), scale = 0, maxRate = 0, si;
+    for (si = run.from; si <= run.to; si++) {
+      var sn = M.steps[si].sn, sig = sn.parts.map(function (p) { return p.id; }).join('\u0001');
+      maxRate = Math.max(maxRate, sn.flow.rate); levels(sn.parts).forEach(function (q) { scale = Math.max(scale, q.before, q.after); });
+      if (!by[sig]) { by[sig] = { list: [], M: { steps: [] } }; gs.push(by[sig]); }
+      by[sig].list.push(si); by[sig].M.steps.push(M.steps[si]);
+    }
+    gs.forEach(function (g) { g.run = { from: 0, to: g.list.length - 1, scale: scale, maxRate: maxRate }; });
+    return gs;
+  }
   function build(M, run, o, scr, ms, u, ox, oy, narrow, Wmax, cols) {
     var G = { bad: [], u: u }, S = scene(u, ox, oy), parts = partsOf(M, run), n = parts.length, si, i, pxN = scr.name, pxT = scr.pill, lhN = lhOf(pxN), lhT = lhOf(pxT);
-    G.n = n; G.S = S; G.lhN = lhN; G.lhT = lhT; G.pxN = pxN; G.pxT = pxT;
-    for (si = run.from; si <= run.to; si++) if (M.steps[si].sn.parts.length !== n || M.steps[si].sn.parts.some(function (p, k) { return p.id !== parts[k].id || p.kind !== parts[k].kind; })) G.bad.push('step ' + (si + 1) + ' lists other parts than the first step of the run. Keep the parts, their ids and their kinds equal in a run');
-    // the scale of the gauges and the largest flow, over the run
-    var scale = 0, maxRate = 0;
-    for (si = run.from; si <= run.to; si++) { var sn = M.steps[si].sn; maxRate = Math.max(maxRate, sn.flow.rate); var lv = levels(sn.parts); lv.forEach(function (q) { scale = Math.max(scale, q.before, q.after); }); }
-    G.scale = scale; G.maxRate = maxRate;
+    G.n = n; G.S = S; G.partIds = parts.map(function (p) { return p.id; }); G.lhN = lhN; G.lhT = lhT; G.pxN = pxN; G.pxT = pxT;
+    for (si = run.from; si <= run.to; si++) if (M.steps[si].sn.parts.length !== n || M.steps[si].sn.parts.some(function (p, k) { return p.id !== parts[k].id || p.kind !== parts[k].kind; })) G.bad.push('a part has another kind in one step of the run than in another. Keep the kind of a part equal in a run');
+    // the scale of the gauges and the largest flow, over the whole run (groupsOf)
+    G.scale = run.scale; G.maxRate = run.maxRate;
     // the tube: its screen length, the wide and the narrow stretches
     G.wt = clamp(Math.round(u * 0.3), 9, 28);
     var L = PATH.len, spacing = L / n, spans = [];
@@ -306,8 +358,8 @@
       for (i = 0; i < cand.length && !found; i++) {
         var gx = c.x + cand[i][0], gy = c.y + cand[i][1], g = drawGauge(S, gx, gy, 1, 1, 1), gb = bboxOf(g.pts), bb = pad(gb, 3), cx0 = (gb.x0 + gb.x1) / 2;
         if (!clear(bb, null)) continue;
-        [0, 14, 28].forEach(function (lo) { // the text stands right under the gauge; when a neighbour is in the way it steps down a little
-          var lx = Math.max(ox - Wmax / 2 + 3, Math.min(ox + Wmax / 2 - 3 - lw, cx0 - lw / 2)), lab = ll.n ? { x0: lx, x1: lx + lw, y0: gb.y1 + 4 + lo, y1: gb.y1 + 4 + lo + lh } : null; // under the gauge, kept inside the stage width
+        [0, 14, 28, -1, -2].forEach(function (lo) { // the text stands right under the gauge; when a neighbour is in the way it steps down a little, and when there is no room under the gauge it stands above it
+          var lx = Math.max(ox - Wmax / 2 + 3, Math.min(ox + Wmax / 2 - 3 - lw, cx0 - lw / 2)), top = lo >= 0 ? gb.y1 + 4 + lo : gb.y0 - 3 - lh + (lo + 1) * 14, lab = ll.n ? { x0: lx, x1: lx + lw, y0: top, y1: top + lh } : null; // kept inside the stage width
           if (!found && (!lab || clear(lab, null))) found = { x: gx, y: gy, bb: bb, lab: lab, off: Math.hypot(cand[i][0], cand[i][1]) };
         });
       }
@@ -484,33 +536,49 @@
     return texts;
   }
   var MOVE_MS = 1400;
-  // The state of the drawing at the end of a step.
+  // The state of the drawing at the end of a step: the rate and one entry for each part. An entry carries what moves from step to step: the place of the part on the track (the arc length f),
+  // the place of its gauge, the two levels, the lever, the brightness of a lamp, the opacity of the gauge (g) and how far the part has grown in (s, 1 when it stands in full).
   function stateOf(sn, G) {
     var lv = levels(sn.parts);
-    return { parts: sn.parts.map(function (p, k) { return { before: lv[k].before, after: lv[k].after, open: p.open ? 1 : 0, lit: p.lit ? 1 : 0, g: p.gauge ? 1 : 0 }; }), rate: sn.flowing ? sn.flow.rate : 0 };
+    return { parts: sn.parts.map(function (p, k) { var ga = G.gauges[k]; return { id: p.id, kind: p.kind, width: p.width, f: G.cen[k].f, gx: ga ? ga.x : null, gy: ga ? ga.y : null, before: lv[k].before, after: lv[k].after, open: p.open ? 1 : 0, glow: p.lit ? p.glow : 0, g: p.gauge ? 1 : 0, s: 1 }; }), rate: sn.flowing ? sn.flow.rate : 0 };
   }
-  // The 3D drawing for a state: the tube, then the gauges and the parts in the order of their depth on the floor.
+  // A part drawn at a growth s: the same drawing on a smaller scale that keeps the floor point of the part where it is.
+  function partScene(S, x, y, s) {
+    if (s >= 0.999) return S;
+    var k = Math.max(0.02, s), u = S.u * k;
+    return scene(u, S.ox + (x - y) * (S.u - u) * SQ, S.oy + (x + y) * (S.u - u) * 0.5);
+  }
+  function leaderItems(G, byId, key, op) {
+    var out = [];
+    (G.gleaders || []).forEach(function (ld, i) { var e = byId[G.partIds[ld.k]], gv = e ? e.g : 0; if (gv * op > 0.01) out.push({ key: key + 'g' + i, cls: 'lp-ld', d: 'M' + f1(ld.x0) + ' ' + f1(ld.y0) + 'L' + f1(ld.x1) + ' ' + f1(ld.y1), op: gv * op }); });
+    (G.leaders || []).forEach(function (ld, i) { if (op > 0.01) out.push({ key: key + i, cls: 'lp-ld', d: 'M' + f1(ld.x0) + ' ' + f1(ld.y0) + 'L' + f1(ld.x1) + ' ' + f1(ld.y1), op: op }); });
+    return out;
+  }
+  // The 3D drawing for a state: the tube, then the gauges and the parts in the order of their depth on the floor. st.ldOp and st.ghost fade the leader lines of two layouts in and out.
   function drawAll(L, st, op) {
-    var G = L.G, S = G.S, items = [], k, p, parts = L.sn.parts, drawables = [];
+    var G = L.G, S = G.S, items = [], drawables = [], byId = Object.create(null);
     // the tube: segments of the wide pipe and thin stretches at the parts that are thinner
-    var segs = tubeSegments(G, parts);
+    var segs = tubeSegments(G, L.sn.parts);
     segs.forEach(function (sg, i) {
       items.push({ key: 'tw' + i, cls: 'lp-tw', d: sg.d, sw: sg.w + 5 }, { key: 'tb' + i, cls: 'lp-tb', d: sg.d, sw: sg.w }, { key: 'th' + i, cls: 'lp-th', d: sg.d, sw: Math.max(1.4, sg.w * 0.26), tr: 'translate(' + f1(-sg.w * 0.18) + ' ' + f1(-sg.w * 0.2) + ')' });
       items.push({ key: 'td' + i, cls: 'lp-td', d: sg.d, sw: Math.max(2.2, sg.w * 0.5), dash: { s0: sg.s0 }, show: st.rate > 0 });
     });
-    parts.forEach(function (q, i) {
-      var c = G.cen[i], d = drawPart(S, q, c.x, c.y, c.tx, c.ty, { open: st.parts[i].open });
-      drawables.push({ depth: c.x + c.y, id: 'o' + i, items: d.items, glow: st.parts[i].lit });
-      var ga = G.gauges[i];
-      if (ga && st.parts[i].g > 0.01) { var g = drawGauge(S, ga.x, ga.y, G.scale, st.parts[i].before, st.parts[i].after); drawables.push({ depth: ga.x + ga.y + 0.01, id: 'g' + i, items: g.items, opAll: st.parts[i].g }); }
+    st.parts.forEach(function (q) {
+      byId[q.id] = q;
+      var c = at(q.f), s = q.s, Sp = partScene(S, c.x, c.y, s);
+      if (s > 0.03) { var d = drawPart(Sp, q, c.x, c.y, c.tx, c.ty, { open: q.open, glow: q.glow }); drawables.push({ depth: c.x + c.y, id: 'o' + q.id, items: d.items, glow: q.glow, opAll: s < 0.999 ? s : undefined }); }
+      if (q.gx !== null && q.g > 0.01) { var g = drawGauge(S, q.gx, q.gy, G.scale, q.before, q.after); drawables.push({ depth: q.gx + q.gy + 0.01, id: 'g' + q.id, items: g.items, opAll: q.g }); }
+    });
+    drawables.sort(function (a, b) { return a.depth - b.depth; });
+    drawables.forEach(function (dw) {
+      var lt = lampLight(dw.glow || 0), mul = dw.opAll === undefined ? 1 : dw.opAll;
+      dw.items.forEach(function (it) { var o = { key: dw.id + ':' + it.k, cls: it.cls, d: it.d }; if (it.glow) o.op = (it.glow === 1 ? lt.halo : lt.fill) * mul; else if (dw.opAll !== undefined) o.op = dw.opAll; items.push(o); });
     });
     // a narrow part: a collar at each end of the thin stretch
-    drawables.sort(function (a, b) { return a.depth - b.depth; });
-    drawables.forEach(function (dw) { dw.items.forEach(function (it) { var o = { key: dw.id + ':' + it.k, cls: it.cls, d: it.d }; if (it.glow) o.op = it.glow === 1 ? dw.glow * 0.5 : dw.glow; else if (dw.opAll !== undefined) o.op = dw.opAll; items.push(o); }); });
-    parts.forEach(function (q, i) { if (q.kind === 'narrow') { var c = G.cen[i]; [-0.5, 0.5].forEach(function (s, j) { var a = S.P(c.x + c.tx * s, c.y + c.ty * s, 0.12), w = Math.max(3, G.wt * q.width); items.push({ key: 'col' + i + j, cls: 'lp-col', d: circle(a[0], a[1], w * 0.62 + 2.5) }); }); } });
-    (G.gleaders || []).forEach(function (ld, i) { var gv = st.parts[ld.k].g; if (gv > 0.01) items.push({ key: 'gld' + i, cls: 'lp-ld', d: 'M' + f1(ld.x0) + ' ' + f1(ld.y0) + 'L' + f1(ld.x1) + ' ' + f1(ld.y1), op: gv }); });
-    (G.leaders || []).forEach(function (ld, i) { items.push({ key: 'ld' + i, cls: 'lp-ld', d: 'M' + f1(ld.x0) + ' ' + f1(ld.y0) + 'L' + f1(ld.x1) + ' ' + f1(ld.y1) }); });
-    return { op: op, items: items, speed: st.rate > 0 && G.maxRate > 0 ? Math.round(20 + 80 * clamp01(st.rate / G.maxRate)) : 0, period: G.period };
+    st.parts.forEach(function (q) { if (q.kind === 'narrow' && q.s > 0.03) { var c = at(q.f); [-0.5, 0.5].forEach(function (s, j) { var a = S.P(c.x + c.tx * s, c.y + c.ty * s, 0.12), w = Math.max(3, G.wt * q.width); items.push({ key: 'col' + q.id + j, cls: 'lp-col', d: circle(a[0], a[1], w * 0.62 + 2.5), op: q.s < 0.999 ? q.s : undefined }); }); } });
+    leaderItems(G, byId, 'ld', st.ldOp === undefined ? 1 : st.ldOp).forEach(function (it) { items.push(it); });
+    if (st.ghost) leaderItems(st.ghost.G, byId, 'lo', st.ghost.op).forEach(function (it) { items.push(it); });
+    return { op: op, items: items, speed: dashSpeed(st.rate, G.maxRate), period: G.period };
   }
   // The tube cut into stretches: the pipe is as wide as the loop, and thinner at a part that has a width below 1.
   function tubeSegments(G, parts) {
@@ -559,17 +627,22 @@
     return res.res;
   }
   function place(M, run, o, scr, ms, area, W, u, narrow, ti, cols) {
-    // pass 1 at the origin measures the drawing, pass 2 shifts it to the middle of the stage
-    var G1 = build(M, run, o, scr, ms, u, 0, 0, narrow, W, cols), b1 = G1.bounds, wDraw = b1.x1 - b1.x0, hDraw = b1.y1 - b1.y0, capH = 0, hasCap = false, si;
-    var lhT = G1.lhT, capLines = 0, caps = [];
+    // pass 1 at the origin measures the drawing of each group of steps (steps with the same parts), pass 2 shifts all of them by the same amount to the middle of the stage
+    var groups = groupsOf(M, run), grp = Object.create(null), si, b1 = null;
+    groups.forEach(function (g) { g.list.forEach(function (s2) { grp[s2] = g; }); g.G1 = build(g.M, g.run, o, scr, ms, u, 0, 0, narrow, W, cols); var b = g.G1.bounds; b1 = b1 ? { x0: Math.min(b1.x0, b.x0), y0: Math.min(b1.y0, b.y0), x1: Math.max(b1.x1, b.x1), y1: Math.max(b1.y1, b.y1) } : b; });
+    var wDraw = b1.x1 - b1.x0, hDraw = b1.y1 - b1.y0, capH = 0, hasCap = false;
+    var lhT = groups[0].G1.lhT, capLines = 0, caps = [];
     for (si = run.from; si <= run.to; si++) { var cp = M.steps[si].sn.caption; if (cp) { hasCap = true; var cl = wrap(cp, W, 3, function (t) { return ms(t, scr.pill, 'monoB'); }); capLines = Math.max(capLines, cl ? cl.length : 1); } }
     var avail = area.y1 - area.y0, tall = o.H > 1e5, capOn = hasCap && (tall || hDraw + 12 + capLines * lhT + 4 <= avail), usedH = Math.ceil(hDraw + (capOn ? 12 + capLines * lhT : 0) + 4);
     var dy = o.screen === 'phone' || tall ? 0 : Math.max(0, Math.floor((avail - usedH) * 0.45)); if (!isFinite(dy)) dy = 0;
-    var ox = area.x0 + (W - wDraw) / 2 - b1.x0, oy = area.y0 + dy - b1.y0 + 2;
-    var G = build(M, run, o, scr, ms, u, ox, oy, narrow, W, cols), res = { mode: narrow ? 'tall' : 'wide', layouts: {} }, ok = wDraw <= W + 0.5 && (tall || usedH <= avail + 0.5);
-    G.tubeBoxes = []; var hw = G.wt / 2 + 3; G.samples.forEach(function (q, j) { if (j % 3 === 0) G.tubeBoxes.push({ x0: q.x - hw, x1: q.x + hw, y0: q.y - hw, y1: q.y + hw }); });
+    var ox = area.x0 + (W - wDraw) / 2 - b1.x0, oy = area.y0 + dy - b1.y0 + 2, res = { mode: narrow ? 'tall' : 'wide', layouts: {} }, ok = wDraw <= W + 0.5 && (tall || usedH <= avail + 0.5), capBase = -1e9;
+    groups.forEach(function (g) {
+      g.G = build(g.M, g.run, o, scr, ms, u, ox, oy, narrow, W, cols);
+      g.G.tubeBoxes = []; var hw = g.G.wt / 2 + 3; g.G.samples.forEach(function (q, j) { if (j % 3 === 0) g.G.tubeBoxes.push({ x0: q.x - hw, x1: q.x + hw, y0: q.y - hw, y1: q.y + hw }); });
+      capBase = Math.max(capBase, g.G.bounds.y1);
+    });
     for (si = run.from; si <= run.to; si++) {
-      var sn = M.steps[si].sn, texts = blockTexts(sn, G, ms), dropped = [], capTop = G.bounds.y1 + 10;
+      var G = grp[si].G, sn = M.steps[si].sn, texts = blockTexts(sn, G, ms), dropped = [], capTop = capBase + 10;
       if (sn.caption) {
         var cl2 = capOn ? wrap(sn.caption, W, 3, function (t) { return ms(t, scr.pill, 'monoB'); }) : null;
         if (!cl2) dropped.push({ kind: 'caption', row: 'Caption', text: sn.caption });
@@ -598,16 +671,34 @@
     return { kind: 'loop', bars: [], lines: [], texts: L.texts.map(function (t) { return textFrame(t, 1); }), g: drawAll(L, L.state, 1) };
   }
   function scaleOp(f, k) { return { kind: 'loop', bars: [], lines: [], texts: f.texts.map(function (t) { return Object.assign({}, t, { op: (t.op === undefined ? 1 : t.op) * k }); }), g: f.g && Object.assign({}, f.g, { op: k }) }; }
-  // The frame between layout a (the step before in the same run, or null) and layout b: the gauges step to their new levels, the lamps light, the lever moves and the dashes change speed.
+  // The state between the end state of a and the end state of b at the eased progress e. A part is matched by its id: it slides along the track (f), its levels, lever, lamp and gauge move to the new values,
+  // a part that only b has grows in from nothing (and lights as it grows), a part that only a has shrinks away where it stood. With no a, the whole drawing comes in and the lamps light.
+  function mixState(sa, sb, e) {
+    var by = Object.create(null), out = [];
+    if (sa) sa.parts.forEach(function (q) { by[q.id] = q; });
+    sb.parts.forEach(function (q) {
+      var o = by[q.id];
+      if (!sa) o = { f: q.f, gx: q.gx, gy: q.gy, before: q.before, after: q.before, open: q.open, glow: 0, g: q.g, s: 1 };
+      else if (!o) o = { f: q.f, gx: q.gx, gy: q.gy, before: q.before, after: q.after, open: q.open, glow: 0, g: 0, s: 0 };
+      var both = o.gx !== null && q.gx !== null;
+      out.push({ id: q.id, kind: q.kind, width: q.width, f: lerp(o.f, q.f, e), gx: both ? lerp(o.gx, q.gx, e) : q.gx !== null ? q.gx : o.gx, gy: both ? lerp(o.gy, q.gy, e) : q.gy !== null ? q.gy : o.gy,
+        before: lerp(o.before, q.before, e), after: lerp(o.after, q.after, e), open: lerp(o.open, q.open, e), glow: lerp(o.glow, q.glow, e), g: lerp(o.g, q.g, e), s: lerp(o.s, q.s, e) });
+    });
+    if (sa) {
+      var inB = Object.create(null); sb.parts.forEach(function (q) { inB[q.id] = 1; });
+      sa.parts.forEach(function (o) { if (!inB[o.id]) out.push({ id: o.id, kind: o.kind, width: o.width, f: o.f, gx: o.gx, gy: o.gy, before: o.before, after: o.after, open: o.open, glow: o.glow, g: lerp(o.g, 0, e), s: lerp(o.s, 0, e) }); });
+    }
+    return { rate: sa ? lerp(sa.rate, sb.rate, e) : sb.rate * e, parts: out };
+  }
+  // The frame between layout a (the step before in the same run, or null) and layout b: the gauges step to their new levels, the lamps change their light, the lever moves, the dashes change speed,
+  // and parts join or leave. When a and b have other parts, their texts and leader lines cross-fade.
   function interp(a, b, p, raw) {
     if (!b) return EMPTYF;
     if (a && a.type === 'loop' && a.run !== b.run) return raw < 0.4 ? scaleOp(frameOf(a), 1 - raw / 0.4) : scaleOp(frameOf(b), clamp01((raw - 0.4) / 0.6));
     if (a && a.type !== 'loop') a = null;
-    var e = ease(clamp01(raw / 0.85)), fo = 1 - clamp01(raw / 0.2), fi = clamp01((raw - 0.7) / 0.3), sb = b.state, sa = a ? a.state : null;
-    var st = { rate: sa ? lerp(sa.rate, sb.rate, e) : sb.rate * e, parts: sb.parts.map(function (q, k) {
-      var o = sa ? sa.parts[k] : { before: q.before, after: q.before, open: q.open, lit: 0, g: q.g };
-      return { before: lerp(o.before, q.before, e), after: lerp(o.after, q.after, e), open: lerp(o.open, q.open, e), lit: lerp(o.lit, q.lit, e), g: lerp(o.g, q.g, e) };
-    }) };
+    var e = ease(clamp01(raw / 0.85)), fo = 1 - clamp01(raw / 0.2), fi = clamp01((raw - 0.7) / 0.3);
+    var st = mixState(a ? a.state : null, b.state, e);
+    if (a && a.G !== b.G) { st.ldOp = fi; st.ghost = { G: a.G, op: fo }; }
     var xa = Object.create(null), texts = [];
     if (a) a.texts.forEach(function (t) { xa[t.key] = t; });
     b.texts.forEach(function (n) {
@@ -625,16 +716,17 @@
     var out = ['A closed loop in series: the flow is the same everywhere and the push drops across each part.'], lv = levels(sn.parts);
     sn.parts.forEach(function (p, i) {
       var s = p.label + ' (' + p.kind + (p.text ? ', ' + p.text : '') + ')';
-      if (p.drop.text) s += ': ' + (PUSH[p.kind] ? 'pushes ' : 'drops ') + p.drop.text; if (p.left) s += (p.drop.text ? ', ' : ': ') + p.left;
+      if (sn.gauges !== false) { if (p.drop.text) s += ': ' + (PUSH[p.kind] ? 'pushes ' : 'drops ') + p.drop.text; if (p.left) s += (p.drop.text ? ', ' : ': ') + p.left; } // a step with no gauges shows neither
       if (p.kind === 'switch') s += ', ' + (p.open ? 'open' : 'closed');
-      if (p.kind === 'lamp') s += ', ' + (p.lit ? 'lit' : 'dark');
+      if (p.kind === 'lamp') s += ', ' + (p.lit && p.glow > 0 ? (p.glow < 1 ? 'lit at ' + Math.round(p.glow * 100) + '% brightness' : 'lit') : 'dark');
       if (p.kind === 'narrow') s += ', a narrow pipe';
       out.push(s + '.');
     });
+    if (sn.gauges === false) out.push('The gauges are hidden in this step.');
     out.push('Flow: ' + (sn.flow.text || numText(sn.flow.rate)) + (sn.flowing ? '' : ', so nothing moves round the loop') + '.');
     if (sn.caption) out.push(sn.caption);
     return out.join(' ').replace(/\.\./g, '.');
   }
 
-  return { check: check, norm: norm, KEYS: KEYS, ALIAS: ALIAS, VALUE_ALIAS: VALUE_ALIAS, LIM: LIM, layoutRun: layoutRun, need: need, frameOf: frameOf, interp: interp, describe: describe, problems: problems, EMPTY: EMPTYF, levels: levels };
+  return { check: check, norm: norm, KEYS: KEYS, ALIAS: ALIAS, VALUE_ALIAS: VALUE_ALIAS, LIM: LIM, layoutRun: layoutRun, need: need, frameOf: frameOf, interp: interp, describe: describe, problems: problems, EMPTY: EMPTYF, levels: levels, checkRun: checkRun, lampLight: lampLight, dashSpeed: dashSpeed, DASH: { max: DASH_MAX, min: DASH_MIN } };
 });

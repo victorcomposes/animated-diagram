@@ -1168,10 +1168,24 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
     ['open on resist', one(1, { open: true }), /"open" is only for a part of kind "switch"/], ['open type', one(1, { kind: 'switch', open: 'true' }), /"open" must be true or false.*Remove the quotes/], ['lit on resist', one(1, { lit: true }), /"lit" is only for a part of kind "lamp"/], ['lit ok', one(2, { lit: false }), /^$/],
     ['flow missing', T({ flow: undefined }), /missing required field "flow"/], ['flow type', T({ flow: 2 }), /"flow" must be an object like/], ['flow rate missing', T({ flow: { text: 'x' } }), /missing required field "rate"/], ['flow rate negative', T({ flow: { rate: -1 } }), /"rate" is -1. Use a number from 0/], ['flow text long', T({ flow: { rate: 1, text: 'x '.repeat(9) } }), /"text" is 18 characters, the limit is 16/],
     ['open with flow', T({ parts: [parts0()[0], pt({ id: 'sw', kind: 'switch', label: 'Switch', open: true }), parts0()[2]] }), /a switch is open, so nothing flows round the loop/], ['open without flow ok', T({ flow: { rate: 0 }, parts: [parts0()[0], pt({ id: 'sw', kind: 'switch', label: 'Switch', open: true }), parts0()[2]] }), /^$/],
-    ['caption long', T({ caption: 'x '.repeat(46) }), /"caption" is 92 characters/], ['type alias', { type: 'circuit' }, /Use "loop"/], ['unknown key', T({ colour: 'red' }), /unknown field "colour"/], ['key alias', T({ parts: undefined, components: parts0() }), /Rename it to "parts"/], ['unit blank', T({ unit: ' ' }), /"unit" is blank/]
+    ['caption long', T({ caption: 'x '.repeat(46) }), /"caption" is 92 characters/], ['type alias', { type: 'circuit' }, /Use "loop"/], ['unknown key', T({ colour: 'red' }), /unknown field "colour"/], ['key alias', T({ parts: undefined, components: parts0() }), /Rename it to "parts"/], ['unit blank', T({ unit: ' ' }), /"unit" is blank/],
+    ['glow text', one(2, { glow: '0.5' }), /"glow" must be a number.*Remove the quotes/], ['glow high', one(2, { glow: 2 }), /"glow" is 2. Use a number from 0 to 1/], ['glow low', one(2, { glow: -0.1 }), /"glow" is -0.1. Use a number from 0 to 1/], ['glow on resist', one(1, { glow: 0.5 }), /"glow" is only for a part of kind "lamp", but this part is "resist"/], ['glow ok', one(2, { glow: 0.25 }), /^$/], ['glow zero ok', one(2, { glow: 0 }), /^$/], ['glow alias', one(2, { brightness: 0.5 }), /Rename it to "glow"/],
+    ['gauges type', T({ gauges: 'no' }), /"gauges" must be true or false, got the string "no"/], ['gauges quotes', T({ gauges: 'false' }), /"gauges" must be true or false.*Remove the quotes/], ['gauges false ok', T({ gauges: false }), /^$/], ['gauges true ok', T({ gauges: true }), /^$/], ['gauges alias', T({ gauges: undefined, meters: false }), /Rename it to "gauges"/]
   ];
   for (const [name, st, re] of msgs) { const e = brk(st); expect('loop message: ' + name, re.test(e), e.slice(0, 240)); }
   expect('loop valid', brk(T({ unit: 'V', caption: 'ok' })) === '', brk(T()));
+  // the steps of one run are checked together: a part keeps its kind, the parts that steps share keep their order, and parts may join or leave
+  { const doc = (...sts) => { try { return CORE.validate({ title: 'T', layout: 'lesson', steps: sts.map((st, i) => ({ title: 'S' + i, body: 'b', stage: st })) }).join(' | '); } catch (e) { return 'THROW ' + e.message; } };
+    const ins = (at, q) => { const a = parts0(); a.splice(at, 0, q); return a; };
+    const runMsgs = [
+      ['run kind changes', doc(T(), T({ parts: parts0().map((q) => (q.id === 'lamp' ? Object.assign(q, { kind: 'resist' }) : q)) })), /step 2: part "lamp" has the kind "resist", but in step 1 it has the kind "lamp"\. A part keeps its kind in a run/],
+      ['run order changes', doc(T(), T({ parts: [parts0()[0], parts0()[2], parts0()[1]] })), /step 2: part "r1" comes after "lamp", but in an earlier step it comes before/],
+      ['run part joins', doc(T(), T({ parts: ins(2, pt({ id: 'r2' })) })), /^$/], ['run part leaves', doc(T({ parts: ins(2, pt({ id: 'r2' })) }), T()), /^$/], ['run part joins at the start of the list', doc(T(), T({ parts: ins(0, pt({ id: 'zz' })) })), /^$/],
+      ['run order of a new part', doc(T(), T({ parts: ins(2, pt({ id: 'r2' })) }), T({ parts: [parts0()[0], parts0()[2], parts0()[1]] })), /part "r1" comes after "lamp"|part "lamp" comes after "r2"|comes after/],
+      ['other unit is another run', doc(T({ unit: 'V' }), T({ unit: 'A', parts: [parts0()[0], parts0()[2], parts0()[1]] })), /^$/],
+      ['a step of another type cuts the run', doc(T(), { type: 'bars', rows: [{ id: 'a', label: 'A', right: { value: 1, text: '1' } }] }, T({ parts: [parts0()[0], parts0()[2], parts0()[1]] })), /^$/]
+    ];
+    for (const [name, e, re] of runMsgs) expect('loop run: ' + name, re.test(e), e.slice(0, 240)); }
   for (const v of [null, [], 5, 'x', NaN, { parts: null }, { parts: [null, 5, [], {}] }, { parts: [{ kind: [], label: {}, drop: [], width: NaN, open: 3, lit: {} }, { drop: { value: NaN, text: 4 } }, { id: 4 }], flow: [] }, { parts: 'x', flow: 5, unit: 4 }, { unit: 'x'.repeat(5000), caption: 7, parts: 3, flow: { rate: Infinity } }]) {
     let ok = true; try { CORE.validate({ title: 'T', layout: 'lesson', steps: [{ title: 'S', body: 'b', stage: v === null || typeof v !== 'object' || Array.isArray(v) ? v : Object.assign({ type: 'loop' }, v) }] }); } catch (e) { ok = false; }
     expect('loop malformed input does not crash: ' + JSON.stringify(v).slice(0, 40), ok);
@@ -1183,6 +1197,54 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
     expect('loop levels: the push steps down by each drop and ends at 0', lv.length === 3 && lv[0].before === 0 && lv[0].after === 9 && lv[1].after === 5 && lv[2].after === 0, JSON.stringify(lv));
     const lv2 = require(path.join(here, 'engine', 'stage-loop.js')).levels([{ kind: 'resist', drop: { value: 4 } }, { kind: 'pump', drop: { value: 6 } }, { kind: 'resist', drop: { value: 2 } }]);
     expect('loop levels: no level is below 0 when a pump comes after a part', Math.min(...lv2.map((q) => Math.min(q.before, q.after))) === 0, JSON.stringify(lv2)); }
+  // glow, the dash speed, gauges and parts that join a run, from outside
+  { const LM = require(path.join(here, 'engine', 'stage-loop.js')), mk = (sts) => CORE.buildModel({ title: 'T', layout: 'lesson', style: 'paper', steps: sts.map((st, i) => ({ title: 'S' + i, body: 'b', stage: st })) });
+    const lay = (M, W) => { const run = STAGES.runOf(M, 0), o = Object.assign({ style: 'paper' }, W || { W: 1050, top: 84, bottom: 12, screen: 'desk' }); o.H = STAGES.need(M, run, o, 640); return STAGES.layoutRun(M, run, o); };
+    const lampOf = (fr, k) => fr.g.items.filter((it) => it.key.indexOf('o' + k + ':') === 0), op = (fr, key) => { const it = fr.g.items.find((q) => q.key === key); return it ? it.op : undefined; };
+    // norm: glow defaults to 1 and is clamped, gauges false hides every gauge of the step
+    const n0 = CORE.buildModel({ title: 'T', layout: 'lesson', style: 'paper', steps: [{ title: 'S', body: 'b', stage: T({ parts: [parts0()[0], parts0()[1], Object.assign(parts0()[2], { glow: 0.25 })], gauges: false }) }] }).steps[0].sn;
+    expect('loop norm: glow 0.25 stays, gauges false removes every gauge', n0.parts[2].glow === 0.25 && n0.gauges === false && n0.parts.every((q) => !q.gauge), JSON.stringify(n0.parts.map((q) => [q.glow, q.gauge])));
+    expect('loop norm: glow defaults to 1', CORE.buildModel({ title: 'T', layout: 'lesson', style: 'paper', steps: [{ title: 'S', body: 'b', stage: T() }] }).steps[0].sn.parts[2].glow === 1);
+    // the light of a lamp: dark is nothing, a dim lamp is smaller and fainter than a full one, 0.25 is still plainly lit, and it grows with the brightness
+    const l0 = LM.lampLight(0), l25 = LM.lampLight(0.25), l5 = LM.lampLight(0.5), l1 = LM.lampLight(1);
+    expect('loop lamp light: dark, dim, half and full rise one after the other', l0.halo === 0 && l0.fill === 0 && l0.rad === 1 && l25.halo < l5.halo && l5.halo < l1.halo && l25.fill < l5.fill && l5.fill < l1.fill && l25.rad < l5.rad && l5.rad < l1.rad && l1.fill === 1, JSON.stringify([l0, l25, l5, l1]));
+    expect('loop lamp light: a lamp at 0.25 still has at least 40% fill and a clear gap to full', l25.fill >= 0.4 && l1.fill - l25.fill >= 0.3 && l1.halo - l25.halo >= 0.25, JSON.stringify([l25, l1]));
+    { const M = mk([T({ parts: [parts0()[0], parts0()[1], Object.assign(parts0()[2], { glow: 1 })] }), T({ parts: [parts0()[0], parts0()[1], Object.assign(parts0()[2], { glow: 0.25 })] }), T({ parts: [parts0()[0], parts0()[1], Object.assign(parts0()[2], { glow: 0.25 })], flow: { rate: 0, text: '0 A' } })]), r = lay(M), f = [0, 1, 2].map((q) => STAGES.frameOf(r.layouts[q]));
+      expect('loop glow: the lit glass and the halo follow the glow of the lamp', op(f[0], 'olamp:lit') === 1 && Math.abs(op(f[1], 'olamp:lit') - l25.fill) < 1e-9 && Math.abs(op(f[1], 'olamp:halo') - l25.halo) < 1e-9 && op(f[2], 'olamp:lit') === 0 && op(f[2], 'olamp:halo') === 0, [0, 1, 2].map((q) => op(f[q], 'olamp:lit') + '/' + op(f[q], 'olamp:halo')).join(' '));
+      expect('loop glow: a dim lamp has a smaller halo than a full one', lampOf(f[0], 'lamp').find((it) => it.key === 'olamp:halo').d !== lampOf(f[1], 'lamp').find((it) => it.key === 'olamp:halo').d);
+      const mid = STAGES.interp(r.layouts[0], r.layouts[1], 0.5, 0.5), oi = op(mid, 'olamp:lit');
+      expect('loop glow: a move between two glows stays between them', oi > l25.fill && oi < 1, String(oi));
+      // the dash speed is in proportion to the flow on the scale of the run: 0.5 runs at half the speed of 1, a tiny flow has the minimum, and 0 stops
+      const sp = (q) => f[q].g.speed;
+      expect('loop dashes: 1 runs at the top speed and 0.5 at exactly half of it', sp(0) === LM.DASH.max && sp(1) === LM.DASH.max && LM.dashSpeed(0.5, 1) === LM.DASH.max / 2 && sp(2) === 0, [0, 1, 2].map(sp).join(' ')); }
+    { const M = mk([1, 0.5, 0.25, 0.01, 0].map((rate) => T({ flow: { rate, text: rate + ' A' } }))), r = lay(M), sp = (q) => STAGES.frameOf(r.layouts[q]).g.speed;
+      expect('loop dashes: the speed is in proportion to the flow of the run (1, 0.5, 0.25), has a minimum for a tiny flow and is 0 for no flow', sp(0) === 100 && sp(1) === 50 && sp(2) === 25 && sp(3) === LM.DASH.min && sp(4) === 0, [0, 1, 2, 3, 4].map(sp).join(' '));
+      let up = true; for (let q = 0; q <= 20; q++) { const t = q / 20, a = STAGES.interp(r.layouts[0], r.layouts[1], t, t).g.speed; if (a > 100.5 || a < 50 - 0.5) up = false; }
+      expect('loop dashes: a move from 1 to 0.5 slows the dashes from 100 to 50', up && STAGES.interp(r.layouts[0], r.layouts[1], 1, 1).g.speed === 50); }
+    // the scale is that of the whole run, also when the run has other parts in some steps
+    { const M = mk([T({ flow: { rate: 1, text: '1' } }), T({ parts: [parts0()[0], parts0()[1], pt({ id: 'r2' }), parts0()[2]], flow: { rate: 0.5, text: '0.5' } })]), r = lay(M), f0 = STAGES.frameOf(r.layouts[0]), f1 = STAGES.frameOf(r.layouts[1]);
+      expect('loop run: parts that join keep one size and one flow scale (speed 100 then 50)', r.layouts[0].G.u === r.layouts[1].G.u && r.layouts[0].G.maxRate === 1 && r.layouts[1].G.maxRate === 1 && f0.g.speed === 100 && f1.g.speed === 50, [f0.g.speed, f1.g.speed].join(' '));
+      expect('loop run: the track lays out again for 4 parts (the lamp moves on the track)', Math.abs(r.layouts[0].state.parts[2].f - r.layouts[1].state.parts[3].f) > 0.1, [r.layouts[0].state.parts[2].f, r.layouts[1].state.parts[3].f].join(' '));
+      // the new part grows in with a tween between 0 and 1, and is absent at the start and in full at the end
+      const key = 'or2:', has = (fr) => fr.g.items.filter((it) => it.key.indexOf(key) === 0), at0 = STAGES.interp(r.layouts[0], r.layouts[1], 0, 0), at3 = STAGES.interp(r.layouts[0], r.layouts[1], 0.3, 0.3), at1 = STAGES.interp(r.layouts[0], r.layouts[1], 1, 1);
+      expect('loop run: a part that joins is absent at the start, partly there on the way and full at the end', !has(at0).length && has(at3).length > 0 && has(at3).every((it) => it.op > 0 && it.op < 1) && has(at1).length > 0 && has(at1).every((it) => it.op === undefined), [has(at0).length, has(at3).length].join(' '));
+      expect('loop run: a part that joins grows (the drawing of its top face changes on the way)', JSON.stringify(has(at3).map((it) => it.d)) !== JSON.stringify(has(at1).map((it) => it.d)));
+      // a part that leaves shrinks and fades away the other way round
+      const out3 = STAGES.interp(r.layouts[1], r.layouts[0], 0.3, 0.3), out1 = STAGES.interp(r.layouts[1], r.layouts[0], 1, 1);
+      expect('loop run: a part that leaves is still there on the way, fading, and gone at the end', has(out3).length > 0 && has(out3).every((it) => it.op > 0 && it.op < 1) && !has(out1).length, [has(out3).length, has(out1).length].join(' '));
+      expect('loop run: the end of a move to a step with other parts is that step', JSON.stringify(STAGES.interp(r.layouts[0], r.layouts[1], 1, 1).g.items.map((it) => it.key)) === JSON.stringify(f1.g.items.map((it) => it.key)));
+      // phone: the same run fits a narrow stage
+      const rp = lay(M, { W: 368, top: 150, bottom: 12, screen: 'phone', grow: true });
+      expect('loop run: both groups fit a phone', [0, 1].every((q) => rp.layouts[q].fits), rp.layouts[0].problems.concat(rp.layouts[1].problems).slice(0, 2).join('; ')); }
+    // gauges false: no gauge and no text under one in that step, they come back in the next step by a fade
+    { const lf = () => parts0().map((q) => Object.assign(q, { left: '3 V left' })), M = mk([T({ gauges: false, parts: lf() }), T({ parts: lf() })]), r = lay(M), g = (fr) => fr.g.items.filter((it) => /^g/.test(it.key)).length, tx = (fr) => fr.texts.filter((t) => /^gl:/.test(t.key)).length;
+      const f0 = STAGES.frameOf(r.layouts[0]), f1 = STAGES.frameOf(r.layouts[1]), m = STAGES.interp(r.layouts[0], r.layouts[1], 0.5, 0.5);
+      expect('loop gauges: false hides the gauges and their texts, true shows them', g(f0) === 0 && tx(f0) === 0 && g(f1) > 0 && tx(f1) > 0, [g(f0), tx(f0), g(f1), tx(f1)].join(' '));
+      expect('loop gauges: a gauge fades in between the two steps', m.g.items.some((it) => /^g/.test(it.key) && it.op > 0 && it.op < 1));
+      expect('loop gauges: both steps keep one layout (the texts of the other parts stay where they are)', r.layouts[0].G === r.layouts[1].G && r.layouts[0].texts.filter((t) => t.cls === 'lpl').every((t, i) => t.x === r.layouts[1].texts.filter((q) => q.cls === 'lpl')[i].x));
+      expect('loop gauges: describe says the gauges are hidden and leaves out the drops', STAGES.describe(r.layouts[0].sn).includes('The gauges are hidden in this step.') && !STAGES.describe(r.layouts[0].sn).includes('drops -6 V') && STAGES.describe(r.layouts[1].sn).includes('drops -6 V')); }
+    { const d = STAGES.describe(CORE.buildModel({ title: 'T', layout: 'lesson', style: 'paper', steps: [{ title: 'S', body: 'b', stage: T({ parts: [parts0()[0], parts0()[1], Object.assign(parts0()[2], { glow: 0.25 })] }) }] }).steps[0].sn);
+      expect('loop describe: a dim lamp says how bright it is', d.includes('Lamp (lamp): drops -3 V, lit at 25% brightness.'), d); } }
   // geometry, from outside: the 3D scene never leaves the stage, every text clears every object, one geometry over a run, a projection that is isometric, and the dashes follow the flow
   const geoms = GEOMS.filter((q) => q[0] !== 'phone 300').concat([['wide 600', { W: 600, H: 560, top: 84, bottom: 12, screen: 'desk' }], ['phone 320', { W: 320, top: 150, bottom: 12, screen: 'phone', grow: true }]]); // 320 px is the narrowest page the check tests, so the loop is held to that, not to 300
   for (const f of ['stages-loop-series-circuit', 'stages-loop-blood', 'stages-loop-stress']) {
@@ -1194,11 +1256,13 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
         while (si < M.steps.length) {
           if (!M.steps[si].flat) { si++; continue; }
           const run = STAGES.runOf(M, si), o = Object.assign({ style }, g); o.H = g.H || STAGES.need(M, run, o, 640);
-          const r = STAGES.layoutRun(M, run, o), F = r.layouts[run.from];
+          const r = STAGES.layoutRun(M, run, o), F = r.layouts[run.from], ids = (q) => q.parts.map((p) => p.id).join(',');
           for (let s = run.from; s <= run.to; s++) {
             const L = r.layouts[s], nm = `${f} ${style} ${gn} step ${s + 1}`, fails = [], sn = M.steps[s].sn, fr = STAGES.frameOf(L), G = L.G, prev = s > run.from ? r.layouts[s - 1] : null;
             if (!L.fits) fails.push('does not fit: ' + L.problems.slice(0, 2).join('; '));
-            if (G.u !== F.G.u || G.cen.some((c, i) => c.x !== F.G.cen[i].x || c.y !== F.G.cen[i].y)) fails.push('the geometry changes inside a run');
+            // one size and one scale for the run; steps with the same parts share one geometry (a part that joins or leaves lays the track out again)
+            let sameIdx = run.from; while (ids(M.steps[sameIdx].sn) !== ids(sn)) sameIdx++; const ref = r.layouts[sameIdx];
+            if (G.u !== F.G.u || G.scale !== F.G.scale || G.maxRate !== F.G.maxRate || G.cen.some((c, i) => c.x !== ref.G.cen[i].x || c.y !== ref.G.cen[i].y)) fails.push('the geometry changes inside a run');
             const num = fr.g.items.every((it) => /^[-\dMLAVHZQ .,e]+$/.test(it.d.replace(/ /g, ' ')));
             if (!num) fails.push('a path has a bad number');
             // the tube: the dashes run only when the flow runs, and the speed follows the rate on the run's scale
@@ -1207,7 +1271,7 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
             if (dashes.some((d) => !!d.show !== flowing)) fails.push('the dashes and the flow disagree');
             if ((fr.g.speed > 0) !== flowing) fails.push('the dash speed and the flow disagree');
             // a part with no drop has no gauge and no text under it; a part with a drop has both, the text right under its gauge
-            sn.parts.forEach((p, k) => { const gi = fr.g.items.filter((it) => it.key.indexOf('g' + k + ':') === 0), gt = fr.texts.filter((t) => t.key.indexOf('gl:' + p.id) === 0);
+            sn.parts.forEach((p, k) => { const gi = fr.g.items.filter((it) => it.key.indexOf('g' + p.id + ':') === 0), gt = fr.texts.filter((t) => t.key.indexOf('gl:' + p.id) === 0);
               if (!p.gauge && (gi.length || gt.length)) fails.push('the part "' + p.id + '" has no drop but has a gauge');
               if (p.gauge && !gi.length) fails.push('the part "' + p.id + '" has a drop but no gauge');
               if (p.gauge && p.left && !gt.length) fails.push('the gauge of "' + p.id + '" has no text'); });
@@ -1215,7 +1279,7 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
             // the isometric projection: a circle on the floor is an ellipse with the height ratio 0.5774. The lamp base and the battery top are such circles.
             // the gauges: one frame, at the same scale in every step, and a level never above the frame
             const lv = STAGES.runOf ? null : null;
-            sn.parts.forEach((p, k) => { const st = L.state.parts[k]; if (st.after < -1e-9 || st.before < -1e-9) fails.push('a level is below 0'); if (p.kind === 'switch' && (st.open > 0.5) !== p.open) fails.push('the lever and the state of the switch disagree'); if (p.kind === 'lamp' && (st.lit > 0.5) !== p.lit) fails.push('the glow and the state of the lamp disagree'); });
+            sn.parts.forEach((p, k) => { const st = L.state.parts[k]; if (st.after < -1e-9 || st.before < -1e-9) fails.push('a level is below 0'); if (p.kind === 'switch' && (st.open > 0.5) !== p.open) fails.push('the lever and the state of the switch disagree'); if (p.kind === 'lamp' && Math.abs(st.glow - (p.lit ? p.glow : 0)) > 1e-9) fails.push('the glow and the state of the lamp disagree'); });
             // motion: every move ends on the end frame, the speed never leaves 0 and the top of the scale, the lamp glow stays between 0 and 1
             let ok = true; for (let q = 0; q <= 20; q++) { const t = q / 20, fm = STAGES.interp(prev, L, t, t); if (fm.g.speed < 0 || fm.g.speed > 100.5) ok = false; fm.g.items.forEach((it) => { if (it.op !== undefined && (it.op < -1e-9 || it.op > 1 + 1e-9)) ok = false; }); }
             if (!ok) fails.push('a move has a bad speed or glow');

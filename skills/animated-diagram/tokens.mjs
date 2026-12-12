@@ -5,8 +5,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
+const require = createRequire(import.meta.url);
 const KNOWN = { 'blueprint light --muted text': '--muted is a shell token that every lesson shares, and it is below 4.5:1 on the blueprint light stage' };
 
 function parseColor(v) {
@@ -72,6 +74,17 @@ export function checkTokens(cssFile) {
         need('the accent line (--b-acc) on the stage', worst(parseColor(AC['b-acc'])), 3);
         need('the cube outline (--b-ink) on the stage', worst(bc('b-ink')), 3);
       }
+    }
+    // stage loop: a lamp must show its brightness. The lit glass (--warn mixed 80% with white) is drawn at an opacity that follows the glow (lampLight in stage-loop.js) over the unlit glass
+    // (white at about 60% over the stage). A lamp at the dimmest glow an author may reasonably give, 0.25, must differ plainly from the unlit glass, and from a full lamp.
+    {
+      const LM = require(path.join(here, 'engine', 'stage-loop.js')), white = [255, 255, 255, 1], glass = over([255, 255, 255, 0.6], stage), lit = mix(col('warn'), 0.8, white);
+      const glassAt = (b) => over([lit[0], lit[1], lit[2], LM.lampLight(b).fill], glass), dist = (a, c) => Math.hypot(a[0] - c[0], a[1] - c[1], a[2] - c[2]);
+      const dDim = dist(glassAt(0.25), glass), dFull = dist(glassAt(1), glassAt(0.25)), dHalf = dist(glassAt(0.5), glassAt(0.25));
+      if (dDim < 40) fails.push(tag + ' a lamp at glow 0.25 differs from an unlit lamp by only ' + dDim.toFixed(0) + ' of 441 (colour distance), needs 40');
+      if (dFull < 40) fails.push(tag + ' a lamp at glow 1 differs from a lamp at glow 0.25 by only ' + dFull.toFixed(0) + ' of 441 (colour distance), needs 40');
+      if (dHalf < 15) fails.push(tag + ' a lamp at glow 0.5 differs from a lamp at glow 0.25 by only ' + dHalf.toFixed(0) + ' of 441 (colour distance), needs 15');
+      if (process.env.TOKENS_LAMP) console.log(tag + ' lamp distances: dim vs dark ' + dDim.toFixed(0) + ', full vs dim ' + dFull.toFixed(0) + ', half vs dim ' + dHalf.toFixed(0));
     }
     // stage panels: the text in a bubble and under a figure, the frames and the figure of each tone colour. The tone hue and saturation come from the .tone-* rules of the stylesheet.
     const quiet = col('panel-2'), bubble = col('pill-bg'), tcol = {};
