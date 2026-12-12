@@ -465,9 +465,9 @@
       sn.parts.forEach(function (p, k) {
         var bk = G.blocks[k], y = bk.y0 + 2, ln;
         ln = wrap(p.label, bk.w - 4, 2, function (t) { return ms(t, G.pxN, 'name'); }) || [p.label];
-        ln.forEach(function (t, q) { texts.push(textObj(ms, 'lb:' + p.id + (ln.length > 1 ? '#' + q : ''), t, 'pl', G.pxN, 'name', bk.cx, y + lhN / 2, p.id)); y += lhN; });
+        ln.forEach(function (t, q) { texts.push(textObj(ms, 'lb:' + p.id + (ln.length > 1 ? '#' + q : ''), t, 'lpl', G.pxN, 'name', bk.cx, y + lhN / 2, p.id)); y += lhN; });
         ln = p.text ? wrap(p.text, bk.w - 4, 2, function (t) { return ms(t, G.pxT, 'monoB'); }) || [p.text] : [];
-        ln.forEach(function (t, q) { texts.push(textObj(ms, 'tx:' + p.id + (ln.length > 1 ? '#' + q : ''), t, 'pt', G.pxT, 'monoB', bk.cx, y + lhT / 2, p.id)); y += lhT; });
+        ln.forEach(function (t, q) { texts.push(textObj(ms, 'tx:' + p.id + (ln.length > 1 ? '#' + q : ''), t, 'lpt', G.pxT, 'monoB', bk.cx, y + lhT / 2, p.id)); y += lhT; });
       });
       gaugeTexts(sn, G, ms, texts);
       if (sn.flow.text && G.fl) texts.push(textObj(ms, 'flow', sn.flow.text, 'pf', G.pxT, 'monoB', (G.fl.x0 + G.fl.x1) / 2, (G.fl.y0 + G.fl.y1) / 2, ''));
@@ -476,8 +476,8 @@
     sn.parts.forEach(function (p, k) {
       own = p.id; b = G.lab[k];
       var cx = (b.x0 + b.x1) / 2;
-      texts.push(textObj(ms, 'lb:' + p.id, p.label, 'pl', G.pxN, 'name', cx, b.y0 + lhN / 2, own));
-      if (p.text) texts.push(textObj(ms, 'tx:' + p.id, p.text, 'pt', G.pxT, 'monoB', cx, b.y0 + lhN + lhT / 2, own));
+      texts.push(textObj(ms, 'lb:' + p.id, p.label, 'lpl', G.pxN, 'name', cx, b.y0 + lhN / 2, own));
+      if (p.text) texts.push(textObj(ms, 'tx:' + p.id, p.text, 'lpt', G.pxT, 'monoB', cx, b.y0 + lhN + lhT / 2, own));
     });
     gaugeTexts(sn, G, ms, texts);
     if (sn.flow.text && G.fl) texts.push(textObj(ms, 'flow', sn.flow.text, 'pf', G.pxT, 'monoB', (G.fl.x0 + G.fl.x1) / 2, (G.fl.y0 + G.fl.y1) / 2, ''));

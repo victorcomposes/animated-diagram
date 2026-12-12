@@ -486,7 +486,7 @@
 
     // nodes
     var nodeIds = [];
-    // a step with a "stage" draws a flat chart. "nodes" is needed only when some step has none and draws the diagram.
+    // a step with a "stage" draws a chart in 3D. "nodes" is needed only when some step has none and draws the diagram.
     function hasStage(s) { return isObj(s) && (s.stage !== undefined || aliasFor(s, 'step', 'stage') !== undefined); }
     var steps0 = Array.isArray(data.steps) ? data.steps : [], firstStage = -1, firstPlain = -1;
     steps0.forEach(function (s, i) { if (hasStage(s)) { if (firstStage < 0) firstStage = i; } else if (firstPlain < 0) firstPlain = i; });

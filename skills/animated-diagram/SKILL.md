@@ -290,7 +290,7 @@ The right panel shows it after the last packet. Without `summary`, the panel sho
 
 ## Stages
 
-A step with a `stage` draws a flat chart in place of the diagram. Use it for sizes, money and trade-offs, where a length says more than an icon.
+A step with a `stage` draws a chart in place of the diagram. Every stage is drawn in isometric 3D. Use it for sizes, money and trade-offs, where a length says more than an icon.
 
 - A step without `stage` draws the diagram, as before. A lesson may mix both.
 - Stages work in the `lesson` layout only.

@@ -1,5 +1,5 @@
 /* animated-diagram stages: pure layout for the flat stages (no DOM), shared by build.mjs, selftest.mjs and the browser.
- * A step with a "stage" draws a flat chart in screen pixels instead of the diagram. There is no camera.
+ * A step with a "stage" draws a chart in isometric 3D in screen pixels instead of the diagram. There is no camera.
  * layoutRun lays out every step of a run (consecutive steps with the same stage type) on one shared scale,
  * so a bar keeps its size from step to step and can move from its old box to its new box.
  * Text is measured with o.measure (the browser) or estimated (the build). Nothing here reads the DOM. */

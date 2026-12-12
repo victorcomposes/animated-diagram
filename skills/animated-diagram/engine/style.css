@@ -779,11 +779,11 @@ li:not(:last-child) > .st::after { content: ""; position: absolute; left: 19px; 
 .tl-ps { stroke: var(--b-ink); opacity: .2; } .tl-pw { stroke: color-mix(in srgb, var(--b-acc) 60%, #000); } .tl-pc { stroke: var(--b-acc); } .tl-ph { stroke: #fff; opacity: .5; }
 .tl-pf { fill: var(--b-ink); opacity: .25; }
 /* the texts of the timeline sit over the cursor and the grid: a halo in the stage colour keeps a line from running through a letter */
-.ft-tl, .ft-tr, .ft-tn, .ft-pt, .ft-px { paint-order: stroke; stroke: var(--stage); stroke-width: 4px; stroke-linejoin: round; }
+.ft-tl, .ft-tr, .ft-tn, .ft-tt, .ft-px { paint-order: stroke; stroke: var(--stage); stroke-width: 4px; stroke-linejoin: round; }
 .ft-tl { fill: var(--text); font-weight: 700; } .ft-tr { fill: var(--head); font-weight: 700; }
 .ft-tn { font-family: var(--f-name); fill: var(--head); font-weight: 700; }
 [data-style="blueprint"] .ft-tn { font-weight: 600; letter-spacing: .02em; }
-.ft-px { fill: var(--muted); }
+.ft-tt { fill: var(--muted); font-weight: 700; } .ft-px { fill: var(--muted); }
 /* end stage timeline */
 /* stage tally in 3D, in the engine's isometric projection: open trays on diamond plinths and the cube cases that drop into them. The two back walls of a tray lie behind the cases, its two glass walls in front. The light is the light of the board stage (left face darkest, right face lighter, top lightest). The bin tone fills the cases, the bin name and the count carry the meaning. */
 .f-tally { pointer-events: none; --b-top: #f4efe7; --b-l: #d9d1c4; --b-r: #e8e1d6; --b-board: #ece6dc; --b-ink: #1d1d1f; }
@@ -885,8 +885,9 @@ li:not(:last-child) > .st::after { content: ""; position: absolute; left: 19px; 
 .lp-gul { fill: color-mix(in srgb, var(--ok) 70%, #000); } .lp-gur { fill: var(--ok); } .lp-gut { fill: color-mix(in srgb, var(--ok) 60%, #fff); }
 .lp-ld { fill: none; stroke: var(--muted); stroke-width: 1.4; stroke-dasharray: 2 4; stroke-linecap: round; }
 .lp-h1 { fill: #f6b8a8; } .lp-h2 { fill: var(--b-acc); }
-.ft-pl { font-family: var(--f-name); fill: var(--head); font-weight: 700; } .ft-pt { fill: var(--text); font-weight: 700; } .ft-pd { fill: var(--head); font-weight: 800; } .ft-pf { fill: var(--head); font-weight: 800; }
-[data-style="blueprint"] .ft-pl { font-weight: 600; letter-spacing: .02em; }
+.ft-lpl, .ft-lpt { paint-order: stroke; stroke: var(--stage); stroke-width: 4px; stroke-linejoin: round; } /* the loop texts sit over the pipes: the same halo as the pull texts */
+.ft-lpl { font-family: var(--f-name); fill: var(--head); font-weight: 700; } .ft-lpt { fill: var(--text); font-weight: 700; } .ft-pd { fill: var(--head); font-weight: 800; } .ft-pf { fill: var(--head); font-weight: 800; }
+[data-style="blueprint"] .ft-lpl { font-weight: 600; letter-spacing: .02em; }
 /* end stage loop */
 /* stage cycle: a ring on an isometric floor. The pads, the tracks and the puck are shaded like the cubes of the board stage (top, left, right faces, ink outline). The lit pad, the lit track and the event pill use the accent (--b-acc, --b-acc-fill). A refused event is red (--err) with an X, so colour is never the only sign. */
 .f-cycle { pointer-events: none; --b-top: #f4efe7; --b-l: #d9d1c4; --b-r: #e8e1d6; --b-board: #e0d8ca; --b-ink: #1d1d1f; }

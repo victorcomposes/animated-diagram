@@ -352,7 +352,7 @@
       axis = { x0: S2.x, y0: S2.y, x1: E2.x, y1: E2.y, ticks: [] };
       sn.ticks.forEach(function (v) {
         var a = G.aOf(v), t0 = pos(G.bR + G.Wr / 2, a, 0), T = pos(G.bR + G.Wr / 2 + G.tickLen, a, 0), tx = numText(v) + unitStr(sn.unit), w = wT(tx), x1 = T.x + w / 2, y0 = Math.max(T.y + 4, SL * x1 + G.axisLine.c + oy + 4);
-        texts.push(pt(ms, 'tk:' + numText(v), tx, 'pt', pxT, 'monoB', T.x, y0 + lhT / 2, 'middle', 0, 0, lim));
+        texts.push(pt(ms, 'tk:' + numText(v), tx, 'tt', pxT, 'monoB', T.x, y0 + lhT / 2, 'middle', 0, 0, lim));
         axis.ticks.push({ x0: t0.x, y0: t0.y, x1: T.x, y1: T.y });
         var g0 = pos(G.bBack, a, 0), g1 = pos(G.bR + G.Wr / 2, a, 0); grid.push({ x0: g0.x, y0: g0.y, x1: g1.x, y1: g1.y });
       });
