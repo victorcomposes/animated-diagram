@@ -499,7 +499,7 @@
         await tween(280, function (p) { setLayers(1 - p, p); }, E.sine);
       }
       setLayers(0, 1); FL.moving = true;
-      await tween(L.dur || 650, function (p, raw) { if (FL.gen === gen) FL.view.render(ST.interp(from, first || L, p, raw)); }, L.type === 'pull' || L.type === 'timeline' || L.type === 'tally' || L.type === 'tank' || L.type === 'loop' || L.type === 'cycle' || L.type === 'gears' ? E.lin : E.cub); // a pull, timeline, tally, tank, loop, cycle or gears stage plays its own timeline (interp reads raw) over its own duration
+      await tween(L.dur || 650, function (p, raw) { if (FL.gen === gen) FL.view.render(ST.interp(from, first || L, p, raw)); }, L.type === 'pull' || L.type === 'timeline' || L.type === 'tally' || L.type === 'tank' || L.type === 'loop' || L.type === 'cycle' || L.type === 'gears' || L.type === 'piston' ? E.lin : E.cub); // a pull, timeline, tally, tank, loop, cycle or gears stage plays its own timeline (interp reads raw) over its own duration
       if (FL.gen !== gen) return; // the stage was resized: showFlat drew the end state of the new layout, or carries on
     }
     if (first) {

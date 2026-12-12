@@ -1,0 +1,137 @@
+{
+  "title": "A bicycle pump",
+  "subtitle": "Suck, squeeze, push, blow",
+  "layout": "lesson",
+  "style": "paper",
+  "meta": [
+    "Piston stage",
+    "Beginner"
+  ],
+  "steps": [
+    {
+      "title": "A bicycle pump",
+      "tag": "The pump",
+      "body": "A pump is a tube with a **piston** inside. The handle moves the piston. At the end of the tube is a **hole**. Right now the hole is open and the handle is pushed in.",
+      "stage": {
+        "type": "piston",
+        "unit": "pump",
+        "look": "pump",
+        "piston": {
+          "at": 0,
+          "text": "Piston"
+        },
+        "gas": {
+          "fill": "air"
+        },
+        "hole": "open",
+        "holeText": "Hole, open",
+        "caption": "The pump holds almost no air."
+      }
+    },
+    {
+      "title": "Suck: pull the handle out",
+      "tag": "Suck",
+      "body": "Pull the handle out with the hole open. The piston moves away from the hole and air rushes in through it to fill the space. This is the **suck**.",
+      "stage": {
+        "type": "piston",
+        "unit": "pump",
+        "look": "pump",
+        "piston": {
+          "at": 1,
+          "text": "Piston moves out"
+        },
+        "gas": {
+          "fill": "air",
+          "text": "Air rushes in"
+        },
+        "hole": "open",
+        "holeText": "Hole, open",
+        "flow": "in"
+      }
+    },
+    {
+      "title": "Squeeze: thumb on the hole",
+      "tag": "Squeeze",
+      "body": "Press your thumb over the hole and push the handle in. The air cannot leave, so the pump squeezes it into a tenth of the space: 10 parts / 10 = 1 part.",
+      "stage": {
+        "type": "piston",
+        "unit": "pump",
+        "look": "pump",
+        "piston": {
+          "at": 0.1,
+          "text": "Piston moves in"
+        },
+        "gas": {
+          "fill": "air",
+          "squeeze": 10,
+          "text": "Squeezed air"
+        },
+        "hole": "covered",
+        "holeText": "Thumb on the hole",
+        "push": {
+          "dir": "down",
+          "text": "you push"
+        }
+      },
+      "guess": {
+        "q": "Your thumb stays on the hole and you let go of the handle. What does it do?",
+        "options": [
+          "It stays where it is",
+          "It shoves back out",
+          "It sinks in further"
+        ],
+        "answer": 1,
+        "why": "It shoves back out. The squeezed air pushes on the piston and moves it."
+      }
+    },
+    {
+      "title": "Push: the air shoves back",
+      "tag": "Push",
+      "body": "Let go with the thumb still on. The squeezed air pushes the piston back out. The gas does the work now, and your hand does none.",
+      "stage": {
+        "type": "piston",
+        "unit": "pump",
+        "look": "pump",
+        "piston": {
+          "at": 1,
+          "text": "Piston shoved out"
+        },
+        "gas": {
+          "fill": "air",
+          "text": "Air spreads out"
+        },
+        "hole": "covered",
+        "holeText": "Thumb on the hole",
+        "push": {
+          "dir": "up",
+          "text": "air pushes"
+        }
+      }
+    },
+    {
+      "title": "Blow: thumb off, push in",
+      "tag": "Blow",
+      "body": "Take your thumb off and push the handle in. The air has a way out, so it leaves through the hole. This is the **blow**.",
+      "stage": {
+        "type": "piston",
+        "unit": "pump",
+        "look": "pump",
+        "piston": {
+          "at": 0,
+          "text": "Piston moves in"
+        },
+        "gas": {
+          "fill": "air",
+          "text": "Air leaves"
+        },
+        "hole": "open",
+        "holeText": "Hole, open",
+        "flow": "out",
+        "push": {
+          "dir": "down",
+          "text": "you push"
+        }
+      }
+    }
+  ]
+}

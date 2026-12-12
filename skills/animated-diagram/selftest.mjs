@@ -12,7 +12,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const CORE = require(path.join(here, 'engine', 'core.js'));
 const STAGES = require(path.join(here, 'engine', 'stages.js'));
-const files = process.argv.length > 2 ? process.argv.slice(2) : ['stages-bars-stress', 'stages-bars-stress-2', 'stages-mixed', 'stages-bars-worlds', 'stages-bars-lens', 'sunk-cost', 'stages-panels', 'stages-panels-stress', 'stages-line', 'stages-line-stress', 'stages-path', 'stages-path-stress', 'stages-dig', 'stages-dig-stress', 'stages-scales', 'stages-scales-stress', 'stages-pull', 'stages-pull-stress', 'stages-board-two-pointers', 'stages-board-big-o', 'stages-board-linked-list', 'stages-board-bfs', 'stages-board-stress', 'stages-timeline', 'stages-timeline-stress', 'stages-tally', 'stages-tally-stress', 'stages-subset', 'stages-subset-stress', 'stages-scales-struck', 'stages-scales-struck-stress', 'stages-panels-thought', 'stages-panels-thought-stress', 'stages-path-pastmark', 'stages-line-guess', 'stages-line-guess-stress', 'stages-tank-neuron', 'stages-tank-queue', 'stages-tank-capacitor', 'stages-tank-stress', 'stages-line-scope-action-potential', 'stages-line-scope-clock', 'stages-line-scope-stress', 'stages-loop-series-circuit', 'stages-loop-blood', 'stages-loop-stress', 'stages-cycle-four-stroke', 'stages-cycle-tcp', 'stages-cycle-heart', 'stages-cycle-stress', 'stages-gears-ratio', 'stages-gears-bike', 'stages-gears-stress'].map((f) => path.join(here, 'examples', f + '.json'));
+const files = process.argv.length > 2 ? process.argv.slice(2) : ['stages-bars-stress', 'stages-bars-stress-2', 'stages-mixed', 'stages-bars-worlds', 'stages-bars-lens', 'sunk-cost', 'stages-panels', 'stages-panels-stress', 'stages-line', 'stages-line-stress', 'stages-path', 'stages-path-stress', 'stages-dig', 'stages-dig-stress', 'stages-scales', 'stages-scales-stress', 'stages-pull', 'stages-pull-stress', 'stages-board-two-pointers', 'stages-board-big-o', 'stages-board-linked-list', 'stages-board-bfs', 'stages-board-stress', 'stages-timeline', 'stages-timeline-stress', 'stages-tally', 'stages-tally-stress', 'stages-subset', 'stages-subset-stress', 'stages-scales-struck', 'stages-scales-struck-stress', 'stages-panels-thought', 'stages-panels-thought-stress', 'stages-path-pastmark', 'stages-line-guess', 'stages-line-guess-stress', 'stages-tank-neuron', 'stages-tank-queue', 'stages-tank-capacitor', 'stages-tank-stress', 'stages-line-scope-action-potential', 'stages-line-scope-clock', 'stages-line-scope-stress', 'stages-loop-series-circuit', 'stages-loop-blood', 'stages-loop-stress', 'stages-cycle-four-stroke', 'stages-cycle-tcp', 'stages-cycle-heart', 'stages-cycle-stress', 'stages-gears-ratio', 'stages-gears-bike', 'stages-gears-stress', 'stages-piston-four-stroke', 'stages-piston-pump', 'stages-piston-stress'].map((f) => path.join(here, 'examples', f + '.json'));
 
 // style 'paper' or 'blueprint' changes the estimated width a little, so both run
 const GEOMS = [
@@ -1578,6 +1578,103 @@ function layoutsOf(d, o) { const M = CORE.buildModel(d), run = STAGES.runOf(M, 0
             let mono = true, last = -Infinity; for (let q = 0; q <= (g.W === 1050 || g.W === 368 ? 40 : 0); q++) { const t = q / 40, a = STAGES.interp(prev, L, t, t), g0 = a.g.gears.filter((x) => !x.ghost)[0]; if (!isFinite(g0.ang) || a.texts.some((x) => !isFinite(x.x) || !(x.op >= 0 && x.op <= 1.0001))) { fails.push('a bad value at t=' + t); break; } if (g0.ang < last - 1e-6) mono = false; last = g0.ang; }
             if (!mono) fails.push('the first gear turns back during the move');
             if (L.sn.caption && !L.dropped.length && !L.texts.some((t) => t.cls === 'g')) fails.push('the caption is neither shown nor listed');
+            checked++; if (fails.length) { bad++; console.log('FAIL ' + nm + ': ' + fails.slice(0, 3).join('; ')); }
+          }
+          si = run.to + 1;
+        }
+      }
+    }
+  }
+}
+/* ---------- piston stage (stage-piston.js): validation messages, rod geometry, flow rules and motion checked from outside ---------- */
+{
+  const PM = require(path.join(here, 'engine', 'stage-piston.js'));
+  const V = (a, b) => [{ id: 'in', label: 'Intake valve', open: a }, { id: 'out', label: 'Exhaust valve', open: b }];
+  const T = (o) => Object.assign({ type: 'piston', look: 'engine', piston: { at: 1 }, gas: { fill: 'mix' }, valves: V(false, false) }, o);
+  const P = (o) => Object.assign({ type: 'piston', look: 'pump', piston: { at: 0.5 }, gas: { fill: 'air' }, hole: 'open' }, o);
+  const brk = (st) => { try { return CORE.validate({ title: 'T', layout: 'lesson', steps: [{ title: 'S', body: 'b', stage: st }] }).join(' | '); } catch (e) { return 'THROW ' + e.message; } };
+  const long = (n) => 'x '.repeat(n);
+  const msgs = [
+    ['piston missing', T({ piston: undefined }), /missing required field "piston".*"piston": \{"at": 1/], ['piston not object', T({ piston: 1 }), /"piston" must be an object/],
+    ['at missing', T({ piston: {} }), /missing required field "at"/], ['at string', T({ piston: { at: '1' } }), /"at" must be a number.*Remove the quotes/], ['at high', T({ piston: { at: 2 } }), /"at" is 2. Use a number from 0 to 1/],
+    ['piston text long', T({ piston: { at: 1, text: long(15) } }), /"text" is 30 characters, the limit is 28/], ['piston text word', T({ piston: { at: 1, text: 'x'.repeat(17) } }), /the word "x+" \(17 characters\).*limit is 16/],
+    ['gas not object', T({ gas: 'mix' }), /"gas" must be an object/], ['fill missing', T({ gas: {} }), /missing required field "fill"/], ['fill wrong', T({ gas: { fill: 'fire' } }), /"fill" is "fire".*Use "burning"/], ['fill unknown', T({ gas: { fill: 'steam' } }), /"fill" is "steam", which is not allowed.*Use one of/],
+    ['squeeze string', T({ gas: { fill: 'mix', squeeze: '10' } }), /"squeeze" must be a number.*Remove the quotes/], ['squeeze low', T({ gas: { fill: 'mix', squeeze: 0.5 } }), /"squeeze" is 0.5. Use a number from 1 to 100/],
+    ['look unknown', T({ look: 'rocket' }), /"look" is "rocket", which is not allowed.*Use one of "engine", "pump"/], ['look alias', T({ look: 'bike' }), /Use "pump"/],
+    ['valves not array', T({ valves: 'in' }), /"valves" must be an array of 1 or 2 valves/], ['three valves', T({ valves: [1, 2, 3].map((n) => ({ id: 'v' + n, label: 'V' + n, open: false })) }), /"valves" has 3 valves. The limit is 2/],
+    ['valve label missing', T({ valves: [{ open: true }] }), /valve 1: missing required field "label"/], ['valve open missing', T({ valves: [{ label: 'In' }] }), /valve 1: missing required field "open"/], ['valve open string', T({ valves: [{ label: 'In', open: 'true' }] }), /"open" must be true or false.*Remove the quotes/],
+    ['valve label long', T({ valves: [{ label: long(11), open: false }] }), /"label" is 22 characters, the limit is 20/], ['valve dup', T({ valves: [{ id: 'a', label: 'A', open: false }, { id: 'a', label: 'B', open: false }] }), /duplicate valve id "a"/], ['valve not object', T({ valves: [4] }), /valve 1 must be an object/],
+    ['valves on pump', P({ valves: V(false, false) }), /the pump look has no valves.*"hole"/], ['hole on engine', T({ hole: 'open' }), /the engine look has no hole/], ['hole wrong', P({ hole: 'thumb on' }), /"hole" is "thumb on", which is not allowed/], ['hole alias', P({ hole: 'thumb' }), /Use "covered"/], ['holeText on engine', T({ holeText: 'x' }), /"holeText" labels the hole of the pump look/],
+    ['spark string', T({ spark: 'yes' }), /"spark" must be true or false/], ['spark on pump', P({ spark: true }), /a pump has no spark/], ['crank on pump', P({ crank: { deg: 0 } }), /the pump look draws no crank/],
+    ['crank deg missing', T({ crank: {} }), /missing required field "deg"/], ['crank deg high', T({ crank: { deg: 800 } }), /"deg" is 800. Use a number from 0 to 720/], ['crank deg string', T({ crank: { deg: '90' } }), /"deg" must be a number.*Remove the quotes/], ['crank show string', T({ crank: { deg: 90, show: 'no' } }), /"show" must be true or false/],
+    ['at against crank', T({ piston: { at: 0 }, crank: { deg: 0 } }), /"piston.at" is 0, but "crank.deg" 0 puts the piston at 1 /], ['crank sets at', T({ piston: undefined, crank: { deg: 180 } }), /^$/],
+    ['flow wrong', T({ flow: 'sideways' }), /"flow" is "sideways", which is not allowed/], ['flow into shut valve', T({ flow: 'in' }), /"flow" is "in", but the first valve \("Intake valve"\) is shut/], ['flow out of shut valve', T({ flow: 'out' }), /but the second valve \("Exhaust valve"\) is shut/],
+    ['flow no valves', T({ valves: undefined, flow: 'in' }), /but the stage has no "valves"/], ['flow into covered hole', P({ hole: 'covered', flow: 'in' }), /but the hole is covered/], ['flow null', T({ flow: null }), /^$/],
+    ['push dir missing', T({ push: {} }), /missing required field "dir"/], ['push dir wrong', T({ push: { dir: 'left' } }), /"dir" is "left", which is not allowed.*Use one of "up", "down"/], ['push text long', T({ push: { dir: 'up', text: long(11) } }), /"text" is 22 characters, the limit is 20/],
+    ['caption long', T({ caption: long(46) }), /"caption" is 92 characters, the limit is 90/], ['type alias', T({ type: 'cylinder' }), /Use "piston"/], ['unknown key', T({ colour: 'red' }), /unknown field "colour"/], ['key alias', T({ plunger: undefined, ignition: true }), /Rename it to "spark"/], ['unit blank', T({ unit: ' ' }), /"unit" is blank/]
+  ];
+  for (const [name, st, re] of msgs) { const e = brk(st); expect('piston message: ' + name, re.test(e), e.slice(0, 260)); }
+  expect('piston valid engine', brk(T({ piston: undefined, valves: V(true, false), flow: 'in', spark: true, crank: { deg: 180, show: true, text: '180 deg' }, push: { dir: 'down', text: 'gas pushes' }, caption: 'ok', unit: 'stroke' })) === '');
+  expect('piston valid pump', brk(P({ hole: 'covered', holeText: 'Thumb', push: { dir: 'up', text: 'air' }, gas: { fill: 'air', squeeze: 10, text: 'Squeezed' } })) === '');
+  for (const v of [null, [], 5, 'x', NaN, { piston: null }, { piston: { at: [] }, gas: 5 }, { valves: [null, 5, {}], crank: 3 }, { crank: { deg: NaN }, flow: 7 }, { push: [], hole: {}, spark: [] }, { gas: { fill: {} , squeeze: [] }, piston: { at: {}, text: 4 } }, { look: 5, unit: [] }]) {
+    let ok = true; try { CORE.validate({ title: 'T', layout: 'lesson', steps: [{ title: 'S', body: 'b', stage: v === null || typeof v !== 'object' || Array.isArray(v) ? v : Object.assign({ type: 'piston' }, v) }] }); } catch (e) { ok = false; }
+    expect('piston malformed input does not crash: ' + JSON.stringify(v).slice(0, 40), ok);
+  }
+  // the rod: for every crank angle the piston pin stands on the axis, the crank pin on its circle and the rod is as long as ever; the piston is at the top at 0, the bottom at 180 and the share at fits atOfDeg
+  { const G = PM.engineGeom(40, 300, 500); let worst = 0, atOk = true, topOk = Math.abs(PM.atOfDeg(0) - 1) < 1e-9 && Math.abs(PM.atOfDeg(180)) < 1e-9 && Math.abs(PM.atOfDeg(360) - 1) < 1e-9 && Math.abs(PM.atOfDeg(540)) < 1e-9, sym = true;
+    for (let d = 0; d <= 720; d += 7.5) {
+      const k = PM.engineKin(G, d, 0), dist = Math.hypot(k.cp[0], k.cp[1] - k.pinZ); worst = Math.max(worst, Math.abs(dist - G.Lr), Math.abs(Math.hypot(k.cp[0], k.cp[1]) - G.cr));
+      const a = PM.atOfDeg(d), want = (k.pinZ - (G.Lr - G.cr)) / (2 * G.cr); if (Math.abs(a - want) > 1e-9 || a < -1e-9 || a > 1 + 1e-9) atOk = false;
+      if (Math.abs(PM.atOfDeg(d) - PM.atOfDeg(360 - (d % 360))) > 1e-9) sym = false;
+    }
+    expect('piston the rod keeps its length at every crank angle', worst < 1e-6, 'off by ' + worst);
+    expect('piston the share at follows the rod geometry', atOk); expect('piston top and bottom of the stroke at 0, 180, 360 and 540 degrees', topOk); expect('piston the stroke is the same going up and going down', sym);
+    // the squeeze is 10 to 1: the chamber at the top is a ninth of the stroke
+    const k0 = PM.engineKin(G, 0, 0), k1 = PM.engineKin(G, 180, 0); expect('piston the squeeze is 10 to 1 (the chamber at the bottom is 10 times the chamber at the top)', Math.abs((k0.pinZ - k1.pinZ + G.c) / G.c - 10) < 1e-6);
+    // the piston stands on the axis and under the roof, and the block stands over the flywheel
+    expect('piston the roof is above the crown at the top of the stroke', Math.abs(G.zr - (k0.pinZ + G.po) - G.c) < 1e-9 && G.zB > G.rf);
+  }
+  for (const f of ['stages-piston-four-stroke', 'stages-piston-pump', 'stages-piston-stress']) {
+    const data = JSON.parse(fs.readFileSync(path.join(here, 'examples', f + '.json'), 'utf8'));
+    for (const style of ['paper', 'blueprint']) {
+      const M = CORE.buildModel(Object.assign({}, data, { style }));
+      for (const [gn, g] of GEOMS) {
+        let si = 0;
+        while (si < M.steps.length) {
+          if (!M.steps[si].flat) { si++; continue; }
+          const run = STAGES.runOf(M, si), o = Object.assign({ style }, g); o.H = g.H || STAGES.need(M, run, o, 640);
+          const r = STAGES.layoutRun(M, run, o), size = {};
+          for (let s = run.from; s <= run.to; s++) {
+            const L = r.layouts[s], nm = `${f} ${style} ${gn} step ${s + 1}`, fails = [], fr = STAGES.frameOf(L), prev = s > run.from ? r.layouts[s - 1] : null, sn = M.steps[s].sn, G = L.G, ar = L.area;
+            if (!L.fits) fails.push('does not fit: ' + L.problems.slice(0, 2).join('; '));
+            const sc = G.R || G.r; if (size[sn.look] === undefined) size[sn.look] = sc; else if (Math.abs(size[sn.look] - sc) > 1e-9) fails.push('the scale changes inside a run');
+            // a text stands in the stage, off every part of the drawing, and a leader ends on its own anchor
+            L.texts.forEach((t) => { if (!t.cap) L.parts.forEach((p) => { if (hit(t.box, p)) fails.push('"' + t.text + '" lies over a part of the drawing'); }); });
+            if (L.leaders.length !== new Set(L.texts.filter((t) => t.gk !== undefined).map((t) => t.gk)).size) fails.push('a label has no leader');
+            // the end frame stands at the end angle, the rod is as long as ever and the piston stays inside its stroke
+            if (sn.crank) {
+              const g0 = fr.g, ang = g0.pose.ang; if (Math.abs(ang - L.a1) > 1e-9) fails.push('the end frame is not at the end angle');
+              const pe = g0.pe; if (Math.abs(pe.pinZ - PM.engineKin(G, ang, 0).pinZ) > 1e-6) fails.push('the piston is not where the crank puts it');
+              if (Math.abs(((L.a1 % 720) + 720) % 720 - ((sn.crank.deg % 720) + 720) % 720) > 1e-9) fails.push('the end angle is not the angle of the step');
+            }
+            if (L.a0 !== null && L.a1 < L.a0 - 1e-9) fails.push('the crank turns back');
+            let last = prev && prev.a1 !== null && L.a0 !== null ? L.a0 : null, mono = true, strokeOk = true;
+            for (let q = 0; q <= (g.W === 1050 || g.W === 368 ? 40 : 0); q++) {
+              const t = q / 40, a = STAGES.interp(prev, L, t, t), gg = a.g;
+              if (!gg || !isFinite(gg.op) || a.texts.some((x) => !isFinite(x.x) || !isFinite(x.cy) || !(x.op >= 0 && x.op <= 1.0001))) { fails.push('a bad value at t=' + t); break; }
+              if (gg.prims.some((p) => /NaN|Infinity/.test(p.d + p.s))) { fails.push('a path has a bad number at t=' + t); break; }
+              if (gg.pose.ang !== null) { if (last !== null && gg.pose.ang < last - 1e-6) mono = false; last = gg.pose.ang; const k = PM.engineKin(G, gg.pose.ang, 0), d = Math.hypot(k.cp[0], k.cp[1] - gg.pe.pinZ); if (Math.abs(d - G.Lr) > 1e-6) strokeOk = false; }
+              if (gg.pose.flow.dir && gg.pose.flow.op > 0.01 && !gg.prims.some((p) => p.c === 'pi-fl')) { fails.push('the flow arrows are missing at t=' + t); break; }
+            }
+            if (!mono) fails.push('the crank turns back during the move'); if (!strokeOk) fails.push('the rod changes length during the move');
+            // the end state shows its arrows, spark and thumb without any motion (reduced motion shows only this frame)
+            if (sn.flow && !fr.g.prims.some((p) => p.c === 'pi-fl')) fails.push('the end frame has no flow arrows');
+            if (sn.push && !fr.g.prims.some((p) => p.c === 'pi-push')) fails.push('the end frame has no push arrow');
+            if (sn.spark && !fr.g.prims.some((p) => p.c === 'pi-sp')) fails.push('the end frame has no spark');
+            if (sn.look === 'pump' && sn.hole === 'covered' && !fr.g.prims.some((p) => p.c === 'pi-th')) fails.push('the end frame has no thumb');
+            if (sn.look === 'engine') { const lifts = fr.g.pose.l; sn.valves.forEach((v, i) => { if (v.has && Math.abs(lifts[i] - (v.open ? 1 : 0)) > 1e-9) fails.push('a valve is not ' + (v.open ? 'open' : 'shut') + ' in the end frame'); }); }
+            if (L.sn.caption && !L.dropped.length && !L.texts.some((t) => t.cls === 'g')) fails.push('the caption is neither shown nor listed');
+            if (!STAGES.describe(sn) || /undefined|NaN/.test(STAGES.describe(sn))) fails.push('the text alternative is broken');
             checked++; if (fails.length) { bad++; console.log('FAIL ' + nm + ': ' + fails.slice(0, 3).join('; ')); }
           }
           si = run.to + 1;

@@ -21,6 +21,7 @@
     var sb = root.AD_STAGEVIEW_SUBSET ? root.AD_STAGEVIEW_SUBSET(svg, env, gTexts) : null; // hook subset: its drawing lies under the texts
     var cyc = root.AD_STAGEVIEW_CYCLE ? root.AD_STAGEVIEW_CYCLE(svg, env, gTexts) : null; // hook cycle: its drawing lies under the texts
     var grs = root.AD_STAGEVIEW_GEARS ? root.AD_STAGEVIEW_GEARS(svg, env, gTexts) : null; // hook gears: its drawing lies under the texts
+    var pis = root.AD_STAGEVIEW_PISTON ? root.AD_STAGEVIEW_PISTON(svg, env, gTexts) : null; // hook piston: its drawing lies under the texts
     var pl = root.AD_STAGEVIEW_PULL ? root.AD_STAGEVIEW_PULL(svg, env, gTexts) : null; // hook pull: its drawing lies under the texts
     function P4(a, b, c, d, e, f, g, h) { return 'M' + f2(a) + ' ' + f2(b) + 'L' + f2(c) + ' ' + f2(d) + 'L' + f2(e) + ' ' + f2(f) + 'L' + f2(g) + ' ' + f2(h) + 'Z'; }
     var PX = 0.7071, PY = 0.4082; // the engine's isometric projection of the plan axes (see stages.js)
@@ -48,6 +49,7 @@
       if (sb) sb.render(frame.kind === 'subset' ? frame : null); // hook subset
       if (cyc) cyc.render(frame.kind === 'cycle' ? frame : null); // hook cycle
       if (grs) grs.render(frame.kind === 'gears' ? frame : null); // hook gears
+      if (pis) pis.render(frame.kind === 'piston' ? frame : null); // hook piston
       last = frame;
       if (PV) PV.render(frame.panels || []); // hook panels
       if (DV) DV.render(frame.dig || null); // hook dig

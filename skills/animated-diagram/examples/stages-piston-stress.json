@@ -1,0 +1,191 @@
+{
+  "title": "Piston stress",
+  "subtitle": "Both looks at the limits",
+  "layout": "lesson",
+  "style": "paper",
+  "steps": [
+    {
+      "title": "Engine at the limit",
+      "tag": "Limit",
+      "body": "Every text of the engine look has the most characters allowed. A crank at 90 degrees, one open valve, gas arrows and a push arrow.",
+      "stage": {
+        "type": "piston",
+        "unit": "cyl",
+        "look": "engine",
+        "piston": {
+          "text": "Piston at the very top end"
+        },
+        "gas": {
+          "fill": "mix",
+          "squeeze": 100,
+          "text": "Gas text of 28 characters ok"
+        },
+        "valves": [
+          {
+            "id": "in",
+            "label": "Intake valve of 20 c",
+            "open": true
+          },
+          {
+            "id": "out",
+            "label": "Exhaust valve of 2 c",
+            "open": false
+          }
+        ],
+        "crank": {
+          "deg": 90,
+          "text": "90 degrees x"
+        },
+        "flow": "in",
+        "push": {
+          "dir": "down",
+          "text": "Push of 20 characte"
+        },
+        "caption": "Longest caption allowed here: the piston goes up and the gas inside is squeezed hard."
+      }
+    },
+    {
+      "title": "No crank, a spark",
+      "tag": "Spark",
+      "body": "A piston with no crank drawn, a spark, burning gas and a push up.",
+      "stage": {
+        "type": "piston",
+        "unit": "cyl",
+        "look": "engine",
+        "piston": {
+          "at": 0.5,
+          "text": "Halfway"
+        },
+        "gas": {
+          "fill": "burning",
+          "text": "Fire"
+        },
+        "valves": [
+          {
+            "id": "in",
+            "label": "In",
+            "open": false
+          },
+          {
+            "id": "out",
+            "label": "Out",
+            "open": false
+          }
+        ],
+        "spark": true,
+        "push": {
+          "dir": "up",
+          "text": "Up"
+        }
+      }
+    },
+    {
+      "title": "One valve, hidden crank",
+      "tag": "One valve",
+      "body": "One valve only, which is open, a hidden crank that still sets the piston, and gas that leaves.",
+      "stage": {
+        "type": "piston",
+        "unit": "cyl",
+        "look": "engine",
+        "piston": {
+          "text": "Piston"
+        },
+        "gas": {
+          "fill": "burnt",
+          "text": "Burnt gas"
+        },
+        "valves": [
+          {
+            "id": "one",
+            "label": "The only valve",
+            "open": true
+          }
+        ],
+        "crank": {
+          "deg": 270,
+          "show": false
+        },
+        "flow": "out"
+      }
+    },
+    {
+      "title": "Pump at the limit",
+      "tag": "Pump",
+      "body": "The pump look with the longest texts, a thumb on the hole and a push.",
+      "stage": {
+        "type": "piston",
+        "unit": "cyl",
+        "look": "pump",
+        "piston": {
+          "at": 0.2,
+          "text": "Piston at the very top end"
+        },
+        "gas": {
+          "fill": "air",
+          "squeeze": 10,
+          "text": "Gas text of 28 characters ok"
+        },
+        "hole": "covered",
+        "holeText": "Thumb text of 20 chr",
+        "push": {
+          "dir": "up",
+          "text": "Push of 20 characte"
+        },
+        "caption": "Longest caption allowed here: the piston goes up and the gas inside is squeezed hard."
+      }
+    },
+    {
+      "title": "Pump, hole open",
+      "tag": "Blow",
+      "body": "The pump with the handle pushed in and the air leaving.",
+      "stage": {
+        "type": "piston",
+        "unit": "cyl",
+        "look": "pump",
+        "piston": {
+          "at": 0,
+          "text": "In"
+        },
+        "gas": {
+          "fill": "none"
+        },
+        "hole": "open",
+        "flow": "out"
+      }
+    },
+    {
+      "title": "Engine again",
+      "tag": "Back",
+      "body": "A look change inside one run: the engine comes back with a hidden-text crank.",
+      "stage": {
+        "type": "piston",
+        "unit": "cyl",
+        "look": "engine",
+        "piston": {
+          "text": "Down"
+        },
+        "gas": {
+          "fill": "air",
+          "squeeze": 1,
+          "text": "Air"
+        },
+        "valves": [
+          {
+            "id": "in",
+            "label": "Intake valve",
+            "open": false
+          },
+          {
+            "id": "out",
+            "label": "Exhaust valve",
+            "open": true
+          }
+        ],
+        "crank": {
+          "deg": 180
+        },
+        "flow": "out"
+      }
+    }
+  ]
+}

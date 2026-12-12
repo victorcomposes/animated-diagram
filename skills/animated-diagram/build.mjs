@@ -74,7 +74,7 @@ function buildLesson(inFile, outFile) {
   const theme = data.theme || 'auto';
   const dark = style === 'blueprint' ? '#070d22' : '#17140f';
   const light = style === 'blueprint' ? '#e6edfb' : '#f1e9db';
-  const STAGE_TYPE_FILES = ['panels', 'line', 'path', 'dig', 'scales', 'pull', 'board', 'timeline', 'tally', 'subset', 'tank', 'loop', 'cycle', 'gears']; // hook dig, hook scales, hook pull, hook board, hook timeline, hook tally, hook subset, hook tank, hook loop, hook cycle, hook gears
+  const STAGE_TYPE_FILES = ['panels', 'line', 'path', 'dig', 'scales', 'pull', 'board', 'timeline', 'tally', 'subset', 'tank', 'loop', 'cycle', 'gears', 'piston']; // hook dig, hook scales, hook pull, hook board, hook timeline, hook tally, hook subset, hook tank, hook loop, hook cycle, hook gears
   const script = (file) => String.fromCharCode(10) + '<script>' + String.fromCharCode(10) + read(file) + String.fromCharCode(10) + '</script>';
   const BS = String.fromCharCode(92);
   const json = JSON.stringify(data).replace(/</g, BS + 'u003c').replace(new RegExp(String.fromCharCode(0x2028), 'g'), BS + 'u2028').replace(new RegExp(String.fromCharCode(0x2029), 'g'), BS + 'u2029');

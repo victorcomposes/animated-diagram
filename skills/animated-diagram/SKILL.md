@@ -475,6 +475,8 @@ Give the stage `lanes` to stack the lines in separate panels that share one x ax
 | a system in one phase at a time, moving round in order: an engine, a heartbeat, a connection | `cycle` |
 | an event the machine does not accept, a state that can be left only by a reset | `cycle` with `refused` or `exits` |
 | what you gain in speed you lose in force: gears, a lever, a gear ratio | `gears` |
+| a piston in a cylinder: engines, pumps, syringes, compressors | `piston` |
+| a gas squeezed and let go, a four-stroke engine, a bicycle pump with a thumb on the hole | `piston` with `crank`, `valves`, `spark` or `hole` |
 
 Change the stage only when the idea changes. Keep bar `id`s the same across a run so bars move. Use one unit in the bars of one step, and give a step with another unit its own `unit` field. Put numbers in `value` and shown text in `text`.
 
@@ -920,6 +922,53 @@ Two or three gears that mesh, in 3D. Use it for the trade of speed against force
 - Examples: `examples/stages-gears-ratio.json` (with a guess), `stages-gears-bike.json`. `stages-gears-stress.json` holds three gears with 72 teeth, long texts, a quarter turn and five turns.
 <!-- end stage gears -->
 
+<!-- stage piston -->
+### piston
+
+A piston in a cylinder, in 3D. Use it to show a piston move, valves open and shut, a spark fire, gas fill and leave, and a crank turn. The `engine` look is an isometric cutaway: a cylinder seen from a corner with its near wall cut away, so the reader looks into it and sees the piston on its connecting rod, two valves and a spark plug in the head, and a crank with a flywheel below. The `pump` look is a clear tube with a piston, a handle with a T-bar and a hole at the end that a thumb can cover. The same stage suits a syringe, a hydraulic press, a heart chamber and a compressor: draw them with the `pump` look and your own labels.
+
+```json
+{
+  "title": "Compression: the piston rises",
+  "body": "Both valves are shut. The piston squeezes the mix into a tenth of the space.",
+  "stage": {
+    "type": "piston", "unit": "stroke", "look": "engine",
+    "piston": { "text": "Piston goes up" },
+    "gas": { "fill": "mix", "squeeze": 10, "text": "Squeezed mix" },
+    "valves": [ { "id": "in", "label": "Intake valve", "open": false }, { "id": "out", "label": "Exhaust valve", "open": false } ],
+    "crank": { "deg": 360, "text": "360 degrees" },
+    "push": { "dir": "up", "text": "crank pushes" },
+    "caption": "Both valves shut."
+  }
+}
+```
+
+```json
+"stage": {
+  "type": "piston", "unit": "pump", "look": "pump",
+  "piston": { "at": 0.1, "text": "Piston moves in" },
+  "gas": { "fill": "air", "squeeze": 10, "text": "Squeezed air" },
+  "hole": "covered", "holeText": "Thumb on the hole",
+  "push": { "dir": "down", "text": "you push" }
+}
+```
+
+- Fields: `type` (`"piston"`), `unit`, `look` (`"engine"`, the default, or `"pump"`), `piston`, `gas`, `valves` (engine), `hole` and `holeText` (pump), `spark` (engine), `crank` (engine), `flow`, `push` and `caption`.
+- `piston` is `{"at", "text"}`. `at` is where the piston stands, from 0 (the bottom of the picture) to 1 (the top). It is required, unless the step has a `crank`, which sets it. `text` is a label with a dotted line to the piston.
+- `gas` is `{"fill", "squeeze", "text"}`. `fill` is `air` (blue), `mix` (amber, fuel and air), `burning` (a glow), `burnt` (grey) or `none` (empty). The colour fades from the fill of the step before. The gas is a tint and a swarm of dots that the piston squeezes and spreads, so the squeeze is the real size of the chamber: 10 to 1 in both looks. `squeeze` is a number from 1 to 100 shown as `squeezed N to 1` under the `text` (1 shows `not squeezed`). It changes no drawing.
+- `valves` (engine only) has 1 or 2 valves: `{"id", "label", "open"}`. The first stands on the left of the head (the intake), the second on the right (the exhaust). A valve lifts off its seat when it opens and seats when it shuts. A valve you leave out is drawn shut with no label.
+- `hole` (pump only) is `open` (the default) or `covered`. A covered hole shows a thumb that slides on. `holeText` labels the hole.
+- `spark` (engine only, true or false) flashes at the plug, then stays as a small spark. Burning gas glows by itself: set `fill` to `burning`.
+- `crank` (engine only) is `{"deg", "show", "text"}`. `deg` is the crank angle from 0 to 720: 0 is the piston at the top, 180 the bottom, 360 the top, 540 the bottom, 720 the top. The rod has a fixed length, so the piston stands where the rod puts it, and `at` is not needed. If you give both, they must agree, or the build says where the piston would stand. A step turns the crank forward from the angle of the step before (an intake step from 0 to 180 turns it half a turn), and the piston follows the rod through the move. `show` false hides the crank and the flywheel, and the angle still moves the piston. `text` is the label of the angle (default the angle in degrees).
+- `flow` is `"in"`, `"out"` or `null`: marching arrows through the open valve (the first valve for `in`, the second for `out`) or the open hole. It needs a way through: the build says so if the valve is shut or the hole is covered.
+- `push` is `{"dir", "text"}`: a force arrow on the piston, pointing the way the piston is pushed (`up` or `down` on the page). It stands on the side the push comes from, so in an engine `down` shows the gas above the piston and `up` shows the crank pushing from below, and in a pump `up` shows the air shoving the piston back and `down` shows the hand.
+- Motion: the piston slides with the crank turning the matching angle, valves lift and seat, the gas colour tweens, a spark flashes and the burning gas glows and expands, then the arrows appear and march. With reduced motion nothing tweens: the end state shows every arrow, the spark and the thumb, and the arrows stand still.
+- A run (consecutive `piston` steps with equal `unit`) keeps one size and one place for each look, so the cylinder never jumps. Give a pump and an engine different units, or keep them in one run: the picture cross-fades when the look changes.
+- Labels stand beside the drawing, never over it, each with a dotted line to its part. A text with no free place makes the build say so.
+- Limits: `piston.text` and `gas.text` 28 characters and no word over 16. Valve `label` 20 and no word over 14. `holeText` 20. `push.text` 20. `crank.text` 14. `caption` 90 and no word over 30. `unit` 12. At most 2 valves.
+- Examples: `examples/stages-piston-four-stroke.json` (8 steps, crank angles 0, 180, 360, 540 and 720, with a guess), `stages-piston-pump.json` (suck, squeeze with a thumb, let go, blow). `stages-piston-stress.json` holds the longest texts, a hidden crank, one valve, no crank at all and a look change inside one run.
+<!-- end stage piston -->
+
 ## Icons
 
 `laptop`, `phone`, `desktop`, `server`, `server-rack`, `database`, `router`, `switch`, `firewall`, `cloud`, `dns`, `load-balancer`, `cache`, `queue`, `api-gateway`, `storage`, `cdn`, `container`, `function`, `user`, `browser-window`, `mail`, `lock`, `generic-box`.
@@ -977,6 +1026,13 @@ Run `node $SK/build.mjs --icon-sheet icons.html` to see every icon in all four s
 | `"took" is "x", but the stage has no "exits"` or `not an exit id` (cycle) | List the exit in `exits` of the same step, and use its `id` (`x1` and `x2` when it has none). |
 | `the gears have N teeth in all. The limit is 72` | The teeth would be too small to draw. Use fewer teeth, or two gears. |
 | `"teeth" is 7. Use 8 to 60` (gears) | Give each gear a whole number of teeth from 8 to 60. |
+| `missing required field "piston"` or `"at" is 2. Use a number from 0 to 1` (piston) | Write `"piston": {"at": 1}`. `at` is 0 at the bottom and 1 at the top. A step with a `crank` needs no `at`. |
+| `"piston.at" is 0, but "crank.deg" 0 puts the piston at 1` | The rod has a fixed length, so the crank angle fixes the piston. Remove `at`, or change one of the two. |
+| `"fill" is "fire", which is not allowed` (piston) | Use `air`, `mix`, `burning`, `burnt` or `none`, as the message lists. |
+| `the pump look has no valves`, `the engine look has no hole` or `a pump has no spark` | Valves, the spark and the crank belong to `"look": "engine"`. The hole belongs to `"look": "pump"`. |
+| `"flow" is "in", but the first valve ... is shut` or `but the hole is covered` | Gas needs a way through. Open the valve (`"open": true`), uncover the hole (`"hole": "open"`) or set `"flow": null`. |
+| `"deg" is 800. Use a number from 0 to 720` | `crank.deg` is the crank angle: 720 is two full turns. |
+| `"valves" has 3 valves. The limit is 2` | The head has an intake on the left and an exhaust on the right. Keep two valves. |
 | `"guess" must be true or false` | Write `"guess": true` without quotes. |
 | `"gap" joins the end of a guessed line and the end of a real line` | Mark the guessed line with `"guess": true` and keep at least one real line without it, or remove `gap`. |
 | `"bubble" is "x", which is not allowed` | Use `"speech"` or `"thought"`. The words go in `says`. |
@@ -999,6 +1055,7 @@ Run `node $SK/build.mjs --icon-sheet icons.html` to see every icon in all four s
 | `does not fit its stage. Shorten the tank labels, the rate texts or the mark texts` | Read the cause in the note: a label, a rate text or a mark text that finds no room in its column or tank. Shorten it, or use fewer tanks. |
 | `does not fit its stage. Shorten the phase labels, the event texts or the detail, or use fewer phases` | A name, an event, an exit or the refused event finds no free place round the ring. Shorten the texts or use fewer phases. The note names the text. |
 | `does not fit its stage. Shorten the gear names and texts, or use fewer teeth` | A name or a text of the gears needs more room than a column has. Shorten it, or use fewer teeth. |
+| `does not fit its stage. Shorten the piston, gas, valve and push texts` | A label finds no free place beside the drawing. Shorten the named text. The note names it. |
 | `lists the phase notes in the step panel, because the ring has no room` | Nothing: the page works. To show the notes on the ring, shorten them or use fewer phases. |
 | `does not fit its stage. Shorten the labels or bring the outer values of the run closer` | A label needs more room, or the outer values of the run differ too much to draw on one scale. |
 | `"lane" is "z", which is not a lane id of this stage` or `missing required field "lane"` | Give each series the `id` of a lane from `lanes`. Every series needs a lane when the stage has `lanes`. |
@@ -1051,6 +1108,7 @@ Each FAIL line names the frame, such as `390x844-dark step03-p1`, and the text i
 | `the timeline stage does not fit` or `the event texts do not fit without overlap` | Shorten the event texts, remove an event or move two close events apart in time. If the limits are met, report an engine fault. |
 | `the cycle stage does not fit` | Shorten the phase labels, the event texts or the detail, or use fewer phases. If the limits are met, report an engine fault. |
 | `the gears stage does not fit` | Shorten the gear names and texts, or use fewer teeth. If the limits are met, report an engine fault. |
+| `the piston stage does not fit` | Shorten the piston, gas, valve, hole and push texts. If the limits are met, report an engine fault. |
 | `this is an engine fault` | Report it with the JSON file. |
 
 ## Notes
